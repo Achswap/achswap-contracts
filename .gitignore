@@ -1,0 +1,35 @@
+# Environment files (private keys, secrets)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+artifacts/
+cache/
+typechain/
+typechain-types/
+foundry-out/
+crytic-export/
+out/
+
+# RWA test harness build output + junction to ../Rwa+ADPOTOR (do not commit the junction)
+achswap-agg/artifacts-rwa/
+achswap-agg/cache-rwa/
+achswap-agg/rwa-contracts/
+achswap-agg/rwa-contracts-current/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Coverage
+coverage/
+coverage.json

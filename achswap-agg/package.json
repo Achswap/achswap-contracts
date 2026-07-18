@@ -1,0 +1,27 @@
+{
+  "name": "achswap-agg",
+  "version": "1.0.0",
+  "description": "AchSwap aggregator contracts and Hardhat deployment scripts",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:arc": "hardhat run scripts/deploy.js --network arcTestnet",
+    "configure:arc": "hardhat run scripts/configure.js --network arcTestnet",
+    "add-source:arc": "hardhat run scripts/add-source.js --network arcTestnet",
+    "smoke:arc": "hardhat run scripts/smoke.js --network arcTestnet",
+    "sync-v4-pools:arc": "hardhat run scripts/sync-v4-pools.js --network arcTestnet",
+    "deploy:rwa:arc": "hardhat --config hardhat.rwa.config.js run scripts/deploy-rwa.js --network arcTestnet",
+    "smoke:rwa:arc": "hardhat --config hardhat.rwa.config.js run scripts/smoke-rwa.js --network arcTestnet"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "ethers": "^6.13.5",
+    "hardhat": "^2.22.19"
+  }
+}

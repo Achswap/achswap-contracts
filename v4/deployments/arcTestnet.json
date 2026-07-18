@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "contractsRelease": "2026-07-achswap-v4-v1",
+  "network": "arcTestnet",
+  "chainId": 5042002,
+  "deployer": "0x7d9Cb2994D86B6a4e65761B5d81DADa69ce54a7f",
+  "initialOwner": "0x7d9Cb2994D86B6a4e65761B5d81DADa69ce54a7f",
+  "contracts": {
+    "poolManager": "0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619",
+    "router": "0x80E9cB575Ceb00081af61cCe40f09B8063f187f9",
+    "create2Factory": "0x0B4b34Fe5cb304663e68B9eEEF7Ca9d12B77f0a0",
+    "hook": "0x8B8Cf6975F8DeBC9fb6b34eAE2a59EA65d4d40c0"
+  },
+  "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000006ee4",
+  "timestamp": "2026-07-18T16:37:07.433Z"
+}

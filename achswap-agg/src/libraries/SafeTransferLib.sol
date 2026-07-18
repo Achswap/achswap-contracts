@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+library SafeTransferLib {
+    error TransferFailed();
+    error TransferFromFailed();
+    error ApproveFailed();
+    error TokenHasNoCode();
+
+    /// @dev A low-level call to an address with no code returns success with empty
+    ///      returndata, which would make a transfer/approve silently "succeed".
+    ///      Require code so an EOA / self-destructed / wrong token address reverts.
+    function _requireCode(address token) private view {
+        if (token.code.length == 0) revert TokenHasNoCode();
+    }
+
+    function safeTransfer(address token, address to, uint256 amount) internal {
+        _requireCode(token);
+        (bool success, bytes memory data) = token.call(
+            abi.encodeWithSelector(0xa9059cbb, to, amount)
+        );
+        if (!success || (data.length != 0 && !abi.decode(data, (bool)))) revert TransferFailed();
+    }
+
+    function safeTransferFrom(address token, address from, address to, uint256 amount) internal {
+        _requireCode(token);
+        (bool success, bytes memory data) = token.call(
+            abi.encodeWithSelector(0x23b872dd, from, to, amount)
+        );
+        if (!success || (data.length != 0 && !abi.decode(data, (bool)))) revert TransferFromFailed();
+    }
+
+    function safeApprove(address token, address spender, uint256 amount) internal {
+        _requireCode(token);
+        (bool success, bytes memory data) = token.call(
+            abi.encodeWithSelector(0x095ea7b3, spender, amount)
+        );
+        if (!success || (data.length != 0 && !abi.decode(data, (bool)))) revert ApproveFailed();
+    }
+
+    function forceApprove(address token, address spender, uint256 amount) internal {
+        _requireCode(token);
+        (bool success, bytes memory data) = token.call(
+            abi.encodeWithSelector(0x095ea7b3, spender, amount)
+        );
+        if (success && (data.length == 0 || abi.decode(data, (bool)))) return;
+
+        safeApprove(token, spender, 0);
+        safeApprove(token, spender, amount);
+    }
+}

@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import "./interfaces/IShared.sol";
+import "./libraries/SafeTransferLib.sol";
+
+/**
+ * @title  AchV3Adapter
+ * @notice Thin wrapper around a Uniswap-V3-style router + quoter.
+ *         Supports direct best-fee, fee-spread across two tiers, and two-hop routes.
+ *         The wrapped-native token must use a 1:1 integer denomination with
+ *         raw native currency; non-1:1 wrappers need a dedicated quote adapter.
+ *
+ *         routeData encoding:
+ *           Direct single-fee  → abi.encode(address[] path, uint24[] fees, FeeSlice[] slices)
+ *           Fee spread         → same, but slices.length > 1
+ *           Two-hop            → same, path.length == 3, fees.length == 2, slices empty
+ */
+
+struct FeeSlice { uint24 fee; uint16 bps; }
+
+contract AchV3Adapter is IAdapter {
+    using SafeTransferLib for address;
+
+    address public immutable router;
+    address public immutable factory;
+    address public immutable quoter;
+    address public immutable wusdc;
+
+    address[] public intermediates;
+    address   public owner;
+    address   public pendingOwner;
+    address   public executor;
+
+    uint24[] public feeTiers;
+    uint16[] public feeSplitBps;
+    uint256    private constant WORTH_IT = 10; // bps improvement required for spread to win
+
+    modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
+    modifier onlyExecutor() { require(msg.sender == executor, "not executor"); _; }
+
+    event ExecutorSet(address indexed executor);
+    event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+
+    constructor(address _router, address _factory, address _quoter, address _wusdc) {
+        require(_router != address(0) && _factory != address(0) &&
+                _quoter != address(0) && _wusdc   != address(0), "zero");
+        router  = _router;
+        factory = _factory;
+        quoter  = _quoter;
+        wusdc   = _wusdc;
+        owner   = msg.sender;
+        feeTiers.push(100);
+        feeTiers.push(500);
+        feeTiers.push(3000);
+        feeTiers.push(10000);
+        feeTiers.push(100000);
+        feeSplitBps.push(2000);
+        feeSplitBps.push(3000);
+        feeSplitBps.push(5000);
+        feeSplitBps.push(7000);
+        feeSplitBps.push(8000);
+    }
+
+    function feeless() external pure override returns (bool) { return false; }
+
+    /// @inheritdoc IAdapter
+    function protocolId() external pure override returns (uint8) { return 2; }
+
+    function supportsFeeOnTransferInput() external pure returns (bool) { return false; }
+
+    /// @notice Native gas token is represented by this adapter's own wrapper.
+    function nativeConfig() external view virtual returns (uint8 mode, address asset) {
+        return (1, wusdc);
+    }
+
+    /* ── Admin ─────────────────────────────────────────────────────── */
+
+    /// @notice Bind this adapter to its execution router. Set once to prevent
+    ///         arbitrary callers from sweeping any token dust sent here.
+    function setExecutor(address _executor) external onlyOwner {
+        require(executor == address(0) && _executor != address(0), "executor set");
+        executor = _executor;
+        emit ExecutorSet(_executor);
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "zero");
+        pendingOwner = newOwner;
+        emit OwnershipTransferStarted(owner, newOwner);
+    }
+
+    function acceptOwnership() external {
+        require(msg.sender == pendingOwner, "not pending owner");
+        emit OwnershipTransferred(owner, pendingOwner);
+        owner = pendingOwner;
+        pendingOwner = address(0);
+    }
+
+    function addIntermediate(address token) external onlyOwner {
+        require(token != address(0), "zero");
+        intermediates.push(token);
+    }
+
+    function removeIntermediate(uint256 idx) external onlyOwner {
+        uint256 n = intermediates.length;
+        require(idx < n, "oob");
+        intermediates[idx] = intermediates[n - 1];
+        intermediates.pop();
+    }
+
+    function setFeeTiers(uint24[] calldata tiers) external onlyOwner {
+        require(tiers.length > 0 && tiers.length <= 32, "tiers");
+        delete feeTiers;
+        for (uint256 i = 0; i < tiers.length; i++) {
+            require(tiers[i] > 0, "fee");
+            feeTiers.push(tiers[i]);
+        }
+    }
+
+    function setFeeSplitBps(uint16[] calldata splits) external onlyOwner {
+        require(splits.length > 0 && splits.length <= 32, "splits");
+        delete feeSplitBps;
+        for (uint256 i = 0; i < splits.length; i++) {
+            require(splits[i] > 0 && splits[i] < 10000, "split");
+            feeSplitBps.push(splits[i]);
+        }
+    }
+
+    function feeTierCount() external view returns (uint256) { return feeTiers.length; }
+    function feeSplitCount() external view returns (uint256) { return feeSplitBps.length; }
+    function intermediateCount() external view returns (uint256) { return intermediates.length; }
+
+    /* ── IAdapter: quote ───────────────────────────────────────────── */
+
+    function quote(address tokenIn, address tokenOut, uint256 amountIn)
+        external virtual override returns (uint256 bestOut, bytes memory routeData)
+    {
+        address _in  = tokenIn  == address(0) ? wusdc : tokenIn;
+        address _out = tokenOut == address(0) ? wusdc : tokenOut;
+        if (_in == _out) return (0, "");
+
+        (bestOut, routeData) = _bestDirectRoute(_in, _out, amountIn);
+        (uint256 hopOut, bytes memory hopData) = _bestTwoHopRoute(_in, _out, amountIn);
+        if (hopOut > bestOut) {
+            bestOut = hopOut;
+            routeData = hopData;
+        }
+    }
+
+    function _bestDirectRoute(address _in, address _out, uint256 amountIn)
+        internal returns (uint256 bestOut, bytes memory routeData)
+    {
+        (uint256 oSingle, uint24 bestFee) = _bestFee(_in, _out, amountIn);
+        (uint256 oSpread, FeeSlice[] memory slices) = _spreadQ(_in, _out, amountIn, oSingle);
+
+        if (oSpread > oSingle) return (oSpread, _encodeSpread(_in, _out, slices));
+        if (oSingle > 0) return (oSingle, _encodeSingle(_in, _out, bestFee));
+    }
+
+    function _bestTwoHopRoute(address _in, address _out, uint256 amountIn)
+        internal returns (uint256 bestOut, bytes memory routeData)
+    {
+        // Two-hop
+        address[] memory hops = _buildHops(_in, _out);
+        for (uint256 h = 0; h < hops.length; h++) {
+            address hop = hops[h];
+            (, uint24 fA) = _bestFee(_in, hop, amountIn);
+            if (fA == 0) continue;
+            for (uint256 j = 0; j < feeTiers.length; j++) {
+                uint24 fB = feeTiers[j];
+                if (IV3Factory(factory).getPool(hop, _out, fB) == address(0)) continue;
+                bytes memory packed = _pack(_arr3(_in, hop, _out), _fees2(fA, fB));
+                try IQuoterV2(quoter).quoteExactInput(packed, amountIn)
+                    returns (uint256 o, uint160[] memory, uint32[] memory, uint256)
+                {
+                    if (o > bestOut) {
+                        bestOut   = o;
+                        routeData = abi.encode(_arr3(_in, hop, _out), _fees2(fA, fB), new FeeSlice[](0));
+                    }
+                } catch {}
+            }
+        }
+    }
+
+    /* ── IAdapter: execute ─────────────────────────────────────────── */
+
+    function execute(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        bytes calldata routeData,
+        address recipient
+    ) external payable virtual override onlyExecutor returns (uint256 out) {
+        bool nativeIn = tokenIn == address(0);
+        bool nativeOut = tokenOut == address(0);
+        if (nativeIn) require(msg.value == amountIn, "value");
+        else require(msg.value == 0, "value");
+        (address[] memory path, uint24[] memory fees, FeeSlice[] memory slices)
+            = abi.decode(routeData, (address[], uint24[], FeeSlice[]));
+
+        address _in = nativeIn ? wusdc : tokenIn;
+        address _out = nativeOut ? wusdc : tokenOut;
+        require(path.length >= 2 && path[0] == _in && path[path.length - 1] == _out, "tokens");
+
+        uint256 sellAmount;
+        if (nativeIn) {
+            uint256 beforeWrapped = IERC20(_in).balanceOf(address(this));
+            IWUSDC(_in).deposit{value: amountIn}();
+            sellAmount = IERC20(_in).balanceOf(address(this)) - beforeWrapped;
+        } else {
+            sellAmount = IERC20(_in).balanceOf(address(this));
+            if (sellAmount > amountIn) sellAmount = amountIn;
+        }
+        require(sellAmount > 0, "zero received");
+
+        address dexRecipient = nativeOut ? address(this) : recipient;
+        uint256 beforeOut = IERC20(_out).balanceOf(dexRecipient);
+
+        // Fee spread: multiple exactInputSingle on same pair
+        if (slices.length > 1) {
+            require(path.length == 2, "spread path");
+            uint256 rem = sellAmount;
+            for (uint256 i = 0; i < slices.length; i++) {
+                uint256 sIn = (i == slices.length - 1) ? rem : sellAmount * slices[i].bps / 10000;
+                rem -= sIn;
+                _in.forceApprove(router, sIn);
+                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
+                    path[0], path[path.length-1], slices[i].fee, dexRecipient,
+                    block.timestamp, sIn, 0, 0
+                ));
+                _in.safeApprove(router, 0);
+            }
+        } else {
+            _in.forceApprove(router, sellAmount);
+
+            if (path.length == 2) {
+                require(fees.length == 1, "fees");
+                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
+                    path[0], path[1], fees[0], dexRecipient,
+                    block.timestamp, sellAmount, 0, 0
+                ));
+            } else {
+                require(fees.length == path.length - 1, "fees");
+                IV3Router(router).exactInput(IV3Router.ExactInputParams(
+                    _pack(path, fees), dexRecipient, block.timestamp, sellAmount, 0
+                ));
+            }
+
+            _in.safeApprove(router, 0);
+        }
+
+        uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;
+        if (!nativeOut) return receivedOut;
+
+        uint256 beforeNative = address(this).balance;
+        IWUSDC(_out).withdraw(receivedOut);
+        out = address(this).balance - beforeNative;
+        (bool sent,) = recipient.call{value: out}("");
+        require(sent, "native out");
+    }
+
+    /* ── Internal quoting helpers ──────────────────────────────────── */
+
+    function _bestFee(address tin, address tout, uint256 ain)
+        internal returns (uint256 bestO, uint24 bestF)
+    {
+        for (uint256 i = 0; i < feeTiers.length; i++) {
+            uint24 fee = feeTiers[i];
+            if (IV3Factory(factory).getPool(tin, tout, fee) == address(0)) continue;
+            try IQuoterV2(quoter).quoteExactInputSingle(
+                IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain, fee, 0)
+            ) returns (uint256 o, uint160, uint32, uint256) {
+                if (o > bestO) { bestO = o; bestF = fee; }
+            } catch {}
+        }
+    }
+
+    function _spreadQ(address tin, address tout, uint256 ain, uint256 singleOut)
+        internal returns (uint256 bestO, FeeSlice[] memory bestSlices)
+    {
+        uint256 threshold = singleOut + (singleOut * WORTH_IT / 10000);
+        for (uint256 i = 0; i < feeTiers.length; i++) {
+            uint24 fA = feeTiers[i];
+            if (IV3Factory(factory).getPool(tin, tout, fA) == address(0)) continue;
+            for (uint256 j = i + 1; j < feeTiers.length; j++) {
+                uint24 fB = feeTiers[j];
+                if (IV3Factory(factory).getPool(tin, tout, fB) == address(0)) continue;
+                for (uint256 k = 0; k < feeSplitBps.length; k++) {
+                    uint16 bA = feeSplitBps[k];
+                    uint256 inA = ain * bA / 10000;
+                    uint256 oA; uint256 oB;
+                    try IQuoterV2(quoter).quoteExactInputSingle(
+                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, inA, fA, 0)
+                    ) returns (uint256 o, uint160, uint32, uint256) { oA = o; } catch {}
+                    try IQuoterV2(quoter).quoteExactInputSingle(
+                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain - inA, fB, 0)
+                    ) returns (uint256 o, uint160, uint32, uint256) { oB = o; } catch {}
+                    uint256 c = oA + oB;
+                    if (c > bestO && c >= threshold) {
+                        bestO = c;
+                        bestSlices = new FeeSlice[](2);
+                        bestSlices[0] = FeeSlice(fA, bA);
+                        bestSlices[1] = FeeSlice(fB, uint16(10000 - bA));
+                    }
+                }
+            }
+        }
+    }
+
+    /* ── Internal encode helpers ───────────────────────────────────── */
+
+    function _encodeSingle(address a, address b, uint24 fee) internal pure returns (bytes memory) {
+        return abi.encode(_arr2(a, b), _fees1(fee), new FeeSlice[](0));
+    }
+
+    function _encodeSpread(address a, address b, FeeSlice[] memory slices) internal pure returns (bytes memory) {
+        return abi.encode(_arr2(a, b), new uint24[](0), slices);
+    }
+
+    function _buildHops(address _in, address _out) internal view returns (address[] memory) {
+        uint256 n = intermediates.length;
+        address[] memory buf = new address[](1 + n);
+        uint256 cnt;
+        if (wusdc != _in && wusdc != _out) buf[cnt++] = wusdc;
+        for (uint256 i = 0; i < n; i++) {
+            address t = intermediates[i];
+            if (t != _in && t != _out && t != wusdc) buf[cnt++] = t;
+        }
+        address[] memory hops = new address[](cnt);
+        for (uint256 i = 0; i < cnt; i++) hops[i] = buf[i];
+        return hops;
+    }
+
+    function _pack(address[] memory tokens, uint24[] memory fees) internal pure returns (bytes memory p) {
+        p = abi.encodePacked(tokens[0]);
+        for (uint256 i = 0; i < fees.length; i++)
+            p = abi.encodePacked(p, fees[i], tokens[i + 1]);
+    }
+
+    function _arr2(address a, address b) internal pure returns (address[] memory p)
+        { p = new address[](2); p[0] = a; p[1] = b; }
+
+    function _arr3(address a, address b, address c) internal pure returns (address[] memory p)
+        { p = new address[](3); p[0] = a; p[1] = b; p[2] = c; }
+
+    function _fees1(uint24 f) internal pure returns (uint24[] memory a)
+        { a = new uint24[](1); a[0] = f; }
+
+    function _fees2(uint24 a, uint24 b) internal pure returns (uint24[] memory arr)
+        { arr = new uint24[](2); arr[0] = a; arr[1] = b; }
+
+    receive() external payable {}
+}

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "contractsRelease": "2026-07-native-tax-v2",
+  "network": "arcTestnet",
+  "chainId": 5042002,
+  "deployer": "0x7d9Cb2994D86B6a4e65761B5d81DADa69ce54a7f",
+  "contracts": {
+    "vault": "0xF70021f72A45D0E0BD0dBDF4ce611439BF33DaCa",
+    "v2Adapter": "0x1cA8aA96364dF3922227D470b798e5d1286817E9",
+    "v3Adapter": "0xc7888F419dd41d46D992d2E4e4AE290c59B4339b",
+    "v4Adapter": "0x1dB9e4259564eDCE3a3128cEC71f1cBdc3775fF4",
+    "quoteEngine": "0x116DaeA2811cA5a0fBFD473d554db5b411C2Ebea",
+    "executionRouter": "0x72951F6Fd254D58803261D031F94efE55965e950",
+    "gasless": "0x2DF5bB891211B3Eb039416b9e41eb9f1020b5dbB"
+  },
+  "dependencies": {
+    "nativeProfile": "wrapped",
+    "v2Router": "0xB92428D440c335546b69138F7fAF689F5ba8D436",
+    "v2Factory": "0x7cC023C7184810B84657D55c1943eBfF8603B72B",
+    "v3Router": "0x8ceD4213F72dEB449a9e2D9855bDF4b9e2e913B6",
+    "v3Factory": "0x65fa500712D451b521bA114a4D3962565969F06a",
+    "v3Quoter": "0xcC3d26f4811B6861cD8fD2BC547629D6701c6F5F",
+    "wusdc": "0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA",
+    "nativeAsset": "0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA",
+    "v2NativeAsset": "0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA",
+    "v3NativeAsset": "0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA",
+    "nativeScale": 1000000000000,
+    "deployGasless": true,
+    "poolManager": "0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619",
+    "v4Router": "0x80E9cB575Ceb00081af61cCe40f09B8063f187f9",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "intermediates": [
+      "0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a",
+      "0x45Bb5425f293bdd209c894364C462421FF5FfA48"
+    ],
+    "v2MaxHops": 0,
+    "v3FeeTiers": [],
+    "v3FeeSplitBps": [],
+    "quoteSplits2": [],
+    "quoteSplits3A": [],
+    "quoteSplits3B": [],
+    "v4Pools": [
+      {
+        "currency0": "0x0000000000000000000000000000000000000000",
+        "currency1": "0x45Bb5425f293bdd209c894364C462421FF5FfA48",
+        "fee": 3000,
+        "tickSpacing": 60,
+        "hooks": "0x0000000000000000000000000000000000000000"
+      },
+      {
+        "currency0": "0x45Bb5425f293bdd209c894364C462421FF5FfA48",
+        "currency1": "0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a",
+        "fee": 100,
+        "tickSpacing": 60,
+        "hooks": "0x0000000000000000000000000000000000000000"
+      },
+      {
+        "currency0": "0x45Bb5425f293bdd209c894364C462421FF5FfA48",
+        "currency1": "0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a",
+        "fee": 3000,
+        "tickSpacing": 60,
+        "hooks": "0x0000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "timestamp": "2026-07-18T16:39:25.422Z",
+  "extraSources": [
+    {
+      "kind": "v2",
+      "adapter": "0xb600da321f46a0747009b6270DfE04bdB411b754",
+      "protocol": 1,
+      "sourceId": "ACHSWAP_V2_ARC_NATIVE",
+      "sourceIdBytes32": "0x414348535741505f56325f4152435f4e41544956450000000000000000000000",
+      "adapterIndex": 3,
+      "adapterMask": "8",
+      "router": "0xB92428D440c335546b69138F7fAF689F5ba8D436",
+      "factory": "0x7cC023C7184810B84657D55c1943eBfF8603B72B",
+      "quoter": "0x0000000000000000000000000000000000000000",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": 4,
+      "v3FeeTiers": [],
+      "v3FeeSplits": [],
+      "v4Pools": [],
+      "timestamp": "2026-07-18T16:41:13.704Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0x2662ac2FA2021bdFBcbF33c55b600f8E1E6f2e49",
+      "protocol": 2,
+      "sourceId": "ACHSWAP_V3_ARC_NATIVE",
+      "sourceIdBytes32": "0x414348535741505f56335f4152435f4e41544956450000000000000000000000",
+      "adapterIndex": 4,
+      "adapterMask": "16",
+      "router": "0x8ceD4213F72dEB449a9e2D9855bDF4b9e2e913B6",
+      "factory": "0x65fa500712D451b521bA114a4D3962565969F06a",
+      "quoter": "0xcC3d26f4811B6861cD8fD2BC547629D6701c6F5F",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [],
+      "v3FeeSplits": [],
+      "v4Pools": [],
+      "timestamp": "2026-07-18T16:41:54.086Z"
+    }
+  ]
+}

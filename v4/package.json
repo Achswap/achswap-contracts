@@ -1,0 +1,40 @@
+{
+  "name": "achswap-v4-core",
+  "version": "1.0.0",
+  "description": "AchSwap v4 core fork with hook-aware router",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uniswap/v4-core.git"
+  },
+  "license": "BUSL-1.1",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test test/achswap-v4-router.integration.js",
+    "deploy:manager": "hardhat run scripts/deployPoolManager.js --network arcTestnet",
+    "deploy:router": "hardhat run scripts/deployRouter.js --network arcTestnet",
+    "deploy:hook": "hardhat run scripts/deployHook.js --network arcTestnet",
+    "deploy:all": "hardhat run scripts/deployAll.js --network arcTestnet",
+    "smoke:deployment": "hardhat run scripts/smokeDeployment.js --network arcTestnet",
+    "pool:init": "hardhat run scripts/initializePool.js --network arcTestnet",
+    "pool:add-liquidity": "hardhat run scripts/addLiquidity.js --network arcTestnet",
+    "pool:swap": "hardhat run scripts/swap.js --network arcTestnet"
+  },
+  "keywords": [
+    "uniswap",
+    "core",
+    "v4"
+  ],
+  "bugs": {
+    "url": "https://uniswap.org/bug-bounty"
+  },
+  "homepage": "https://github.com/Uniswap/v4-core#readme",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "solmate": "github:transmissions11/solmate"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "ethers": "^6.13.5",
+    "hardhat": "^2.22.19"
+  }
+}

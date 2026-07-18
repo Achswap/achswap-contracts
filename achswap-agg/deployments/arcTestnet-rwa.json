@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "contractsRelease": "2026-07-rwa-hardened-v1",
+  "network": "arcTestnet",
+  "chainId": 5042002,
+  "deployer": "0x7d9Cb2994D86B6a4e65761B5d81DADa69ce54a7f",
+  "contracts": {
+    "oracle": "0xF7cbaB15393a6fBe98fb262549142162A17B1562",
+    "vault": "0x062cf7234D067Ff613Dd874755a359Da95c9A0BD",
+    "adapter": "0x90e7aD49314e5dcF3529502FbDd0C4746c1B8DB3"
+  },
+  "dependencies": {
+    "v2Factory": "0x7cC023C7184810B84657D55c1943eBfF8603B72B",
+    "v2Router": "0xB92428D440c335546b69138F7fAF689F5ba8D436",
+    "v3Factory": "0x65fa500712D451b521bA114a4D3962565969F06a",
+    "v3Quoter": "0xcC3d26f4811B6861cD8fD2BC547629D6701c6F5F",
+    "v3Router": "0x8ceD4213F72dEB449a9e2D9855bDF4b9e2e913B6",
+    "wusdc": "0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA"
+  },
+  "submitters": [
+    "0x20262821B19ADf7BC1f61bEd48f5D254898E42B4",
+    "0x6e0df2d65d309b55B217B5237657302386E75584"
+  ],
+  "pairs": [
+    {
+      "pairId": 1,
+      "name": "Apple Inc.",
+      "symbol": "AAPL",
+      "category": 0,
+      "synth": "0x42AE925e4f9eC3fa70321B957c4a579b4897B572",
+      "maxStaleness": 120,
+      "maxDeviation": 2500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 2,
+      "name": "Alphabet Inc.",
+      "symbol": "GOOGL",
+      "category": 0,
+      "synth": "0x4f1923010611Ec1D13983F29c11997D546FD7023",
+      "maxStaleness": 120,
+      "maxDeviation": 2500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 3,
+      "name": "Crude Oil WTI",
+      "symbol": "WTI",
+      "category": 1,
+      "synth": "0x29F093c939bDAD2e944b446C826252aBF460346b",
+      "maxStaleness": 180,
+      "maxDeviation": 3500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 4,
+      "name": "Gold",
+      "symbol": "GOLD",
+      "category": 1,
+      "synth": "0xA99CC04e4e7E8263D22196Ba72133d5aAB260Ee0",
+      "maxStaleness": 180,
+      "maxDeviation": 3500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 5,
+      "name": "Silver",
+      "symbol": "SILVER",
+      "category": 1,
+      "synth": "0xf0C334D27f1a88B4aB5BA9DaBdDbF0FbDa90fB6f",
+      "maxStaleness": 180,
+      "maxDeviation": 3500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 6,
+      "name": "Microsoft Corp.",
+      "symbol": "MSFT",
+      "category": 0,
+      "synth": "0x984dBB9476e77C856EE7dB234FED0358139EAF08",
+      "maxStaleness": 120,
+      "maxDeviation": 2500,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 7,
+      "name": "Tesla Inc.",
+      "symbol": "TSLA",
+      "category": 0,
+      "synth": "0x104fe5ba2E582377240714e515c075b45187388B",
+      "maxStaleness": 120,
+      "maxDeviation": 5000,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 8,
+      "name": "Natural Gas",
+      "symbol": "NATGAS",
+      "category": 1,
+      "synth": "0xf8c89601c2Ed1793629284e319A127B17871A28b",
+      "maxStaleness": 180,
+      "maxDeviation": 5000,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 9,
+      "name": "NVIDIA Corp.",
+      "symbol": "NVDA",
+      "category": 0,
+      "synth": "0xc304EBe9a37f73d7A2090965b340d44D846F3c18",
+      "maxStaleness": 120,
+      "maxDeviation": 5000,
+      "minUpdateInterval": 45
+    },
+    {
+      "pairId": 10,
+      "name": "GBP/USD",
+      "symbol": "GBPUSD",
+      "category": 2,
+      "synth": "0x12092B44C56a05a87Ef10A098e3FDE1FcE700B84",
+      "maxStaleness": 60,
+      "maxDeviation": 500,
+      "minUpdateInterval": 45
+    }
+  ],
+  "timestamp": "2026-07-18T16:44:38.651Z"
+}

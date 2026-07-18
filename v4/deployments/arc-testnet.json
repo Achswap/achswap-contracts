@@ -1,0 +1,15 @@
+{
+  "network": "arcTestnet",
+  "rpc": "https://rpc.testnet.arc.network",
+  "poolManager": "0x016E91490d58dbea85ff91f4b941A9f39057bebb",
+  "router": "0x5813890f6aFc1f2dAc3C753442E3F2D49e9cE4d2",
+  "previousRouter": "0xf42bCA3268cC6468E6BfEFB4D7e0DEe0120Ff849",
+  "legacyRouters": [
+    "0xe4CC3C2536a1F43e374a79Fc4999028486D31d27",
+    "0xff280064bcCA6fc601c8814Fe5AAfAFa9Ff7dDAF",
+    "0xE5072338F13235754ff92Fc1ec9BE4f8EeEB3b36",
+    "0x1F4AB26cC99fF4820579732d53eD59BB5634974e",
+    "0x292262CE2Bc2721D7DD7e4f40aaEAb24A041Fb20",
+    "0xC37D46F5A217734976c70d04Dc1687f1571E4cC4"
+  ]
+}
