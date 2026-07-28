@@ -171,3 +171,93 @@ contract MockV3Router {
         IERC20(tokenOut).safeTransfer(params.recipient, amountOut);
     }
 }
+
+contract MockV3Router02 {
+    using SafeERC20 for IERC20;
+
+    struct ExactInputSingleParams {
+        address tokenIn;
+        address tokenOut;
+        uint24 fee;
+        address recipient;
+        uint256 amountIn;
+        uint256 amountOutMinimum;
+        uint160 sqrtPriceLimitX96;
+    }
+
+    struct ExactInputParams {
+        bytes path;
+        address recipient;
+        uint256 amountIn;
+        uint256 amountOutMinimum;
+    }
+
+    uint256 public rateBps = 20000;
+
+    function setRateBps(uint256 _rateBps) external { rateBps = _rateBps; }
+
+    function exactInputSingle(ExactInputSingleParams calldata params)
+        external payable returns (uint256 amountOut)
+    {
+        IERC20(params.tokenIn).safeTransferFrom(msg.sender, address(this), params.amountIn);
+        amountOut = params.amountIn * rateBps / 10000;
+        require(amountOut >= params.amountOutMinimum, "min");
+        IERC20(params.tokenOut).safeTransfer(params.recipient, amountOut);
+    }
+
+    function exactInput(ExactInputParams calldata params)
+        external payable returns (uint256 amountOut)
+    {
+        require(params.path.length >= 43, "path");
+        address tokenIn;
+        address tokenOut;
+        bytes memory path = params.path;
+        assembly {
+            tokenIn := shr(96, mload(add(path, 32)))
+            tokenOut := shr(96, mload(add(add(path, 32), sub(mload(path), 20))))
+        }
+        IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), params.amountIn);
+        amountOut = params.amountIn * rateBps / 10000;
+        require(amountOut >= params.amountOutMinimum, "min");
+        IERC20(tokenOut).safeTransfer(params.recipient, amountOut);
+    }
+}
+
+contract MockV3Factory {
+    mapping(bytes32 => address) public pools;
+
+    function setPool(address tokenA, address tokenB, uint24 fee, address pool) external {
+        pools[keccak256(abi.encode(tokenA, tokenB, fee))] = pool;
+        pools[keccak256(abi.encode(tokenB, tokenA, fee))] = pool;
+    }
+
+    function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address) {
+        return pools[keccak256(abi.encode(tokenA, tokenB, fee))];
+    }
+}
+
+contract MockQuoterV2 {
+    struct QuoteExactInputSingleParams {
+        address tokenIn;
+        address tokenOut;
+        uint256 amountIn;
+        uint24 fee;
+        uint160 sqrtPriceLimitX96;
+    }
+
+    uint256 public rateBps = 20000;
+
+    function setRateBps(uint256 _rateBps) external { rateBps = _rateBps; }
+
+    function quoteExactInputSingle(QuoteExactInputSingleParams memory params)
+        external view returns (uint256, uint160, uint32, uint256)
+    {
+        return (params.amountIn * rateBps / 10000, 0, 0, 100000);
+    }
+
+    function quoteExactInput(bytes memory, uint256 amountIn)
+        external view returns (uint256, uint160[] memory, uint32[] memory, uint256)
+    {
+        return (amountIn * rateBps / 10000, new uint160[](0), new uint32[](0), 150000);
+    }
+}

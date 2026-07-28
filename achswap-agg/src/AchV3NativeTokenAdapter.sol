@@ -85,23 +85,17 @@ contract AchV3NativeTokenAdapter is AchV3Adapter {
                 uint256 sIn = i == slices.length - 1 ? rem : sellAmount * slices[i].bps / 10000;
                 rem -= sIn;
                 _in.forceApprove(router, sIn);
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[1], slices[i].fee, dexRecipient, block.timestamp, sIn, 0, 0
-                ));
+                _routerExactInputSingle(path[0], path[1], slices[i].fee, dexRecipient, sIn);
                 _in.safeApprove(router, 0);
             }
         } else {
             _in.forceApprove(router, sellAmount);
             if (path.length == 2) {
                 require(fees.length == 1, "fees");
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[1], fees[0], dexRecipient, block.timestamp, sellAmount, 0, 0
-                ));
+                _routerExactInputSingle(path[0], path[1], fees[0], dexRecipient, sellAmount);
             } else {
                 require(fees.length == path.length - 1, "fees");
-                IV3Router(router).exactInput(IV3Router.ExactInputParams(
-                    _pack(path, fees), dexRecipient, block.timestamp, sellAmount, 0
-                ));
+                _routerExactInput(_pack(path, fees), dexRecipient, sellAmount);
             }
             _in.safeApprove(router, 0);
         }

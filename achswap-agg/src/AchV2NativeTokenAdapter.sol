@@ -77,9 +77,7 @@ contract AchV2NativeTokenAdapter is AchV2Adapter {
         address dexRecipient = nativeOut ? address(this) : recipient;
         uint256 beforeOut = IERC20(_out).balanceOf(dexRecipient);
         _in.forceApprove(router, sellAmount);
-        IV2Router(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(
-            sellAmount, 0, path, dexRecipient, block.timestamp
-        );
+        _swapTokens(sellAmount, path, dexRecipient);
         _in.safeApprove(router, 0);
 
         uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;

@@ -2,11 +2,13 @@ const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
 
-const DEPLOYMENT_SCHEMA_VERSION = 2;
-const CONTRACTS_RELEASE = "2026-07-native-tax-v2";
+const DEPLOYMENT_SCHEMA_VERSION = 3;
+const CONTRACTS_RELEASE = "2026-07-production-aggregator-v3";
+let latestDeploymentProof = null;
 
 function deploymentPath() {
-  return process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  return process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
 }
 
 function readDeployment() {
@@ -57,6 +59,39 @@ function uintListEnv(name) {
     });
 }
 
+function addressListEnv(name) {
+  return (process.env[name] || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => {
+      if (!hre.ethers.isAddress(value) || value === hre.ethers.ZeroAddress) {
+        throw new Error(`${name} invalid address: ${value}`);
+      }
+      return hre.ethers.getAddress(value);
+    });
+}
+
+function enumEnv(name, allowed, fallback) {
+  const value = String(process.env[name] || fallback).trim().toLowerCase();
+  if (!allowed.includes(value)) throw new Error(`${name} must be one of: ${allowed.join(", ")}`);
+  return value;
+}
+
+function liquidityDomain(chainId, protocol, anchor) {
+  const explicit = process.env.LIQUIDITY_DOMAIN;
+  if (explicit) {
+    if (!hre.ethers.isHexString(explicit, 32) || explicit === hre.ethers.ZeroHash) {
+      throw new Error("LIQUIDITY_DOMAIN must be a non-zero bytes32 value");
+    }
+    return explicit;
+  }
+  return hre.ethers.solidityPackedKeccak256(
+    ["string", "uint256", "uint8", "address"],
+    ["ACHSWAP_LIQUIDITY_DOMAIN_V1", chainId, protocol, anchor],
+  );
+}
+
 function sourceId() {
   return hre.ethers.encodeBytes32String((process.env.SOURCE_ID || `${process.env.SOURCE_KIND || "SOURCE"}`).slice(0, 31));
 }
@@ -83,7 +118,18 @@ async function deploy(name, args) {
   const factory = await hre.ethers.getContractFactory(name);
   const contract = await factory.deploy(...args);
   await contract.waitForDeployment();
-  console.log(`${name}: ${await contract.getAddress()}`);
+  const address = await contract.getAddress();
+  const receipt = await contract.deploymentTransaction().wait();
+  const runtimeCode = await hre.ethers.provider.getCode(address);
+  latestDeploymentProof = {
+    contractName: name,
+    address,
+    transactionHash: receipt.hash,
+    blockNumber: receipt.blockNumber,
+    creationBytecodeHash: hre.ethers.keccak256(factory.bytecode),
+    runtimeCodeHash: hre.ethers.keccak256(runtimeCode),
+  };
+  console.log(`${name}: ${address}`);
   return contract;
 }
 
@@ -104,7 +150,7 @@ async function validateDeployment(deployment) {
     deployment.schemaVersion !== DEPLOYMENT_SCHEMA_VERSION
     || deployment.contractsRelease !== CONTRACTS_RELEASE
   ) {
-    throw new Error("Deployment file predates the July 2026 contracts; deploy a fresh release before adding sources");
+    throw new Error("Deployment file is not the production aggregator v3 release");
   }
   const network = await hre.ethers.provider.getNetwork();
   if (BigInt(deployment.chainId) !== network.chainId) throw new Error("Deployment chainId does not match provider");
@@ -112,10 +158,13 @@ async function validateDeployment(deployment) {
   const c = deployment.contracts;
   await requireCode(c.quoteEngine, "QuoteEngine");
   await requireCode(c.executionRouter, "ExecutionRouter");
+  await requireCode(c.feeController, "FeeController");
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", c.quoteEngine);
   const executionRouter = await hre.ethers.getContractAt("AchExecutionRouter", c.executionRouter);
   if ((await quoteEngine.router()) !== c.executionRouter) throw new Error("QuoteEngine router mismatch");
   if ((await executionRouter.quoteEngine()) !== c.quoteEngine) throw new Error("ExecutionRouter quote engine mismatch");
+  if ((await quoteEngine.feeController()) !== c.feeController) throw new Error("QuoteEngine fee controller mismatch");
+  if ((await executionRouter.feeController()) !== c.feeController) throw new Error("ExecutionRouter fee controller mismatch");
 
   for (const [name, contractName] of [
     ["v2Adapter", "AchV2Adapter"],
@@ -132,6 +181,9 @@ async function main() {
   const deployment = readDeployment();
   await validateDeployment(deployment);
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", deployment.contracts.quoteEngine);
+  if (await quoteEngine.adapterCount() >= 32n) {
+    throw new Error("QuoteEngine already has the maximum 32 adapters");
+  }
   const kind = String(process.env.SOURCE_KIND || "").toLowerCase();
   const nativeProfile = String(
     process.env.NATIVE_PROFILE || deployment.dependencies.nativeProfile || "wrapped",
@@ -152,6 +204,10 @@ async function main() {
   let v2MaxHops = null;
   let v3FeeTiers = [];
   let v3FeeSplits = [];
+  let routerModel = "";
+  let adapterContract = "";
+  let domainAnchor = hre.ethers.ZeroAddress;
+  const intermediates = addressListEnv("INTERMEDIATE_TOKENS");
 
   if (kind === "v2") {
     protocol = 1;
@@ -161,11 +217,17 @@ async function main() {
     await requireCode(router, "V2_ROUTER");
     await requireCode(factory, "V2_FACTORY");
     await requireCode(nativeAsset, "NATIVE_ASSET");
+    routerModel = enumEnv("V2_ROUTER_MODEL", ["fee-on-transfer", "standard"], "fee-on-transfer");
     nativeScale = Number(process.env.NATIVE_SCALE || deployment.dependencies.nativeScale || "1000000000000");
     if (!Number.isSafeInteger(nativeScale) || nativeScale <= 0) throw new Error("NATIVE_SCALE invalid");
-    adapter = nativeProfile === "wrapped"
-      ? await deploy("AchV2Adapter", [router, factory, nativeAsset])
-      : await deploy("AchV2NativeTokenAdapter", [router, factory, nativeAsset, nativeScale]);
+    adapterContract = routerModel === "standard"
+      ? (nativeProfile === "wrapped" ? "AchV2StandardAdapter" : "AchV2StandardNativeTokenAdapter")
+      : (nativeProfile === "wrapped" ? "AchV2Adapter" : "AchV2NativeTokenAdapter");
+    const args = nativeProfile === "wrapped"
+      ? [router, factory, nativeAsset]
+      : [router, factory, nativeAsset, nativeScale];
+    adapter = await deploy(adapterContract, args);
+    domainAnchor = factory;
     v2MaxHops = Number(process.env.V2_MAX_HOPS || "0");
     if (v2MaxHops > 0) await waitTx(adapter.setMaxHops(v2MaxHops), "V2.setMaxHops");
   } else if (kind === "v3") {
@@ -178,11 +240,17 @@ async function main() {
     await requireCode(factory, "V3_FACTORY");
     await requireCode(quoter, "V3_QUOTER");
     await requireCode(nativeAsset, "NATIVE_ASSET");
+    routerModel = enumEnv("V3_ROUTER_MODEL", ["legacy", "router02"], "legacy");
     nativeScale = Number(process.env.NATIVE_SCALE || deployment.dependencies.nativeScale || "1000000000000");
     if (!Number.isSafeInteger(nativeScale) || nativeScale <= 0) throw new Error("NATIVE_SCALE invalid");
-    adapter = nativeProfile === "wrapped"
-      ? await deploy("AchV3Adapter", [router, factory, quoter, nativeAsset])
-      : await deploy("AchV3NativeTokenAdapter", [router, factory, quoter, nativeAsset, nativeScale]);
+    adapterContract = routerModel === "router02"
+      ? (nativeProfile === "wrapped" ? "AchV3Router02Adapter" : "AchV3Router02NativeTokenAdapter")
+      : (nativeProfile === "wrapped" ? "AchV3Adapter" : "AchV3NativeTokenAdapter");
+    const args = nativeProfile === "wrapped"
+      ? [router, factory, quoter, nativeAsset]
+      : [router, factory, quoter, nativeAsset, nativeScale];
+    adapter = await deploy(adapterContract, args);
+    domainAnchor = factory;
     v3FeeTiers = uintListEnv("V3_FEE_TIERS");
     if (v3FeeTiers.length > 0) await waitTx(adapter.setFeeTiers(v3FeeTiers), "V3.setFeeTiers");
     v3FeeSplits = uintListEnv("V3_FEE_SPLIT_BPS");
@@ -192,17 +260,30 @@ async function main() {
     poolManager = requiredAddress("POOL_MANAGER");
     await requireCode(poolManager, "POOL_MANAGER");
     adapter = await deploy("AchV4Adapter", [poolManager]);
+    adapterContract = "AchV4Adapter";
+    routerModel = "v4-pool-manager";
+    domainAnchor = poolManager;
     registeredPools = v4PoolsEnv();
     for (const pool of registeredPools) await waitTx(adapter.registerPool(pool), `V4.registerPool(${pool.currency0}/${pool.currency1})`);
   } else {
     throw new Error("SOURCE_KIND must be v2, v3, or v4");
   }
 
+  if (kind === "v2" || kind === "v3") {
+    for (const token of intermediates) {
+      await waitTx(adapter.addIntermediate(token), `Adapter.addIntermediate(${token})`);
+    }
+  }
+
   const adapterAddress = await adapter.getAddress();
   const sourceIdBytes32 = sourceId();
+  const domain = liquidityDomain(deployment.chainId, protocol, domainAnchor);
   await waitTx(adapter.setExecutor(deployment.contracts.executionRouter), "Adapter.setExecutor");
   await waitTx(
-    quoteEngine.addAdapterWithMetadata(adapterAddress, protocol, sourceIdBytes32, router, factory, quoter, nativeAsset),
+    quoteEngine.addAdapterWithMetadata(
+      adapterAddress, protocol, sourceIdBytes32, domain,
+      router, factory, quoter, nativeAsset,
+    ),
     "QuoteEngine.addAdapterWithMetadata",
   );
   const adapterIndex = Number((await quoteEngine.adapterCount()) - 1n);
@@ -214,6 +295,7 @@ async function main() {
     protocol,
     sourceId: process.env.SOURCE_ID || kind,
     sourceIdBytes32,
+    liquidityDomain: domain,
     adapterIndex,
     adapterMask: (1n << BigInt(adapterIndex)).toString(),
     router,
@@ -221,12 +303,16 @@ async function main() {
     quoter,
     poolManager,
     nativeProfile,
+    routerModel,
+    adapterContract,
     nativeAsset,
     nativeScale,
     v2MaxHops,
     v3FeeTiers,
     v3FeeSplits,
+    intermediates,
     v4Pools: registeredPools,
+    deploymentProof: latestDeploymentProof,
     timestamp: new Date().toISOString(),
   });
   writeDeployment(deployment);

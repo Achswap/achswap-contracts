@@ -28,6 +28,7 @@ contract AchV3Adapter is IAdapter {
     address public immutable wusdc;
 
     address[] public intermediates;
+    mapping(address => bool) public isIntermediate;
     address   public owner;
     address   public pendingOwner;
     address   public executor;
@@ -35,6 +36,9 @@ contract AchV3Adapter is IAdapter {
     uint24[] public feeTiers;
     uint16[] public feeSplitBps;
     uint256    private constant WORTH_IT = 10; // bps improvement required for spread to win
+    uint8 public constant MAX_INTERMEDIATES = 8;
+    uint8 public constant MAX_FEE_TIERS = 8;
+    uint8 public constant MAX_FEE_SPLITS = 16;
 
     modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
     modifier onlyExecutor() { require(msg.sender == executor, "not executor"); _; }
@@ -68,6 +72,9 @@ contract AchV3Adapter is IAdapter {
     /// @inheritdoc IAdapter
     function protocolId() external pure override returns (uint8) { return 2; }
 
+    /// @notice 1 = legacy deadline-bearing V3 router, 2 = SwapRouter02.
+    function routerModel() external pure virtual returns (uint8) { return 1; }
+
     function supportsFeeOnTransferInput() external pure returns (bool) { return false; }
 
     /// @notice Native gas token is represented by this adapter's own wrapper.
@@ -100,30 +107,36 @@ contract AchV3Adapter is IAdapter {
 
     function addIntermediate(address token) external onlyOwner {
         require(token != address(0), "zero");
+        require(!isIntermediate[token], "exists");
+        require(intermediates.length < MAX_INTERMEDIATES, "too many intermediates");
+        isIntermediate[token] = true;
         intermediates.push(token);
     }
 
     function removeIntermediate(uint256 idx) external onlyOwner {
         uint256 n = intermediates.length;
         require(idx < n, "oob");
+        isIntermediate[intermediates[idx]] = false;
         intermediates[idx] = intermediates[n - 1];
         intermediates.pop();
     }
 
     function setFeeTiers(uint24[] calldata tiers) external onlyOwner {
-        require(tiers.length > 0 && tiers.length <= 32, "tiers");
+        require(tiers.length > 0 && tiers.length <= MAX_FEE_TIERS, "tiers");
         delete feeTiers;
         for (uint256 i = 0; i < tiers.length; i++) {
             require(tiers[i] > 0, "fee");
+            for (uint256 j = 0; j < i; j++) require(tiers[j] != tiers[i], "duplicate fee");
             feeTiers.push(tiers[i]);
         }
     }
 
     function setFeeSplitBps(uint16[] calldata splits) external onlyOwner {
-        require(splits.length > 0 && splits.length <= 32, "splits");
+        require(splits.length > 0 && splits.length <= MAX_FEE_SPLITS, "splits");
         delete feeSplitBps;
         for (uint256 i = 0; i < splits.length; i++) {
             require(splits[i] > 0 && splits[i] < 10000, "split");
+            for (uint256 j = 0; j < i; j++) require(splits[j] != splits[i], "duplicate split");
             feeSplitBps.push(splits[i]);
         }
     }
@@ -226,10 +239,9 @@ contract AchV3Adapter is IAdapter {
                 uint256 sIn = (i == slices.length - 1) ? rem : sellAmount * slices[i].bps / 10000;
                 rem -= sIn;
                 _in.forceApprove(router, sIn);
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[path.length-1], slices[i].fee, dexRecipient,
-                    block.timestamp, sIn, 0, 0
-                ));
+                _routerExactInputSingle(
+                    path[0], path[path.length - 1], slices[i].fee, dexRecipient, sIn
+                );
                 _in.safeApprove(router, 0);
             }
         } else {
@@ -237,15 +249,10 @@ contract AchV3Adapter is IAdapter {
 
             if (path.length == 2) {
                 require(fees.length == 1, "fees");
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[1], fees[0], dexRecipient,
-                    block.timestamp, sellAmount, 0, 0
-                ));
+                _routerExactInputSingle(path[0], path[1], fees[0], dexRecipient, sellAmount);
             } else {
                 require(fees.length == path.length - 1, "fees");
-                IV3Router(router).exactInput(IV3Router.ExactInputParams(
-                    _pack(path, fees), dexRecipient, block.timestamp, sellAmount, 0
-                ));
+                _routerExactInput(_pack(path, fees), dexRecipient, sellAmount);
             }
 
             _in.safeApprove(router, 0);
@@ -259,6 +266,26 @@ contract AchV3Adapter is IAdapter {
         out = address(this).balance - beforeNative;
         (bool sent,) = recipient.call{value: out}("");
         require(sent, "native out");
+    }
+
+    function _routerExactInputSingle(
+        address tokenIn,
+        address tokenOut,
+        uint24 fee,
+        address recipient,
+        uint256 amountIn
+    ) internal virtual returns (uint256 amountOut) {
+        amountOut = IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
+            tokenIn, tokenOut, fee, recipient, block.timestamp, amountIn, 0, 0
+        ));
+    }
+
+    function _routerExactInput(bytes memory path, address recipient, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        amountOut = IV3Router(router).exactInput(IV3Router.ExactInputParams(
+            path, recipient, block.timestamp, amountIn, 0
+        ));
     }
 
     /* ── Internal quoting helpers ──────────────────────────────────── */

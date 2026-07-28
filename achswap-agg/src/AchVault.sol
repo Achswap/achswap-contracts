@@ -7,7 +7,7 @@ import "./libraries/SafeTransferLib.sol";
 /**
  * @title  AchVault
  * @notice Central fee accumulator for the AchSwap aggregator system.
- *         Only the authorised router can credit fees.
+ *         Only the set-once execution router and gasless collector can credit fees.
  *         Any account calls claimFees() to withdraw their own balance.
  */
 contract AchVault {
@@ -16,18 +16,23 @@ contract AchVault {
     address public owner;
     address public pendingOwner;
     address public router;          // AchExecutionRouter — set once, after deploy
+    address public gaslessCollector; // AchSwapGasless — optional and set once
 
     // feeBalance[token][account]  (address(0) token = native USDC)
     mapping(address => mapping(address => uint256)) public feeBalance;
 
     event RouterSet(address indexed router);
+    event GaslessCollectorSet(address indexed gaslessCollector);
     event FeesCredited(address indexed token, address indexed account, uint256 amount);
     event FeesClaimed(address indexed token, address indexed account, uint256 amount);
     event OwnershipTransferStarted(address indexed prev, address indexed next);
     event OwnershipTransferred(address indexed prev, address indexed next);
 
     modifier onlyOwner()  { require(msg.sender == owner,  "not owner");  _; }
-    modifier onlyRouter() { require(msg.sender == router, "not router"); _; }
+    modifier onlyCollector() {
+        require(msg.sender == router || msg.sender == gaslessCollector, "not collector");
+        _;
+    }
 
     constructor() { owner = msg.sender; }
 
@@ -38,8 +43,19 @@ contract AchVault {
     function setRouter(address _router) external onlyOwner {
         require(_router != address(0), "zero");
         require(router == address(0), "router set");
+        require(_router.code.length > 0, "no code");
         router = _router;
         emit RouterSet(_router);
+    }
+
+    /// @notice Authorise the gasless executor as a second fee collector. Set-once,
+    ///         matching the execution-router invariant above.
+    function setGaslessCollector(address _gaslessCollector) external onlyOwner {
+        require(_gaslessCollector != address(0), "zero");
+        require(gaslessCollector == address(0), "gasless set");
+        require(_gaslessCollector.code.length > 0, "no code");
+        gaslessCollector = _gaslessCollector;
+        emit GaslessCollectorSet(_gaslessCollector);
     }
 
     /// @notice Step 1 of two-step ownership transfer. New owner must accept.
@@ -57,9 +73,9 @@ contract AchVault {
         pendingOwner = address(0);
     }
 
-    /* ── Router-only: credit fees ──────────────────────────────────── */
+    /* ── Collector-only: credit fees ───────────────────────────────── */
 
-    function credit(address token, address account, uint256 amount) external payable onlyRouter {
+    function credit(address token, address account, uint256 amount) external payable onlyCollector {
         if (token == address(0)) require(msg.value == amount, "bad value");
         else require(msg.value == 0, "value");
         feeBalance[token][account] += amount;

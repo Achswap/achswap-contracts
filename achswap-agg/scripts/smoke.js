@@ -2,15 +2,16 @@ const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
 
-const DEPLOYMENT_SCHEMA_VERSION = 2;
-const CONTRACTS_RELEASE = "2026-07-native-tax-v2";
+const DEPLOYMENT_SCHEMA_VERSION = 3;
+const CONTRACTS_RELEASE = "2026-07-production-aggregator-v3";
 
 function sameAddress(a, b) {
   return String(a).toLowerCase() === String(b).toLowerCase();
 }
 
 function readDeployment() {
-  const deploymentPath = process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  const deploymentPath = process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
   if (!fs.existsSync(deploymentPath)) throw new Error(`Deployment file not found: ${deploymentPath}`);
   return JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
 }
@@ -29,11 +30,27 @@ async function main() {
     deployment.schemaVersion !== DEPLOYMENT_SCHEMA_VERSION
     || deployment.contractsRelease !== CONTRACTS_RELEASE
   ) {
-    throw new Error("Deployment file is not the July 2026 contracts release");
+    throw new Error("Deployment file is not the production aggregator v3 release");
   }
   const network = await hre.ethers.provider.getNetwork();
   if (BigInt(deployment.chainId) !== network.chainId) throw new Error("Deployment chainId mismatch");
 
+  const expectedContractAddresses = Object.values(c).filter(Boolean).map((address) => String(address).toLowerCase());
+  if (!Array.isArray(deployment.deploymentProofs) || deployment.deploymentProofs.length < expectedContractAddresses.length) {
+    throw new Error("Deployment file is missing per-contract creation proofs");
+  }
+  for (const address of expectedContractAddresses) {
+    const proof = deployment.deploymentProofs.find((entry) => sameAddress(entry.address, address));
+    if (!proof) throw new Error(`Missing deployment proof for ${address}`);
+    const code = await hre.ethers.provider.getCode(address);
+    if (hre.ethers.keccak256(code) !== proof.runtimeCodeHash) throw new Error(`Runtime code hash mismatch for ${address}`);
+    const receipt = await hre.ethers.provider.getTransactionReceipt(proof.transactionHash);
+    if (!receipt || !sameAddress(receipt.contractAddress, address) || receipt.blockNumber !== proof.blockNumber) {
+      throw new Error(`Creation transaction proof mismatch for ${address}`);
+    }
+  }
+
+  await requireCode(c.feeController, "AchFeeController");
   await requireCode(c.vault, "AchVault");
   await requireCode(c.v2Adapter, "AchV2Adapter");
   await requireCode(c.v3Adapter, "AchV3Adapter");
@@ -42,6 +59,7 @@ async function main() {
   await requireCode(c.executionRouter, "AchExecutionRouter");
   if (c.gasless) await requireCode(c.gasless, "AchSwapGasless");
 
+  const feeController = await hre.ethers.getContractAt("AchFeeController", c.feeController);
   const vault = await hre.ethers.getContractAt("AchVault", c.vault);
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", c.quoteEngine);
   const router = await hre.ethers.getContractAt("AchExecutionRouter", c.executionRouter);
@@ -76,11 +94,28 @@ async function main() {
   if (metadata0.protocol !== 1n || metadata1.protocol !== 2n || metadata2.protocol !== 3n) {
     throw new Error("Adapter protocols are not V2/V3/V4 in order");
   }
+  if (
+    metadata0.liquidityDomain !== deployment.liquidityDomains.v2
+    || metadata1.liquidityDomain !== deployment.liquidityDomains.v3
+    || metadata2.liquidityDomain !== deployment.liquidityDomains.v4
+  ) throw new Error("Primary liquidity-domain metadata mismatch");
 
   if (!sameAddress(await vault.router(), c.executionRouter)) throw new Error("Vault router mismatch");
   if (!sameAddress(await quoteEngine.router(), c.executionRouter)) throw new Error("QuoteEngine router mismatch");
   if (!sameAddress(await router.quoteEngine(), c.quoteEngine)) throw new Error("ExecutionRouter quoteEngine mismatch");
   if (!sameAddress(await router.vault(), c.vault)) throw new Error("ExecutionRouter vault mismatch");
+  if (!sameAddress(await quoteEngine.feeController(), c.feeController)) throw new Error("QuoteEngine feeController mismatch");
+  if (!sameAddress(await router.feeController(), c.feeController)) throw new Error("ExecutionRouter feeController mismatch");
+  const currentFeeBps = await feeController.feeBps();
+  if (currentFeeBps > 15n) throw new Error("Protocol fee exceeds immutable 15 bps maximum");
+  if (/^(1|true|yes)$/i.test(process.env.REQUIRE_INITIAL_FEE || "") && currentFeeBps !== 5n) {
+    throw new Error("Protocol fee is no longer the initial 5 bps");
+  }
+  if (await feeController.MAX_FEE_BPS() !== 15n) throw new Error("Maximum protocol fee is not 15 bps");
+  if (await feeController.FEE_INCREASE_DELAY() !== 172800n) throw new Error("Fee increase delay is not two days");
+  if (!sameAddress(await feeController.feeRecipient(), deployment.fee.feeRecipient)) {
+    throw new Error("Fee recipient mismatch");
+  }
   if (gasless && !sameAddress(await gasless.AGGREGATOR(), c.executionRouter)) throw new Error("Gasless aggregator mismatch");
   if (!sameAddress(await v2Adapter.executor(), c.executionRouter)) throw new Error("V2 executor mismatch");
   if (!sameAddress(await v3Adapter.executor(), c.executionRouter)) throw new Error("V3 executor mismatch");
@@ -118,6 +153,12 @@ async function main() {
     throw new Error("V3 immutable dependency mismatch");
   }
   if (!sameAddress(await v4Adapter.poolManager(), d.poolManager)) throw new Error("V4 PoolManager mismatch");
+  if (Number(await v2Adapter.routerModel()) !== (d.v2RouterModel === "standard" ? 2 : 1)) {
+    throw new Error("V2 adapter router model mismatch");
+  }
+  if (Number(await v3Adapter.routerModel()) !== (d.v3RouterModel === "router02" ? 2 : 1)) {
+    throw new Error("V3 adapter router model mismatch");
+  }
 
   const [v2Mode, v2Asset] = await v2Adapter.nativeConfig();
   const [v3Mode, v3Asset] = await v3Adapter.nativeConfig();
@@ -143,18 +184,35 @@ async function main() {
     if (!sameAddress(await gasless.WUSDC(), d.wusdc)) throw new Error("Gasless WUSDC mismatch");
     if (!sameAddress(await gasless.PERMIT2(), d.permit2)) throw new Error("Gasless Permit2 mismatch");
     if (!sameAddress(await gasless.V4_ROUTER(), d.v4Router)) throw new Error("Gasless V4 router mismatch");
+    if (!sameAddress(await gasless.FEE_CONTROLLER(), c.feeController)) throw new Error("Gasless fee controller mismatch");
+    if (!sameAddress(await gasless.VAULT(), c.vault)) throw new Error("Gasless vault mismatch");
+    if (!sameAddress(await vault.gaslessCollector(), c.gasless)) throw new Error("Vault gasless collector mismatch");
+    if (Number(await gasless.V2_ROUTER_MODEL()) !== (d.v2RouterModel === "standard" ? 1 : 0)) {
+      throw new Error("Gasless V2 router model mismatch");
+    }
+    if (Number(await gasless.V3_ROUTER_MODEL()) !== (d.v3RouterModel === "router02" ? 1 : 0)) {
+      throw new Error("Gasless V3 router model mismatch");
+    }
     await requireCode(d.permit2, "Permit2");
     await requireCode(d.v4Router, "V4 router");
   }
 
   for (const source of deployment.extraSources || []) {
     await requireCode(source.adapter, `extra adapter ${source.adapterIndex}`);
+    if (!source.deploymentProof || !sameAddress(source.deploymentProof.address, source.adapter)) {
+      throw new Error(`Extra adapter ${source.adapterIndex} is missing its deployment proof`);
+    }
+    const extraCode = await hre.ethers.provider.getCode(source.adapter);
+    if (hre.ethers.keccak256(extraCode) !== source.deploymentProof.runtimeCodeHash) {
+      throw new Error(`Extra adapter ${source.adapterIndex} code hash mismatch`);
+    }
     const info = await quoteEngine.adapters(source.adapterIndex);
     if (!sameAddress(info.adapter, source.adapter) || !info.active) throw new Error("Extra adapter registry mismatch");
     const metadata = await quoteEngine.adapterMetadata(source.adapterIndex);
     if (metadata.protocol !== BigInt(source.protocol) || metadata.sourceId !== source.sourceIdBytes32) {
       throw new Error("Extra adapter metadata mismatch");
     }
+    if (metadata.liquidityDomain !== source.liquidityDomain) throw new Error("Extra adapter domain mismatch");
     const extra = await hre.ethers.getContractAt("AchV2Adapter", source.adapter);
     if (!sameAddress(await extra.executor(), c.executionRouter)) throw new Error("Extra adapter executor mismatch");
   }

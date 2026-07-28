@@ -29,6 +29,7 @@ contract AchV2Adapter is IAdapter {
     uint8      public maxHops = 4;
 
     uint8 public constant MAX_HOPS_LIMIT = 4;
+    uint8 public constant MAX_INTERMEDIATES = 6;
 
     modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
     modifier onlyExecutor() { require(msg.sender == executor, "not executor"); _; }
@@ -50,7 +51,10 @@ contract AchV2Adapter is IAdapter {
     /// @inheritdoc IAdapter
     function protocolId() external pure override returns (uint8) { return 1; }
 
-    function supportsFeeOnTransferInput() external pure returns (bool) { return true; }
+    /// @notice 1 = fee-on-transfer supporting router, 2 = standard V2 router.
+    function routerModel() external pure virtual returns (uint8) { return 1; }
+
+    function supportsFeeOnTransferInput() external pure virtual returns (bool) { return true; }
 
     /// @notice Native gas token is represented by this adapter's own wrapper.
     ///         Different adapter deployments may therefore use different WUSDCs.
@@ -84,6 +88,7 @@ contract AchV2Adapter is IAdapter {
     function addIntermediate(address token) external onlyOwner {
         require(token != address(0), "zero");
         require(!isIntermediate[token], "exists");
+        require(intermediates.length < MAX_INTERMEDIATES, "too many intermediates");
         isIntermediate[token] = true;
         intermediates.push(token);
     }
@@ -186,9 +191,7 @@ contract AchV2Adapter is IAdapter {
         uint256 beforeOut = IERC20(_out).balanceOf(dexRecipient);
 
         _in.forceApprove(router, sellAmount);
-        IV2Router(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(
-            sellAmount, 0, path, dexRecipient, block.timestamp
-        );
+        _swapTokens(sellAmount, path, dexRecipient);
         _in.safeApprove(router, 0);
 
         uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;
@@ -200,6 +203,14 @@ contract AchV2Adapter is IAdapter {
         (bool sent,) = recipient.call{value: nativeReceived}("");
         require(sent, "native out");
         return nativeReceived;
+    }
+
+    function _swapTokens(uint256 sellAmount, address[] memory path, address recipient)
+        internal virtual
+    {
+        IV2Router(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(
+            sellAmount, 0, path, recipient, block.timestamp
+        );
     }
 
     /* ── Internal helpers ──────────────────────────────────────────── */

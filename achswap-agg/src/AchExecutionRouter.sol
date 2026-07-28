@@ -12,16 +12,16 @@ import "./libraries/SafeTransferLib.sol";
  *         Users call swap() or batchSwap() with routeData from AchQuoteEngine.quote().
  *
  * ── Fee model ────────────────────────────────────────────────────────
-     *   Total:     0.10%
-     *   Protocol:  0.10%
- *   All fees → AchVault
+ *   The shared AchFeeController starts at 0.05% and can never exceed
+ *   0.15%. Increases are timelocked. All realized fees go to AchVault
+ *   for the controller's current feeRecipient.
  *
  * ── Integration ──────────────────────────────────────────────────────
  *   // 1. Get route (eth_call)
  *   (uint256 grossOut, bytes memory routeData) = quoteEngine.quote(in, out, amt);
  *
  *   // 2. Net out + slippage
-     *   uint256 netOut = grossOut * 9990 / 10000;  // 0.10% fee
+ *   uint256 netOut = grossOut * (10000 - feeBps) / 10000;
  *   uint256 minOut = netOut * 9950 / 10000;    // 0.5% slippage
  *
  *   // 3. Approve + swap
@@ -33,15 +33,13 @@ contract AchExecutionRouter {
 
     AchQuoteEngine public immutable quoteEngine;
     AchVault       public immutable vault;
+    IAchFeeController public immutable feeController;
 
     address public owner;
     address public pendingOwner;
     bool    public paused;
 
-    // Fee constants (bps out of 10_000). All fees currently go to the protocol vault.
-    // `referrer` is accepted (and signed/emitted) for forward compatibility but is
-    // NOT paid a share today — there is no referral fee split.
-    uint256 private constant TOTAL_FEE_BPS = 10; // 0.10%
+    uint16 public constant MAX_PROTOCOL_FEE_BPS = 15;
 
     uint256 private _lock = 1;
     modifier nonReentrant() { require(_lock == 1, "reentrant"); _lock = 2; _; _lock = 1; }
@@ -63,10 +61,14 @@ contract AchExecutionRouter {
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
-    constructor(address _quoteEngine, address _vault) {
-        require(_quoteEngine != address(0) && _vault != address(0), "zero");
+    constructor(address _quoteEngine, address _vault, address _feeController) {
+        require(_quoteEngine != address(0) && _vault != address(0) && _feeController != address(0), "zero");
         quoteEngine = AchQuoteEngine(_quoteEngine);
         vault       = AchVault(payable(_vault));
+        feeController = IAchFeeController(_feeController);
+        require(address(quoteEngine.feeController()) == _feeController, "fee controller mismatch");
+        require(feeController.feeBps() <= MAX_PROTOCOL_FEE_BPS, "fee too high");
+        require(feeController.feeRecipient() != address(0), "fee recipient");
         owner       = msg.sender;
     }
 
@@ -118,7 +120,8 @@ contract AchExecutionRouter {
     ) external payable nonReentrant whenNotPaused notExpired(deadline) returns (uint256 netOut) {
         uint256 nativeRemaining = msg.value;
         (netOut, nativeRemaining) = _doSwap(
-            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData, nativeRemaining, type(uint256).max
+            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData,
+            nativeRemaining, type(uint256).max, MAX_PROTOCOL_FEE_BPS
         );
         _refundNative(nativeRemaining);
     }
@@ -136,7 +139,49 @@ contract AchExecutionRouter {
     ) external payable nonReentrant whenNotPaused notExpired(deadline) returns (uint256 netOut) {
         uint256 nativeRemaining = msg.value;
         (netOut, nativeRemaining) = _doSwap(
-            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData, nativeRemaining, sourceMask
+            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData,
+            nativeRemaining, sourceMask, MAX_PROTOCOL_FEE_BPS
+        );
+        _refundNative(nativeRemaining);
+    }
+
+    /// @notice Swap while binding the transaction to a maximum protocol fee.
+    function swapWithMaxFee(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        uint256 amountOutMin,
+        address recipient,
+        address referrer,
+        bytes calldata routeData,
+        uint16 maxFeeBps,
+        uint256 deadline
+    ) external payable nonReentrant whenNotPaused notExpired(deadline) returns (uint256 netOut) {
+        uint256 nativeRemaining = msg.value;
+        (netOut, nativeRemaining) = _doSwap(
+            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData,
+            nativeRemaining, type(uint256).max, maxFeeBps
+        );
+        _refundNative(nativeRemaining);
+    }
+
+    /// @notice Source-mask variant with a user-approved protocol-fee ceiling.
+    function swapWithSourceMaskAndMaxFee(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        uint256 amountOutMin,
+        address recipient,
+        address referrer,
+        bytes calldata routeData,
+        uint256 sourceMask,
+        uint16 maxFeeBps,
+        uint256 deadline
+    ) external payable nonReentrant whenNotPaused notExpired(deadline) returns (uint256 netOut) {
+        uint256 nativeRemaining = msg.value;
+        (netOut, nativeRemaining) = _doSwap(
+            tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData,
+            nativeRemaining, sourceMask, maxFeeBps
         );
         _refundNative(nativeRemaining);
     }
@@ -163,7 +208,8 @@ contract AchExecutionRouter {
             SwapParams calldata p = params[i];
             (outs[i], nativeRemaining) = _doSwap(
                 p.tokenIn, p.tokenOut, p.amountIn, p.amountOutMin,
-                p.recipient, p.referrer, p.routeData, nativeRemaining, type(uint256).max
+                p.recipient, p.referrer, p.routeData, nativeRemaining,
+                type(uint256).max, MAX_PROTOCOL_FEE_BPS
             );
         }
         _refundNative(nativeRemaining);
@@ -182,6 +228,12 @@ contract AchExecutionRouter {
         return abi.decode(routeData, (RouteSegment[]));
     }
 
+    function protocolFeeBps() public view returns (uint16) {
+        uint16 currentFee = feeController.feeBps();
+        require(currentFee <= MAX_PROTOCOL_FEE_BPS, "fee too high");
+        return currentFee;
+    }
+
     /* ── Core swap logic ───────────────────────────────────────────── */
 
     function _doSwap(
@@ -193,8 +245,11 @@ contract AchExecutionRouter {
         address referrer,
         bytes calldata routeData,
         uint256 nativeRemaining,
-        uint256 sourceMask
+        uint256 sourceMask,
+        uint16 maxFeeBps
     ) internal returns (uint256 netOut, uint256 updatedNativeRemaining) {
+        require(maxFeeBps <= MAX_PROTOCOL_FEE_BPS, "max fee too high");
+        require(protocolFeeBps() <= maxFeeBps, "fee exceeds max");
         require(amountIn > 0, "zero in");
         require(amountOutMin > 0, "zero min out");
         require(recipient != address(0), "zero recipient");
@@ -204,9 +259,27 @@ contract AchExecutionRouter {
         uint256 nS = segs.length;
         require(nS >= 1 && nS <= 3, "bad route");
 
-        // Validate bps sum
-        { uint16 sum; for (uint256 i = 0; i < nS; i++) sum += segs[i].bps;
-          require(sum == 10000, "bps mismatch"); }
+        // Validate the complete route before pulling user funds. A route cannot
+        // repeat an adapter or split across two adapters backed by the same
+        // underlying liquidity domain.
+        uint256 sum;
+        uint256 seenAdapters;
+        bytes32[3] memory seenDomains;
+        for (uint256 i = 0; i < nS; i++) {
+            RouteSegment memory segment = segs[i];
+            require(segment.bps > 0, "zero bps");
+            require(segment.adapterIdx < quoteEngine.adapterCount(), "adapter");
+            uint256 adapterBit = uint256(1) << segment.adapterIdx;
+            require((seenAdapters & adapterBit) == 0, "duplicate adapter");
+            seenAdapters |= adapterBit;
+
+            bytes32 domain = quoteEngine.adapterLiquidityDomain(segment.adapterIdx);
+            require(domain != bytes32(0), "liquidity domain");
+            for (uint256 j = 0; j < i; j++) require(seenDomains[j] != domain, "duplicate liquidity");
+            seenDomains[i] = domain;
+            sum += segment.bps;
+        }
+        require(sum == 10000, "bps mismatch");
 
         bool nativeIn = tokenIn == address(0);
         bool nativeOut = tokenOut == address(0);
@@ -256,19 +329,23 @@ contract AchExecutionRouter {
         }
 
         // ── Fee ───────────────────────────────────────────────────────
-        uint256 protoFee = grossOut * TOTAL_FEE_BPS / 10000;
+        uint16 currentFeeBps = protocolFeeBps();
+        require(currentFeeBps <= maxFeeBps, "fee exceeds max");
+        uint256 protoFee = grossOut * currentFeeBps / 10000;
 
         uint256 nominalNetOut = grossOut - protoFee;
 
         // ── Credit fee to vault ────────────────────────────────────────
         if (protoFee > 0) {
+            address recipient_ = feeController.feeRecipient();
+            require(recipient_ != address(0), "fee recipient");
             if (nativeOut) {
-                vault.credit{value: protoFee}(address(0), owner, protoFee);
+                vault.credit{value: protoFee}(address(0), recipient_, protoFee);
             } else {
                 uint256 beforeVault = IERC20(tokenOut).balanceOf(address(vault));
                 tokenOut.safeTransfer(address(vault), protoFee);
                 uint256 actualFee = IERC20(tokenOut).balanceOf(address(vault)) - beforeVault;
-                if (actualFee > 0) vault.credit(tokenOut, owner, actualFee);
+                if (actualFee > 0) vault.credit(tokenOut, recipient_, actualFee);
             }
         }
 

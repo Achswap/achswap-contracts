@@ -16,10 +16,12 @@ const ERC20_ABI = [
 
 const PERMIT2_ABI = [
   "function allowance(address user,address token,address spender) view returns (uint160 amount,uint48 expiration,uint48 nonce)",
+  "function approve(address token,address spender,uint160 amount,uint48 expiration)",
 ];
 
 function readDeployment() {
-  const deploymentPath = process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  const deploymentPath = process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
   if (!fs.existsSync(deploymentPath)) throw new Error(`Deployment file not found: ${deploymentPath}`);
   return JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
 }
@@ -46,7 +48,7 @@ async function signSignedExecution(gaslessAddress, signer, request, permitNonce,
   return signer.signTypedData(
     {
       name: "AchSwapGasless",
-      version: "1",
+      version: "2",
       chainId: network.chainId,
       verifyingContract: gaslessAddress,
     },
@@ -58,6 +60,7 @@ async function signSignedExecution(gaslessAddress, signer, request, permitNonce,
         { name: "tokenOut", type: "address" },
         { name: "amountIn", type: "uint256" },
         { name: "amountOutMin", type: "uint256" },
+        { name: "maxFeeBps", type: "uint16" },
         { name: "recipient", type: "address" },
         { name: "referrer", type: "address" },
         { name: "deadline", type: "uint256" },
@@ -75,6 +78,7 @@ async function signSignedExecution(gaslessAddress, signer, request, permitNonce,
       tokenOut: request.tokenOut,
       amountIn: request.amountIn,
       amountOutMin: request.amountOutMin,
+      maxFeeBps: request.maxFeeBps,
       recipient: request.recipient,
       referrer: request.referrer,
       deadline: request.deadline,
@@ -141,12 +145,16 @@ async function quoteAggregator(quoteEngine, tokenIn, tokenOut, amountIn, sourceM
   return { grossOut, netOut, routeData };
 }
 
-async function runCase({ label, signer, gasless, quoteEngine, tokenIn, permitToken, tokenOut, amountIn, quoteAmountIn, sourceMask, maxSplits, permit2Address, gaslessAddress }) {
+async function runCase({
+  label, signer, gasless, quoteEngine, tokenIn, permitToken, tokenOut, amountIn,
+  quoteAmountIn, sourceMask, maxSplits, permit2Address, gaslessAddress, executeLive,
+}) {
   const quote = await quoteAggregator(quoteEngine, tokenIn, tokenOut, quoteAmountIn, sourceMask, maxSplits);
   const deadline = await latestDeadline();
   const permitNonce = 0n;
   const requestNonce = (BigInt(Date.now()) << 32n) + BigInt(label.length);
   const amountOutMin = quote.netOut > 1000n ? (quote.netOut * 9900n) / 10000n : 1n;
+  const maxFeeBps = await gasless.protocolFeeBps();
   const request = {
     kind: 0,
     user: signer.address,
@@ -154,6 +162,7 @@ async function runCase({ label, signer, gasless, quoteEngine, tokenIn, permitTok
     tokenOut,
     amountIn,
     amountOutMin,
+    maxFeeBps,
     recipient: signer.address,
     referrer: ZERO,
     deadline,
@@ -163,7 +172,7 @@ async function runCase({ label, signer, gasless, quoteEngine, tokenIn, permitTok
   };
   const permit = { nonce: permitNonce, deadline, signature: "0x" };
   const requestSignature = await signSignedExecution(gaslessAddress, signer, request, permitNonce, deadline);
-  const status = await getTokenStatus(permitToken, signer.address, permit2Address, gaslessAddress);
+  let status = await getTokenStatus(permitToken, signer.address, permit2Address, gaslessAddress);
 
   console.log(`\n${label}`);
   console.log(`Quote gross: ${quote.grossOut} (${fmt(quote.grossOut)})`);
@@ -176,9 +185,26 @@ async function runCase({ label, signer, gasless, quoteEngine, tokenIn, permitTok
     console.log(`${label} full static execution skipped: signer lacks required balance or one-time Permit2 approvals.`);
   }
 
+  if (executeLive && !hasPermit2Approval(status, amountIn)) {
+    if (status.balance < amountIn || status.tokenAllowance < amountIn) {
+      throw new Error(`${label} cannot grant Permit2 allowance: balance or token->Permit2 approval is insufficient`);
+    }
+    const permit2Contract = new hre.ethers.Contract(permit2Address, PERMIT2_ABI, signer);
+    const expiration = BigInt(Math.floor(Date.now() / 1000) + 3600);
+    const approvalTx = await permit2Contract.approve(permitToken, gaslessAddress, amountIn, expiration);
+    const approvalReceipt = await approvalTx.wait();
+    console.log(`${label} limited Permit2 approval: ${approvalReceipt.hash}`);
+    status = await getTokenStatus(permitToken, signer.address, permit2Address, gaslessAddress);
+  }
+
   try {
     const amountOut = await gasless.executeSigned.staticCall(request, permit, requestSignature);
     console.log(`${label} static execution passed: ${amountOut} (${fmt(amountOut)})`);
+    if (executeLive) {
+      const tx = await gasless.executeSigned(request, permit, requestSignature);
+      const receipt = await tx.wait();
+      console.log(`${label} live gasless swap passed: tx=${receipt.hash} block=${receipt.blockNumber}`);
+    }
     return true;
   } catch (error) {
     const message = getErrorMessage(error).split("\n")[0];
@@ -203,18 +229,30 @@ async function main() {
   console.log(`Gasless live smoke signer: ${signer.address}`);
   console.log(`Gasless contract: ${c.gasless}`);
 
-  const [aggregator, permit2, wusdc, paused] = await Promise.all([
+  const [aggregator, permit2, wusdc, feeController, vault, v2Model, v3Model, paused] = await Promise.all([
     gasless.AGGREGATOR(),
     gasless.PERMIT2(),
     gasless.WUSDC(),
+    gasless.FEE_CONTROLLER(),
+    gasless.VAULT(),
+    gasless.V2_ROUTER_MODEL(),
+    gasless.V3_ROUTER_MODEL(),
     gasless.paused(),
   ]);
 
   if (!sameAddress(aggregator, c.executionRouter)) throw new Error(`Gasless aggregator mismatch: ${aggregator}`);
   if (!sameAddress(permit2, d.permit2)) throw new Error(`Gasless Permit2 mismatch: ${permit2}`);
   if (!sameAddress(wusdc, d.wusdc)) throw new Error(`Gasless WUSDC mismatch: ${wusdc}`);
+  if (!sameAddress(feeController, c.feeController)) throw new Error(`Gasless fee controller mismatch: ${feeController}`);
+  if (!sameAddress(vault, c.vault)) throw new Error(`Gasless vault mismatch: ${vault}`);
+  if (Number(v2Model) !== (d.v2RouterModel === "standard" ? 1 : 0)) throw new Error("Gasless V2 model mismatch");
+  if (Number(v3Model) !== (d.v3RouterModel === "router02" ? 1 : 0)) throw new Error("Gasless V3 model mismatch");
   if (paused) throw new Error("Gasless contract is paused");
   console.log("Gasless immutable/config checks passed");
+  const liveCase = String(process.env.GASLESS_LIVE_CASE || "").toLowerCase();
+  if (liveCase && process.env.GASLESS_LIVE_CONFIRM !== "EXECUTE_GASLESS_TEST_SWAP") {
+    throw new Error("Set GASLESS_LIVE_CONFIRM=EXECUTE_GASLESS_TEST_SWAP to broadcast a reviewed live case");
+  }
 
   const nativePermitAmount = hre.ethers.parseUnits(process.env.NATIVE_USDC_AMOUNT || "0.01", 6);
   const nativeAggregatorAmount = nativePermitAmount * 1000000000000n;
@@ -228,10 +266,13 @@ async function main() {
     tokenOut: ACHS,
     amountIn: nativePermitAmount,
     quoteAmountIn: nativeAggregatorAmount,
-    sourceMask: 7n,
-    maxSplits: 3,
+    // Only include sources that currently have liquidity. The deployed V4
+    // adapter is intentionally empty until reviewed pool keys are supplied.
+    sourceMask: BigInt(process.env.GASLESS_SOURCE_MASK || "1"),
+    maxSplits: Number(process.env.GASLESS_MAX_SPLITS || "1"),
     permit2Address: d.permit2,
     gaslessAddress: c.gasless,
+    executeLive: liveCase === "native" || liveCase === "both",
   });
 
   const erc20Amount = hre.ethers.parseUnits(process.env.ERC20_AMOUNT || "1", 18);
@@ -249,6 +290,7 @@ async function main() {
     maxSplits: 1,
     permit2Address: d.permit2,
     gaslessAddress: c.gasless,
+    executeLive: liveCase === "erc20" || liveCase === "both",
   });
 
   console.log("Gasless smoke completed");

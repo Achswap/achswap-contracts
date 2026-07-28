@@ -2,11 +2,12 @@ const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
 
-const DEPLOYMENT_SCHEMA_VERSION = 2;
-const CONTRACTS_RELEASE = "2026-07-native-tax-v2";
+const DEPLOYMENT_SCHEMA_VERSION = 3;
+const CONTRACTS_RELEASE = "2026-07-production-aggregator-v3";
 
 function deploymentPath() {
-  return process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  return process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
 }
 
 function readDeployment() {
@@ -60,10 +61,19 @@ function v4PoolsEnv() {
   });
 }
 
-async function waitTx(txPromise, label) {
+async function waitTx(txPromise, label, deployment) {
   const tx = await txPromise;
   const receipt = await tx.wait();
   console.log(`${label}: ${receipt.hash}`);
+  deployment.configurationTransactions ||= [];
+  if (!deployment.configurationTransactions.some((entry) => entry.transactionHash === receipt.hash)) {
+    deployment.configurationTransactions.push({
+      label,
+      transactionHash: receipt.hash,
+      blockNumber: receipt.blockNumber,
+    });
+    writeDeployment(deployment);
+  }
 }
 
 async function validateDeployment(deployment) {
@@ -71,19 +81,24 @@ async function validateDeployment(deployment) {
     deployment.schemaVersion !== DEPLOYMENT_SCHEMA_VERSION
     || deployment.contractsRelease !== CONTRACTS_RELEASE
   ) {
-    throw new Error("Deployment file predates the July 2026 contracts; deploy a fresh release before configuring");
+    throw new Error("Deployment file is not the production aggregator v3 release");
   }
   const network = await hre.ethers.provider.getNetwork();
   if (BigInt(deployment.chainId) !== network.chainId) throw new Error("Deployment chainId does not match provider");
   const c = deployment.contracts;
   for (const [address, label] of [
     [c.quoteEngine, "QuoteEngine"], [c.executionRouter, "ExecutionRouter"],
+    [c.feeController, "FeeController"],
     [c.v2Adapter, "V2Adapter"], [c.v3Adapter, "V3Adapter"], [c.v4Adapter, "V4Adapter"],
   ]) {
     if (await hre.ethers.provider.getCode(address) === "0x") throw new Error(`${label} has no contract code`);
   }
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", c.quoteEngine);
+  const executionRouter = await hre.ethers.getContractAt("AchExecutionRouter", c.executionRouter);
   if ((await quoteEngine.router()) !== c.executionRouter) throw new Error("QuoteEngine router mismatch");
+  if ((await executionRouter.quoteEngine()) !== c.quoteEngine) throw new Error("ExecutionRouter quote engine mismatch");
+  if ((await quoteEngine.feeController()) !== c.feeController) throw new Error("QuoteEngine fee controller mismatch");
+  if ((await executionRouter.feeController()) !== c.feeController) throw new Error("ExecutionRouter fee controller mismatch");
   for (const [address, contractName, label] of [
     [c.v2Adapter, "AchV2Adapter", "V2"],
     [c.v3Adapter, "AchV3Adapter", "V3"],
@@ -157,28 +172,38 @@ async function main() {
 
   const intermediates = addressListEnv("INTERMEDIATE_TOKENS");
   for (const token of intermediates) {
-    await waitTx(v2Adapter.addIntermediate(token), `V2.addIntermediate(${token})`);
-    await waitTx(v3Adapter.addIntermediate(token), `V3.addIntermediate(${token})`);
+    await waitTx(v2Adapter.addIntermediate(token), `V2.addIntermediate(${token})`, deployment);
+    await waitTx(v3Adapter.addIntermediate(token), `V3.addIntermediate(${token})`, deployment);
   }
 
   const v2MaxHops = Number(process.env.V2_MAX_HOPS || "0");
-  if (v2MaxHops > 0) await waitTx(v2Adapter.setMaxHops(v2MaxHops), "V2.setMaxHops");
+  if (v2MaxHops > 0) await waitTx(v2Adapter.setMaxHops(v2MaxHops), "V2.setMaxHops", deployment);
 
   const v3FeeTiers = uintListEnv("V3_FEE_TIERS");
-  if (v3FeeTiers.length > 0) await waitTx(v3Adapter.setFeeTiers(v3FeeTiers), "V3.setFeeTiers");
+  if (v3FeeTiers.length > 0) await waitTx(v3Adapter.setFeeTiers(v3FeeTiers), "V3.setFeeTiers", deployment);
 
   const v3FeeSplitBps = uintListEnv("V3_FEE_SPLIT_BPS");
-  if (v3FeeSplitBps.length > 0) await waitTx(v3Adapter.setFeeSplitBps(v3FeeSplitBps), "V3.setFeeSplitBps");
+  if (v3FeeSplitBps.length > 0) {
+    await waitTx(v3Adapter.setFeeSplitBps(v3FeeSplitBps), "V3.setFeeSplitBps", deployment);
+  }
 
   const quoteSplits2 = uintListEnv("QUOTE_SPLITS2_BPS");
   const quoteSplits3A = uintListEnv("QUOTE_SPLITS3_A_BPS");
   const quoteSplits3B = uintListEnv("QUOTE_SPLITS3_B_BPS");
   if (quoteSplits2.length > 0 || quoteSplits3A.length > 0 || quoteSplits3B.length > 0) {
-    await waitTx(quoteEngine.setSplitRatios(quoteSplits2, quoteSplits3A, quoteSplits3B), "QuoteEngine.setSplitRatios");
+    await waitTx(
+      quoteEngine.setSplitRatios(quoteSplits2, quoteSplits3A, quoteSplits3B),
+      "QuoteEngine.setSplitRatios",
+      deployment
+    );
   }
 
   for (const pool of v4PoolsEnv()) {
-    await waitTx(v4Adapter.registerPool(pool), `V4.registerPool(${pool.currency0}/${pool.currency1})`);
+    await waitTx(
+      v4Adapter.registerPool(pool),
+      `V4.registerPool(${pool.currency0}/${pool.currency1})`,
+      deployment
+    );
   }
 
   await snapshotConfiguration(deployment, quoteEngine, v2Adapter, v3Adapter, v4Adapter);

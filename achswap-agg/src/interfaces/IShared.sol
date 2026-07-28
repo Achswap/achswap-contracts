@@ -37,6 +37,11 @@ interface IFeeOnTransferAdapter {
     function supportsFeeOnTransferInput() external view returns (bool);
 }
 
+interface IAchFeeController {
+    function feeBps() external view returns (uint16);
+    function feeRecipient() external view returns (address);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    V2
 ═══════════════════════════════════════════════════════════════════ */
@@ -76,6 +81,20 @@ interface IV3Router {
     }
     function exactInputSingle(ExactInputSingleParams calldata) external returns (uint256);
     function exactInput(ExactInputParams calldata) external returns (uint256);
+}
+
+/// @notice Uniswap SwapRouter02-style interface. Unlike the original V3
+///         SwapRouter structs, Router02 omits the per-call deadline field.
+interface IV3Router02 {
+    struct ExactInputSingleParams {
+        address tokenIn; address tokenOut; uint24 fee; address recipient;
+        uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96;
+    }
+    struct ExactInputParams {
+        bytes path; address recipient; uint256 amountIn; uint256 amountOutMinimum;
+    }
+    function exactInputSingle(ExactInputSingleParams calldata) external payable returns (uint256);
+    function exactInput(ExactInputParams calldata) external payable returns (uint256);
 }
 
 interface IQuoterV2 {

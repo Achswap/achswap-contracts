@@ -38,7 +38,11 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
     // Registered pools: poolId → PoolKey
     mapping(bytes32 => PoolKey)  public pools;
     mapping(bytes32 => bool)     public poolRegistered;
+    mapping(bytes32 => bool)     public poolActive;
+    mapping(address => bool)     public allowedHook;
     bytes32[]                    public poolIds;
+
+    uint8 public constant MAX_POOLS = 32;
 
     uint160 private constant MIN_SQRT_RATIO = 4295128739;
     uint160 private constant MAX_SQRT_RATIO = 1461446703485210103287273052203988822378723970342;
@@ -48,6 +52,8 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
     modifier onlyPoolManager() { require(msg.sender == address(poolManager), "not PM");    _; }
 
     event PoolRegistered(bytes32 indexed poolId, address currency0, address currency1, uint24 fee);
+    event PoolActiveSet(bytes32 indexed poolId, bool active);
+    event HookAllowedSet(address indexed hook, bool allowed);
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event ExecutorSet(address indexed executor);
@@ -96,6 +102,13 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
 
     /* ── Admin: pool registry ──────────────────────────────────────── */
 
+    /// @notice Nonzero hooks are disabled unless explicitly reviewed and allowlisted.
+    function setHookAllowed(address hook, bool allowed) external onlyOwner {
+        require(hook != address(0), "zero hook");
+        allowedHook[hook] = allowed;
+        emit HookAllowedSet(hook, allowed);
+    }
+
     /**
      * @notice Register a V4 pool so the adapter can route through it.
      *         currency0 < currency1 as addresses (V4 requirement).
@@ -103,9 +116,13 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
     function registerPool(PoolKey calldata key) external onlyOwner {
         require(Currency.unwrap(key.currency0) < Currency.unwrap(key.currency1), "bad order");
         require(key.tickSpacing > 0, "bad spacing");
+        require(poolIds.length < MAX_POOLS, "too many pools");
+        address hook = address(key.hooks);
+        require(hook == address(0) || allowedHook[hook], "hook not allowed");
         bytes32 pid = _poolId(key);
         require(!poolRegistered[pid], "registered");
         poolRegistered[pid] = true;
+        poolActive[pid] = true;
         pools[pid]  = key;
         poolIds.push(pid);
         emit PoolRegistered(pid,
@@ -116,6 +133,12 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
     }
 
     function poolCount() external view returns (uint256) { return poolIds.length; }
+
+    function setPoolActive(bytes32 poolId, bool active) external onlyOwner {
+        require(poolRegistered[poolId], "pool");
+        poolActive[poolId] = active;
+        emit PoolActiveSet(poolId, active);
+    }
 
     /* ── IAdapter: quote ───────────────────────────────────────────── */
 
@@ -131,6 +154,7 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
         if (_in == _out) return (0, "");
 
         for (uint256 i = 0; i < poolIds.length; i++) {
+            if (!poolActive[poolIds[i]]) continue;
             PoolKey memory key = pools[poolIds[i]];
             address c0 = Currency.unwrap(key.currency0);
             address c1 = Currency.unwrap(key.currency1);
@@ -171,7 +195,8 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
         require(tokenOut == _out, "token out");
         if (tokenIn == address(0)) require(msg.value == amountIn, "value");
         else require(msg.value == 0, "value");
-        require(poolRegistered[_poolId(data.key)], "pool");
+        bytes32 poolId = _poolId(data.key);
+        require(poolRegistered[poolId] && poolActive[poolId], "pool");
         data.amountIn   = amountIn;
         data.recipient  = recipient;
         data.isQuote    = false;
@@ -259,8 +284,9 @@ contract AchV4Adapter is IAdapter, IUnlockCallback {
             return 0; // should not happen
         } catch (bytes memory reason) {
             // Expect QuoteResult(uint256): 4-byte selector + 32-byte word = 36 bytes.
-            // Checking the selector (not just length) prevents a hook from spoofing
-            // a quote with an arbitrary same-length revert.
+            // Selector validation rejects arbitrary same-length reverts. Nonzero
+            // hooks are separately restricted to the audited allowlist because a
+            // malicious hook can deliberately forge this exact custom error.
             if (reason.length == 36) {
                 bytes4 sel;
                 uint256 amt;

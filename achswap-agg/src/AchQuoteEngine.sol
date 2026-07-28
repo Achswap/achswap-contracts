@@ -29,6 +29,7 @@ struct AdapterInfo {
 struct AdapterMetadata {
     uint8 protocol; // 1=V2, 2=V3, 3=V4, other values reserved for future sources
     bytes32 sourceId;
+    bytes32 liquidityDomain; // adapters sharing underlying pools use the same domain
     address router;
     address factory;
     address quoter;
@@ -39,11 +40,16 @@ contract AchQuoteEngine {
 
     AdapterInfo[] public adapters;
     mapping(uint256 => AdapterMetadata) public adapterMetadata;
+    mapping(address => bool) public adapterRegistered;
     address       public owner;
     address       public pendingOwner;
     address       public router; // AchExecutionRouter — set once, for reference
 
-    uint16 public constant TOTAL_FEE_BPS = 10;
+    IAchFeeController public immutable feeController;
+
+    uint8 public constant MAX_ADAPTERS = 32;
+    uint8 public constant MAX_SINGLE_QUOTE_ADAPTERS = 16;
+    uint8 public constant MAX_SPLIT_QUOTE_ADAPTERS = 8;
 
     // Split search grids are owner-configurable so new liquidity conditions/forks can be tuned without redeploying.
     uint16[] public splits2;
@@ -55,13 +61,20 @@ contract AchQuoteEngine {
     event AdapterAdded(uint256 indexed idx, address adapter);
     event AdapterDeactivated(uint256 indexed idx);
     event AdapterActiveSet(uint256 indexed idx, bool active);
-    event AdapterMetadataSet(uint256 indexed idx, uint8 protocol, bytes32 indexed sourceId);
+    event AdapterMetadataSet(
+        uint256 indexed idx,
+        uint8 protocol,
+        bytes32 indexed sourceId,
+        bytes32 indexed liquidityDomain
+    );
     event RouterSet(address indexed router);
     event SplitRatiosSet(uint256 splits2Count, uint256 splits3Count);
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
-    constructor() {
+    constructor(address _feeController) {
+        require(_feeController != address(0) && _feeController.code.length > 0, "fee controller");
+        feeController = IAchFeeController(_feeController);
         owner = msg.sender;
         splits2.push(1000);
         splits2.push(2000);
@@ -86,28 +99,34 @@ contract AchQuoteEngine {
 
     /* ── Admin ─────────────────────────────────────────────────────── */
 
-    function addAdapter(address adapter) external onlyOwner returns (uint256 idx) {
-        idx = _addAdapter(adapter);
-    }
-
+    /// @notice Every source must declare its underlying liquidity domain. This
+    ///         prevents two adapters over the same pools from fabricating an
+    ///         optimistic split quote.
     function addAdapterWithMetadata(
         address adapter,
         uint8 protocol,
         bytes32 sourceId,
+        bytes32 liquidityDomain,
         address sourceRouter,
         address sourceFactory,
         address sourceQuoter,
         address wrappedNative
     ) external onlyOwner returns (uint256 idx) {
+        require(IAdapter(adapter).protocolId() == protocol, "protocol mismatch");
         idx = _addAdapter(adapter);
-        _setAdapterMetadata(idx, protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
+        _setAdapterMetadata(
+            idx, protocol, sourceId, liquidityDomain,
+            sourceRouter, sourceFactory, sourceQuoter, wrappedNative
+        );
     }
 
     function _addAdapter(address adapter) internal returns (uint256 idx) {
-        require(adapter != address(0), "zero");
-        require(adapters.length < type(uint8).max, "too many adapters");
+        require(adapter != address(0) && adapter.code.length > 0, "adapter");
+        require(!adapterRegistered[adapter], "adapter exists");
+        require(adapters.length < MAX_ADAPTERS, "too many adapters");
         bool fl = IAdapter(adapter).feeless();
         adapters.push(AdapterInfo(IAdapter(adapter), true, fl));
+        adapterRegistered[adapter] = true;
         idx = adapters.length - 1;
         emit AdapterAdded(idx, adapter);
     }
@@ -132,7 +151,12 @@ contract AchQuoteEngine {
         address wrappedNative
     ) external onlyOwner {
         require(idx < adapters.length, "adapter");
-        _setAdapterMetadata(idx, protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
+        require(adapters[idx].adapter.protocolId() == protocol, "protocol mismatch");
+        AdapterMetadata storage current = adapterMetadata[idx];
+        _setAdapterMetadata(
+            idx, protocol, sourceId, current.liquidityDomain,
+            sourceRouter, sourceFactory, sourceQuoter, wrappedNative
+        );
     }
 
     function setSplitRatios(
@@ -188,11 +212,18 @@ contract AchQuoteEngine {
     function split2Count() external view returns (uint256) { return splits2.length; }
     function split3Count() external view returns (uint256) { return splits3A.length; }
 
+    function protocolFeeBps() public view returns (uint16) { return feeController.feeBps(); }
+
+    function adapterLiquidityDomain(uint256 idx) external view returns (bytes32) {
+        require(idx < adapters.length, "adapter");
+        return adapterMetadata[idx].liquidityDomain;
+    }
+
     function quoteNet(address tokenIn, address tokenOut, uint256 amountIn)
         external returns (uint256 grossOut, uint256 netOut, bytes memory routeData)
     {
         (grossOut, routeData) = this.quote(tokenIn, tokenOut, amountIn);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     function quoteWithOptions(
@@ -213,7 +244,7 @@ contract AchQuoteEngine {
         uint8 maxSplits
     ) external returns (uint256 grossOut, uint256 netOut, bytes memory routeData) {
         (grossOut, routeData) = _quote(tokenIn, tokenOut, amountIn, adapterMask, maxSplits);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     /// @notice Quote using only adapters that explicitly support common
@@ -230,7 +261,7 @@ contract AchQuoteEngine {
     ) external returns (uint256 grossOut, uint256 netOut, bytes memory routeData) {
         uint256 capableMask = feeOnTransferAdapterMask() & adapterMask;
         (grossOut, routeData) = _quote(tokenIn, tokenOut, amountIn, capableMask, maxSplits);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     function feeOnTransferAdapterMask() public view returns (uint256 mask) {
@@ -254,7 +285,12 @@ contract AchQuoteEngine {
     function quote(address tokenIn, address tokenOut, uint256 amountIn)
         external returns (uint256 bestOut, bytes memory routeData)
     {
-        return _quote(tokenIn, tokenOut, amountIn, type(uint256).max, 3);
+        uint256 selected = _selectedAdapterCount(type(uint256).max);
+        // Search splits only across a bounded candidate set. With 9-16 active
+        // sources, the safe default still returns the best single-source route;
+        // callers can then split-quote a top-eight, independent-domain mask.
+        uint8 maxSplits = selected <= MAX_SPLIT_QUOTE_ADAPTERS ? 3 : 1;
+        return _quote(tokenIn, tokenOut, amountIn, type(uint256).max, maxSplits);
     }
 
     function _quote(
@@ -267,6 +303,10 @@ contract AchQuoteEngine {
         require(amountIn > 0, "zero");
         require(maxSplits >= 1 && maxSplits <= 3, "splits");
         uint256 n = adapters.length;
+        uint256 selected = _selectedAdapterCount(adapterMask);
+        require(selected > 0, "no adapters");
+        if (maxSplits == 1) require(selected <= MAX_SINGLE_QUOTE_ADAPTERS, "quote mask too wide");
+        else require(selected <= MAX_SPLIT_QUOTE_ADAPTERS, "split mask too wide");
 
         // Per-adapter best single-leg output + routeData
         uint256[] memory perOut  = new uint256[](n);
@@ -294,6 +334,7 @@ contract AchQuoteEngine {
             if (!_adapterAllowed(a, adapterMask)) continue;
             for (uint256 b = a + 1; b < n; b++) {
                 if (!_adapterAllowed(b, adapterMask)) continue;
+                if (!_independentLiquidity(a, b)) continue;
                 for (uint256 s = 0; s < splits2.length; s++) {
                     uint16  bA  = splits2[s];
                     uint16  bB  = uint16(10000 - bA);
@@ -320,8 +361,10 @@ contract AchQuoteEngine {
             if (!_adapterAllowed(a, adapterMask)) continue;
             for (uint256 b = a + 1; b < n; b++) {
                 if (!_adapterAllowed(b, adapterMask)) continue;
+                if (!_independentLiquidity(a, b)) continue;
                 for (uint256 c = b + 1; c < n; c++) {
                     if (!_adapterAllowed(c, adapterMask)) continue;
+                    if (!_independentLiquidity(a, c) || !_independentLiquidity(b, c)) continue;
                     for (uint256 s = 0; s < splits3A.length; s++) {
                         uint16  bA = splits3A[s];
                         uint16  bB = splits3B[s];
@@ -368,17 +411,41 @@ contract AchQuoteEngine {
         return adapters[idx].active && ((adapterMask & (uint256(1) << idx)) != 0);
     }
 
+    function _selectedAdapterCount(uint256 adapterMask) internal view returns (uint256 count) {
+        for (uint256 i = 0; i < adapters.length; i++) {
+            if (_adapterAllowed(i, adapterMask)) count++;
+        }
+    }
+
+    function _independentLiquidity(uint256 a, uint256 b) internal view returns (bool) {
+        bytes32 domainA = adapterMetadata[a].liquidityDomain;
+        bytes32 domainB = adapterMetadata[b].liquidityDomain;
+        return domainA != bytes32(0) && domainB != bytes32(0) && domainA != domainB;
+    }
+
     function _setAdapterMetadata(
         uint256 idx,
         uint8 protocol,
         bytes32 sourceId,
+        bytes32 liquidityDomain,
         address sourceRouter,
         address sourceFactory,
         address sourceQuoter,
         address wrappedNative
     ) internal {
-        adapterMetadata[idx] = AdapterMetadata(protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
-        emit AdapterMetadataSet(idx, protocol, sourceId);
+        require(protocol != 0, "protocol");
+        require(sourceId != bytes32(0), "source id");
+        require(liquidityDomain != bytes32(0), "liquidity domain");
+        adapterMetadata[idx] = AdapterMetadata(
+            protocol,
+            sourceId,
+            liquidityDomain,
+            sourceRouter,
+            sourceFactory,
+            sourceQuoter,
+            wrappedNative
+        );
+        emit AdapterMetadataSet(idx, protocol, sourceId, liquidityDomain);
     }
 
     function _pushSplit3(uint16 a, uint16 b) internal {
