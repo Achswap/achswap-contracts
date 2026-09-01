@@ -1,0 +1,496 @@
+# AchSwap Contracts Context
+
+Last updated: 2026-09-01
+Current working branch: `codex/aggregator-v3`
+
+This is the current source of truth for the contracts workspace. Historical addresses and audit narratives may remain in older documents; use this file and the schema-3 deployment records for current integration work.
+
+## Workspace scope
+
+- `achswap-agg/`: production-oriented V2/V3/V4 aggregator, fee vault/controller, adapters, and Permit2/EIP-712 gasless entry point.
+- `v4/`: separate V4 foundation/router project.
+- `Rwa+ADPOTOR/` and `rwa-contracts-current`: separate RWA oracle/vault/synth subsystem.
+- `achswapv3` frontend is outside this repository. It was intentionally not changed during the aggregator-v3 contract work.
+- Heroku was not touched.
+
+The many contracts under `src/mocks` are test doubles. They simulate routers, quoters, tokens, Permit2, PoolManager, taxed tokens, and recipient behavior. No production contract imports them, and deployment scripts never deploy them.
+
+## Arc currency behavior
+
+Arc Testnet chain ID is `5042002`.
+
+- Raw native gas currency is USDC with 18-decimal EVM value units.
+- Canonical native/ERC20 interface: `0x3600000000000000000000000000000000000000`, 6 decimals.
+- `0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE` is the native transfer event-emitter/sentinel observed in explorer logs. It is not a token address and must never be approved or passed to a pool as an ERC20.
+- AchSwap WUSDC: `0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA`, 18 decimals.
+- Canonical-native adapters use a fixed `1e12` conversion between 18-decimal raw native units and the 6-decimal canonical interface.
+
+The wrapped and canonical-native adapter variants are separate deployments. This permits each added router to use its own custom wrapped-native contract, or no wrapper when the router uses Arc's canonical native interface.
+
+## Aggregator-v3 architecture
+
+### Shared fee governance
+
+`AchFeeController` is the only fee authority used by the quote engine, execution router, and gasless executor.
+
+- Initial fee: 5 bps = 0.05%.
+- Immutable maximum: 15 bps = 0.15%.
+- Fee increases: two-day timelock, then permissionless execution.
+- Fee decreases: immediate.
+- Fee-recipient and ownership transfers: two-step.
+
+`AchExecutionRouter` also offers `swapWithMaxFee` and `swapWithSourceMaskAndMaxFee`. Gasless EIP-712 v2 requests include `maxFeeBps`. A user therefore cannot be charged a fee above the value they approved, including if a matured fee increase is executed from a callback during their swap.
+
+### Registry and routing
+
+`AchQuoteEngine` stores:
+
+- adapter address and active state;
+- protocol ID;
+- source ID;
+- immutable liquidity domain;
+- router/factory/quoter/native-asset metadata.
+
+Every adapter must be registered with `addAdapterWithMetadata`. The old metadata-free registration shortcut was removed. Adapters backed by the same factory or PoolManager must receive the same liquidity domain. The quote engine and execution router both reject duplicate-domain splits, preventing the same underlying pool from being presented as independent liquidity.
+
+Limits:
+
+- 32 registered adapters;
+- 32 adapters in one quote call, split or single;
+- 1-4 execution segments;
+- V2: at most 6 curated intermediates and 4 hops;
+- V3: at most 8 intermediates, 8 fee tiers, 16 fee-split ratios, and 3 hops
+  (`maxHops` defaults to 2);
+- V4: at most 32 registered pools.
+
+#### How a route is chosen
+
+Splitting a trade well means answering two questions with very different costs:
+which route each source uses (path discovery, expensive) and how much of the trade
+each source gets (sizing, needs many samples). The search answers them separately:
+
+1. **Discovery** — one `quote()` per allowed source, at full size. Linear in sources.
+2. **Collapse** — sources sharing a liquidity domain cannot be split against each
+   other, so only the best per domain survives. Combinatorics scale with distinct
+   liquidity, not with how many adapters point at it.
+3. **Matrix** — each surviving route is priced across `splitParts` sizes via
+   `IAdapterPathQuote.quoteOnPath`, which reuses the discovered path instead of
+   searching for it again.
+4. **Allocate** — a dynamic program over that matrix returns the exact best division
+   of the trade for each segment count. Not a sampled grid: the optimum over the
+   discretisation, with nothing assumed about the shape of the output curve.
+5. **Finalize** — each chosen source is re-`quote()`d at its exact size, so the route
+   returned is that source's own best path for the size it will receive and the
+   quoted figure is one the route can deliver.
+
+Cost is `sources + candidates x splitParts` external quotes, and only step 1 grows
+with the number of registered sources. Measured with `scripts/routing-benchmark.js`:
+
+| sources | old search | new search | quote gas |
+| --- | --- | --- | --- |
+| 8 | 2,024 quotes | 131 | 3.83M |
+| 16 | 17,296 quotes | 139 | 4.21M |
+| 24 | 59,640 quotes | 147 | 4.62M |
+
+The previous search enumerated every pair and triple of sources against a fixed grid
+of ratios, calling the full `quote()` for each — cubic in sources, which is why it
+fell back to single-source routing above eight of them. Registering more liquidity
+made routing worse; it no longer does.
+
+Search behaviour is tuned by `setSearchParams(parts, candidates, extraSegmentBps,
+probeBps)`:
+
+- `splitParts` (20) — granularity; the trade divides into this many parts, so a
+  source can take any multiple of 5%. Must divide 10000.
+- `splitCandidates` (6) — how many liquidity domains get sized. The cost driver.
+- `extraSegmentBps` (15) — output improvement an extra segment must win to be worth
+  its gas, since each one is another adapter call at roughly 29k gas.
+- `probeBps` (5000) — fraction of the trade a source is re-probed at when it cannot
+  quote the full size, so a pool too thin for the whole trade can still take a slice.
+
+**Known limitation.** The native-USDC adapters require native input to divide by
+their 1e12 scale exactly, and `execute` reverts otherwise. A split slice of an
+awkward native amount is usually not a whole 6-decimal unit, so those slices price
+as zero and the allocator cannot assemble a native split from them — it falls back
+to the best single route. This is safe rather than merely tolerated: no route is
+produced that would revert, and `test/routing.test.js` asserts it. Recovering those
+splits means having the native adapters round down and hand back the dust, which
+changes execution fund flow and belongs in its own change.
+
+### Adapter variants
+
+- `AchV2Adapter`: V2 router with fee-on-transfer-supporting swap methods.
+- `AchV2StandardAdapter`: V2 router exposing only standard swap methods.
+- `AchV2NativeTokenAdapter` / `AchV2StandardNativeTokenAdapter`: Arc canonical-native versions.
+- `AchV3Adapter`: legacy V3 router structs containing a deadline.
+- `AchV3Router02Adapter`: Uniswap SwapRouter02 structs without an inner deadline.
+- `AchV3NativeTokenAdapter` / `AchV3Router02NativeTokenAdapter`: Arc canonical-native versions.
+- `AchV4Adapter`: direct PoolManager adapter using `address(0)` for native currency.
+
+Every production adapter has a set-once execution-router binding. V4 pools are inactive unless registered, are individually deactivatable, and nonzero hooks must first be explicitly allowlisted.
+
+### Taxed-token behavior
+
+- Execution uses measured balance deltas rather than trusting router return values.
+- V2 fee-on-transfer mode supports taxed inputs and measured taxed outputs.
+- Standard V2, V3, and V4 reject detected taxed inputs because those protocols cannot safely guarantee arbitrary transfer-tax settlement.
+- Output minimums are enforced on the recipient's actual balance increase after protocol fee and output-token transfer tax.
+- A quote cannot universally discover a token's tax. The frontend must simulate execution or use a conservative final-net minimum for unknown/taxed tokens.
+
+### Gasless
+
+`AchSwapGasless` EIP-712 domain is:
+
+- name: `AchSwapGasless`
+- version: `2`
+
+Execution kinds remain:
+
+- `0`: Aggregator
+- `1`: V2
+- `2`: V3 single
+- `3`: V3 multi
+- `4`: V4
+
+All three signed request structures now include `uint16 maxFeeBps`. Old EIP-712 v1 signatures and old ABIs are incompatible with this release.
+
+Direct V2/V3/V4 outputs are routed back through the gasless contract, measured, charged once, and settled through `AchVault`. Aggregator-kind gasless routes are not charged twice. The vault authorizes the execution router and one set-once gasless collector.
+
+Direct gasless router models are constructor-configured:
+
+- V2 model `0`: fee-on-transfer methods.
+- V2 model `1`: standard methods.
+- V3 model `0`: legacy deadline structs.
+- V3 model `1`: Router02 no-deadline structs.
+
+Arc-canonical adapters should be reached through gasless `Aggregator` routes. The deployment script intentionally disallows an `arc-native` primary profile with direct gasless enabled.
+
+## Current Arc Mainnet deployment
+
+Network: Arc Mainnet, chain ID `5042`. Deployer/admin/fee recipient:
+`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`.
+
+Release: `2026-07-production-aggregator-v3`, schema `3`.
+Deployment records:
+
+- `achswap-agg/deployments/arcMainnet-aggregator-v3.json`
+- `achswap-dex/deployments/arcMainnet-achswap-v2.json`
+- `achswap-dex/deployments/arcMainnet-achswap-v3.json`
+
+### Aggregator
+
+| Contract | Address |
+|---|---|
+| AchFeeController | `0x398968610D50596F86cdB65C352e5b583EcEA66f` |
+| AchVault | `0xB5e3d4B804A3f4a175042eFfC8138a3f9fc4770d` |
+| AchQuoteEngine | `0xDF0827884597e900a6a698cf2432eAaC7dEe7D99` |
+| AchExecutionRouter | `0xa30F267cA7a4883AdcC19D445d3711e7B43A6F56` |
+| AchSwapGasless | not deployed (see below) |
+
+### Registered sources
+
+| Idx | Mask | Source | Adapter contract | Adapter |
+|---|---|---|---|---|
+| 0 | 1 | Uniswap V2 | AchV2NativeTokenAdapter | `0x4addA1DB0948A8d5d6E142C6D3d277DaC69534D0` |
+| 1 | 2 | Uniswap V3 | AchV3Router02NativeTokenAdapter | `0x1C45e5cFc201b9c0bf4151b569BCa2AAD1d19B32` |
+| 2 | 4 | Uniswap V4 | AchV4Adapter | `0x284D7F70C818FB7713f56f7050CC9cCD6Fc8dc79` |
+| 3 | 8 | AchSwap V2 | AchV2NativeTokenAdapter | `0xe3d1a9Bb357b9bF240030be6A099d1fD462aF411` |
+| 4 | 16 | AchSwap V3 | AchV3NativeTokenAdapter | `0x600e6fA2CC9367e1624203C488B00f6505E86fcF` |
+
+Every source uses the `arc-native` profile with native asset
+`0x3600000000000000000000000000000000000000` and scale `1e12`. There is no WUSDC
+wrapper on mainnet and none is needed.
+
+### Official Uniswap dependencies (Arc Mainnet)
+
+| Dependency | Address |
+|---|---|
+| V2 factory | `0x89e5DB8B5aA49aA85AC63f691524311AEB649eba` |
+| V2 router | `0x1f7d7550B1b028f7571E69A784071F0205FD2EfA` |
+| V3 factory | `0xf0db7b58379503491d857dB50AC9ece64c653918` |
+| V3 SwapRouter02 | `0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77` |
+| V3 QuoterV2 | `0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468` |
+| V3 position manager | `0x39654A85A4C05127f5Fd6ED22CAeC077A0fB1377` |
+| V4 PoolManager | `0x8366a39CC670B4001A1121B8F6A443A643e40951` |
+| V4 position manager | `0x6049c9a0e26405C0985f9E3685C87d0aE917f82B` |
+| V4 quoter | `0x8Dc178eFB8111BB0973Dd9d722ebeFF267c98F94` |
+| Universal Router | `0x4fcA4a51Ab4F23A7447b3284fBd7D73289A89Fb1` |
+| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
+| WETH9 (UnsupportedProtocol) | `0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f` |
+
+Note: several of these addresses are commonly circulated with an incorrect
+EIP-55 checksum. The forms above are the correct ones.
+
+The V3 router is SwapRouter02, so its adapter uses the deadline-free `router02`
+calldata model. Uniswap's V3 fee tiers on Arc are `100/500/3000/10000`; `100000`
+is not enabled, so it is excluded from the adapter's search.
+
+Every Uniswap router on Arc reports `WETH9 = UnsupportedProtocol`, which reverts
+on all calls. No `*ETH*` router entry point is usable, which is why all routing
+runs through the `0x3600` ERC20 interface.
+
+### AchSwap V2 / V3 forks
+
+| Contract | Address |
+|---|---|
+| AchSwapV2Factory | `0x7306Ce4B90E950cA699B298cc0a98465a16b03B2` |
+| AchSwapV2Router02 | `0x688f261FEFD08E223Acdc1FbDA128B97A86C9435` |
+| AchSwapV3Factory | `0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60` |
+| AchSwapV3Router | `0x7c439b8Cc0C63b28Ab42DcA3c7899c004Ff5BC7f` |
+| AchSwapV3QuoterV2 | `0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9` |
+| NonfungiblePositionManager | `0x91C1F5b362B52352ef720F74a3CD21A4dff70a28` |
+
+Both forks use `WETH/WETH9 = 0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f`, the same
+UnsupportedProtocol contract Uniswap uses on Arc. Core and router logic are the
+canonical Uniswap implementations and were not modified.
+
+The forks ship the legacy deadline-bearing V3 `SwapRouter`, not `SwapRouter02`;
+`AchV3NativeTokenAdapter` is registered with the `legacy` model accordingly.
+Neither fork has liquidity yet, so both correctly quote zero.
+
+The V3 factory constructor enables `500/3000/10000`; `100` was enabled after
+deployment so the fork matches Uniswap's Arc tiers.
+
+`NonfungiblePositionManager` was deployed with a zero token descriptor. Every
+function works except `tokenURI`. Re-run the V3 deployment with
+`DEPLOY_POSITION_DESCRIPTOR=true` to include it (about 6.5M extra gas).
+
+### Fork init code hashes (critical)
+
+Renaming the Uniswap contracts changes the pair/pool creation bytecode, so the
+CREATE2 constants the periphery libraries embed had to be regenerated. The stock
+Uniswap values were wrong for this build and were replaced:
+
+| Library | Constant |
+|---|---|
+| `AchSwapV2Library.pairFor` | `0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8` |
+| `PoolAddress.POOL_INIT_CODE_HASH` | `0x86a79abdb3735ffdb1ded2e8eb23e704e9d72d535c11d5462cafaa7cb269cc85` |
+
+`achswap-dex/scripts/init-code-hash.js` recomputes them from the artifacts and
+`achswap-dex/scripts/verify-create2.js` proves the deployed factories agree.
+Run both after any change to fork sources or compiler settings; a stale constant
+sends every router lookup to an address with no code.
+
+### One-transaction native USDC execution
+
+Arc's gas currency and the `0x3600` ERC20 are one balance at different decimals,
+so no wrapping is involved. A user spends native USDC in a single transaction:
+
+```text
+AchExecutionRouter.swapWithSourceMaskAndMaxFee{value: amountIn}(
+  tokenIn = address(0), tokenOut, amountIn, amountOutMin, recipient,
+  referrer, routeData, sourceMask, maxFeeBps, deadline)
+```
+
+The router forwards raw native value to the selected Arc-native adapter, which
+divides by `1e12` to get 6-decimal units and approves the unmodified Uniswap or
+AchSwap router. No approve, no wrapper, no second transaction. The reverse
+direction returns raw native value and needs no unwrap; ERC20 input still needs
+an approve, so only the native-in direction is single-transaction.
+
+`amountIn` must be a whole 6-decimal unit (a multiple of `1e12` wei). The
+Arc-native adapters reject anything finer rather than silently truncating.
+
+The same path serves V2, V3 and V4 because native funding is decided by the
+adapter's own `protocolId`/`nativeConfig`, not by mutable registry metadata.
+
+### Verified on mainnet
+
+- Quoting across all five sources; native input and `0x3600` input return
+  identical amounts at 0.01 / 0.1 / 1.0 USDC.
+- CREATE2 derivation matches the deployed factories for V2 and all four V3 tiers.
+- Live one-transaction native-USDC swap: `0.01` USDC in, 5278.43 401K out.
+  Transaction `0x7b463ed477cf86c994d3943f40ed8dff80e2a5ed237661b129baa12f55bb7ac8`,
+  block `18507383`.
+- Live token-to-native swap: 2000 401K in, `0.003384307` native USDC out.
+  Transaction `0x948bb6ae56292c39429dc73dbd8316e43bbd8c9b623c5ed00276204f4620e88b`,
+  block `18507557`.
+- Protocol fee accrues to `AchVault` in both directions.
+- `npm run smoke:arcmain` passes; 37 contract tests pass.
+
+### Known mainnet conditions
+
+- Uniswap V2 is the only source with liquidity. Uniswap V3 has no pools for any
+  token in the observed universe, and no probed V4 pool key is initialized.
+- Every sampled Arc token taxes transfers: `401K` and `KTEST` about 5%, `pUSDC`
+  (`0x30B5...`) about 3%, `pUSDC` (`0x6CB8...`) about 23%; `PRNT` reverts on
+  transfer. `achswap-agg/scripts/detect-token-tax.js` measures the real gap
+  between quote and delivery. Callers must fold that shortfall into
+  `amountOutMin`, which is enforced against the recipient's actual balance
+  increase.
+- `AchSwapGasless` is not deployed. Its direct V2/V3 paths need a real
+  WETH-style wrapper, which does not exist on Arc mainnet, and the deploy script
+  refuses `arc-native` combined with direct gasless. Single-transaction native
+  input does not depend on it.
+- Ownership of every contract is still the deployer EOA. Move it to a reviewed
+  multisig before treating this as production.
+- The Alchemy endpoint in use is free-tier and caps `eth_getLogs` at a 10-block
+  range, so event-scan discovery (V3 `PoolCreated`, V4 `Initialize`) is not
+  possible from it. Pool discovery uses direct `getPool` / derived pool ids
+  instead.
+
+### Gas
+
+Arc's base fee sits on a fixed 20 gwei floor with near-empty blocks, so legacy
+transactions priced at the floor pay no priority tip; `ARC_GAS_PRICE_GWEI`
+controls this. Deployment cost 0.9155 USDC of the 2.0 USDC budget: aggregator
+15.58M gas, AchSwap V2 7.82M, AchSwap V3 15.47M, plus source registration and
+live tests.
+
+### Operator commands (mainnet)
+
+Run from `achswap-agg`:
+
+```text
+npm run deploy:arcmain
+npm run smoke:arcmain
+npm run add-source:arcmain      # with ENV_FILE=.env.achswap-v2 or .env.achswap-v3
+npm run benchmark:arcmain
+npm run manage-fee:arcmain
+npx hardhat run scripts/verify-quotes.js --network arcMainnet
+npx hardhat run scripts/detect-token-tax.js --network arcMainnet
+npx hardhat run scripts/probe-v4-pools.js --network arcMainnet
+npx hardhat run scripts/native-swap-smoke.js --network arcMainnet     # add LIVE=true to broadcast
+npx hardhat run scripts/native-out-smoke.js --network arcMainnet      # add LIVE=true to broadcast
+```
+
+`ENV_FILE` layers an extra dotenv file over `achswap-agg/.env`, which is how a
+second V2/V3 router is registered without disturbing the primary Uniswap
+configuration.
+
+Run from `achswap-dex`:
+
+```text
+npm run compile
+npm run init-hash
+npm run deploy:v2:arcmain
+npm run deploy:v3:arcmain
+npx hardhat run scripts/verify-create2.js --network arcMainnet
+```
+
+## Current Arc Testnet deployment
+
+Release: `2026-07-production-aggregator-v3`
+Schema: `3`
+Deployment record: `achswap-agg/deployments/arcTestnet-aggregator-v3.json`
+
+| Contract | Address |
+|---|---|
+| AchFeeController | `0x83A818d52239F035fE1A0654b76440d74607227d` |
+| AchVault | `0x77F9f4aa5F3A5DC13e995C6cdB5ee77fedD11A19` |
+| AchV2Adapter | `0xE7f8FB2A0A41b13d5e5D7358a5Ba9aC3B1064f64` |
+| AchV3Adapter | `0xAe58Fd3e5aC653d3634B961B8281144EB22FB40c` |
+| AchV4Adapter | `0xD1dd4311893e3477F0A2e72FdB123BBDbB586d77` |
+| AchQuoteEngine | `0x8446370Edc5605E2B52Bd99A751cdC13440BbCf6` |
+| AchExecutionRouter | `0xB7C10E6C9995021D5BEbd589d75BBa74f5f89977` |
+| AchSwapGasless | `0xe08A2c51a29E199923b5aaC975d9E45e9a6DE9F0` |
+
+Primary dependencies:
+
+| Dependency | Address / model |
+|---|---|
+| V2 router | `0xB92428D440c335546b69138F7fAF689F5ba8D436` |
+| V2 factory | `0x7cC023C7184810B84657D55c1943eBfF8603B72B` |
+| V2 model | fee-on-transfer |
+| V3 router | `0x8ceD4213F72dEB449a9e2D9855bDF4b9e2e913B6` |
+| V3 factory | `0x65fa500712D451b521bA114a4D3962565969F06a` |
+| V3 quoter | `0xcC3d26f4811B6861cD8fD2BC547629D6701c6F5F` |
+| V3 model | legacy deadline-bearing |
+| WUSDC | `0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA` |
+| PoolManager | `0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619` |
+| V4 router | `0x80E9cB575Ceb00081af61cCe40f09B8063f187f9` |
+| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
+
+Adapter indexes/masks:
+
+- V2: index 0, mask `1`.
+- V3: index 1, mask `2`.
+- V4: index 2, mask `4`.
+
+The V4 adapter currently has no registered pool keys. V4 remains unavailable until reviewed initialized/funded pools are supplied. Do not treat contract deployment as liquidity.
+
+The deployment JSON records each creation transaction, block, creation-bytecode hash, runtime-code hash, runtime size, compiler settings, and all configuration transactions. `scripts/smoke.js` verifies those proofs against Arc.
+
+## Verification status
+
+- Hardhat compile: passed with Solidity 0.8.24, optimizer 200, Cancun, via-IR.
+- Contract tests: 50 passing.
+- Gasless runtime size: 24,396 bytes; below the 24,576-byte EIP-170 limit.
+- JavaScript syntax checks: passed for every script.
+- Hardhat deployment dry run: passed.
+- Arc deployment structural/code-hash smoke: passed.
+- Live V2/V3 quotes: passed.
+- The bounded fallback grid this deployment was configured with is superseded by
+  the allocator described above, which is both finer grained and far cheaper: the
+  grid existed to keep a two-source quote inside Arc's 30M RPC gas ceiling, and a
+  24-source quote now costs 4.6M. `setSearchParams` remains the lever if a future
+  market needs the search widened or narrowed.
+- Two-source gasless aggregate quotes: passed in both native-USDC-to-ACHS and
+  ACHS-to-native-USDC directions after the bounded-grid update.
+  - Configuration transaction: `0x56531cab12ffc96978538aebd63e4a6aec427f5b4064605b6178f8b0fa4fe662`
+  - Block: `54102463`
+- Execution-router static native-to-ACHS execution: passed.
+- Live gasless native-USDC-to-ACHS swap: passed.
+  - Swap transaction: `0x03a7b1eb3a2913e7c512a222fb6e260c41708f3538fa00d3e1ec867ff166b026`
+  - Limited Permit2 approval transaction: `0xbe3189a0bdab5c9f6c68f974358f5bf81a55757a0057a39ab15ecdcfd440eee6`
+  - Permit2 allowance was consumed to zero.
+  - Vault ACHS fee credit after the swap: `54359504068105`.
+- Foundry was not available on this workstation; the corrected Foundry script was not executed locally.
+
+## Important ABI and constructor changes
+
+```text
+AchFeeController(initialFeeRecipient)
+AchQuoteEngine(feeController)
+AchExecutionRouter(quoteEngine, vault, feeController)
+AchSwapGasless(v2Router, v3Router, wusdc, permit2, executionRouter, v4Router, v2Model, v3Model)
+```
+
+`addAdapterWithMetadata` parameters:
+
+```text
+adapter, protocol, sourceId, liquidityDomain,
+sourceRouter, sourceFactory, sourceQuoter, wrappedNative
+```
+
+Frontend/relayer integration must:
+
+1. Export fresh ABIs from `achswap-agg/artifacts/src`.
+2. Use the schema-3 addresses above.
+3. Sign EIP-712 version 2 and include `maxFeeBps`.
+4. Treat `amountOutMin` as final recipient output after protocol fee and token tax.
+5. Prefer `swapWithSourceMaskAndMaxFee` for normal direct transactions.
+6. Build candidate masks from current registry metadata rather than hardcoding future adapter indexes.
+
+## Operator commands
+
+Run from `achswap-agg`:
+
+```text
+npm test
+npm run smoke:arc
+npm run inspect-router:arc
+npm run benchmark:arc
+npm run add-source:arc
+npm run configure:arc
+npm run manage-fee:arc
+```
+
+Useful scripts:
+
+- `scripts/inspect-router.js`: code hashes, getter probes, selector evidence, wrapper metadata.
+- `scripts/benchmark-routes.js`: individual-source and independent-domain split comparison over multiple amounts.
+- `scripts/route-smoke.js`: configurable static route execution; live mode requires explicit confirmation.
+- `scripts/gasless-live-smoke.js`: EIP-712 v2 verification; optional exact-amount/one-hour Permit2 live mode requires explicit confirmation.
+- `scripts/add-source.js`: deploy/register V2, V3, Router02, standard V2, Arc-native, or V4 sources with deployment proof.
+- `scripts/sync-v4-pools.js`: allowlisted discovery, deployment, registration, and deployment-record update.
+- `scripts/manage-fee.js`: confirmation-gated fee scheduling/execution/decrease and recipient operations.
+
+## Work still intentionally pending
+
+- Frontend ABI/address/signature integration was not performed in this contract phase.
+- RWA contracts were not modified in this contract phase.
+- Additional external routers and custom wrapper addresses have not yet been supplied. Inspect them first, then add each source with the correct model, native asset, and liquidity domain.
+- V4 needs real reviewed pool keys and liquidity.
+- Current testnet admin and fee recipient are the deployer address. A production launch should move ownership and fee receipt to reviewed multisig/timelock accounts.
+- This is hardened and tested code, not a substitute for an independent external audit before mainnet value is at risk.

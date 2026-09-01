@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0
 pragma solidity ^0.8.24;
 
 import "../interfaces/IShared.sol";
@@ -36,6 +36,16 @@ contract MockAdapter is IAdapter {
         amountOut = quotedOut[amountIn];
         if (amountOut == 0) return (0, "");
         routeData = abi.encode(amountIn, amountOut);
+    }
+
+    function supportsPathQuote() external pure returns (bool) { return true; }
+
+    /// @dev The mock quotes from a table keyed by size, so pricing a known route at
+    ///      a new size is the same lookup — there is no path to reuse.
+    function quoteOnPath(address, address, uint256 amountIn, bytes calldata)
+        external view returns (uint256)
+    {
+        return quotedOut[amountIn];
     }
 
     function execute(address tokenIn, address, uint256 amountIn, bytes calldata routeData, address recipient)

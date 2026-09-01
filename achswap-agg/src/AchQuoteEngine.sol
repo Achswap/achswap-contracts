@@ -1,17 +1,56 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0
 pragma solidity 0.8.24;
 
 import "./interfaces/IShared.sol";
 
 /**
  * @title  AchQuoteEngine
- * @notice Queries all registered adapters and finds the best route including
- *         2-leg and 3-leg splits. Returns (grossOut, routeData) where routeData
- *         is passed directly to AchExecutionRouter.swap().
+ * @notice Finds the best route for a swap across every registered source,
+ *         including splits across independent liquidity.
+ *         Returns (grossOut, routeData); routeData goes straight to
+ *         AchExecutionRouter.swap().
  *
  *         routeData = abi.encode(RouteSegment[])
  *
  *         eth_call only — never submit quote() as a transaction.
+ *
+ * ── How the search works ────────────────────────────────────────────────────
+ *
+ * Splitting a trade well means answering two different questions, and they have
+ * very different costs:
+ *
+ *   1. Which route does each source use?  (path discovery — expensive)
+ *   2. How much of the trade should each source get?  (sizing — many samples)
+ *
+ * The previous implementation answered both at once: it enumerated every pair and
+ * triple of sources against a fixed grid of split ratios, calling the full
+ * `quote()` — path search included — for every combination. That is
+ * O(sources^3 x ratios) full path searches: 2,024 of them across eight sources,
+ * 17,296 across sixteen, and underneath each one an adapter walks its
+ * intermediates or simulates its fee tiers. It could not run at scale, which is
+ * why `quote()` used to fall back to single-source routing above eight sources —
+ * registering more liquidity made the router pick worse routes.
+ *
+ * This version separates the two questions:
+ *
+ *   1. Discovery — one `quote()` per source, at full size. Linear in sources.
+ *   2. Collapse — sources sharing a liquidity domain cannot be split against each
+ *      other, so only the best source per domain survives. Combinatorics now scale
+ *      with distinct liquidity, not with how many adapters point at it.
+ *   3. Matrix — price each surviving route across `splitParts` sizes using
+ *      `quoteOnPath`, which reuses the discovered path instead of finding it again.
+ *   4. Allocate — a dynamic program over that matrix returns the exact best
+ *      division of the trade for each segment count. Not a sampled grid: the
+ *      optimum over the discretization.
+ *   5. Finalize — re-`quote()` each chosen source at its exact size, so the
+ *      returned route is that source's own best path for the size it will receive,
+ *      and the quoted output is one the route can deliver.
+ *
+ * Cost is now `sources + candidates x splitParts` external quotes, and only step 1
+ * grows with the number of registered sources. Sixteen sources at the shipped
+ * settings cost fewer quotes than four did before, and the split found is finer
+ * grained and optimal over the grid rather than the best of nine hand-picked
+ * ratios.
  */
 
 struct RouteSegment {
@@ -24,11 +63,13 @@ struct AdapterInfo {
     IAdapter adapter;
     bool     active;
     bool     feeless;
+    bool     pathQuote; // implements IAdapterPathQuote, probed once at registration
 }
 
 struct AdapterMetadata {
     uint8 protocol; // 1=V2, 2=V3, 3=V4, other values reserved for future sources
     bytes32 sourceId;
+    bytes32 liquidityDomain; // adapters sharing underlying pools use the same domain
     address router;
     address factory;
     address quoter;
@@ -39,75 +80,117 @@ contract AchQuoteEngine {
 
     AdapterInfo[] public adapters;
     mapping(uint256 => AdapterMetadata) public adapterMetadata;
+    mapping(address => bool) public adapterRegistered;
     address       public owner;
     address       public pendingOwner;
     address       public router; // AchExecutionRouter — set once, for reference
 
-    uint16 public constant TOTAL_FEE_BPS = 10;
+    IAchFeeController public immutable feeController;
 
-    // Split search grids are owner-configurable so new liquidity conditions/forks can be tuned without redeploying.
-    uint16[] public splits2;
-    uint16[] public splits3A;
-    uint16[] public splits3B;
+    uint8 public constant MAX_ADAPTERS = 32;
+
+    /// @notice Discovery is one quote per source, so a wide mask is affordable now.
+    uint8 public constant MAX_SINGLE_QUOTE_ADAPTERS = 32;
+    uint8 public constant MAX_SPLIT_QUOTE_ADAPTERS = 32;
+
+    /// @notice Segments a single route may contain. Must match AchExecutionRouter.
+    uint8 public constant MAX_SEGMENTS = 4;
+
+    uint8 public constant MAX_SPLIT_PARTS = 32;
+    uint8 public constant MAX_SPLIT_CANDIDATES = 8;
+
+    /* ── Search configuration ───────────────────────────────────────────────
+     * Owner-tunable so liquidity conditions can be tracked without redeploying.
+     */
+
+    /// @notice Granularity of the split search. The trade is divided into this many
+    ///         equal parts and the allocator hands whole parts to sources, so 20
+    ///         parts means a source can take any multiple of 5%. Must divide 10000
+    ///         exactly, otherwise segment shares would not sum back to the trade.
+    uint8 public splitParts = 20;
+
+    /// @notice How many distinct liquidity domains the split search sizes. Discovery
+    ///         still ranks every source; this bounds only the expensive matrix step.
+    uint8 public splitCandidates = 6;
+
+    /// @notice Output improvement, in bps, required to justify one more segment.
+    ///         Each extra segment is another adapter call — roughly 29k gas — so a
+    ///         split that wins a rounding error is a loss once gas is paid. The
+    ///         allocator finds the best route at every segment count and then takes
+    ///         the largest one that clears this bar.
+    uint16 public extraSegmentBps = 15;
+
+    /// @notice Fraction of the trade used to re-probe a source that could not quote
+    ///         the full size. A pool too thin to fill the whole trade can still be
+    ///         the best home for part of it, so it gets a second, smaller look
+    ///         rather than being dropped.
+    uint16 public probeBps = 5000;
 
     modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
 
     event AdapterAdded(uint256 indexed idx, address adapter);
     event AdapterDeactivated(uint256 indexed idx);
     event AdapterActiveSet(uint256 indexed idx, bool active);
-    event AdapterMetadataSet(uint256 indexed idx, uint8 protocol, bytes32 indexed sourceId);
+    event AdapterMetadataSet(
+        uint256 indexed idx,
+        uint8 protocol,
+        bytes32 indexed sourceId,
+        bytes32 indexed liquidityDomain
+    );
     event RouterSet(address indexed router);
-    event SplitRatiosSet(uint256 splits2Count, uint256 splits3Count);
+    event SearchParamsSet(
+        uint8 splitParts,
+        uint8 splitCandidates,
+        uint16 extraSegmentBps,
+        uint16 probeBps
+    );
     event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
-    constructor() {
+    constructor(address _feeController) {
+        require(_feeController != address(0) && _feeController.code.length > 0, "fee controller");
+        feeController = IAchFeeController(_feeController);
         owner = msg.sender;
-        splits2.push(1000);
-        splits2.push(2000);
-        splits2.push(3000);
-        splits2.push(4000);
-        splits2.push(5000);
-        splits2.push(6000);
-        splits2.push(7000);
-        splits2.push(8000);
-        splits2.push(9000);
-
-        _pushSplit3(3334, 3333);
-        _pushSplit3(5000, 2500);
-        _pushSplit3(2500, 5000);
-        _pushSplit3(6000, 2000);
-        _pushSplit3(2000, 6000);
-        _pushSplit3(2000, 4000);
-        _pushSplit3(4000, 2000);
-        _pushSplit3(1000, 4500);
-        _pushSplit3(4500, 1000);
     }
 
     /* ── Admin ─────────────────────────────────────────────────────── */
 
-    function addAdapter(address adapter) external onlyOwner returns (uint256 idx) {
-        idx = _addAdapter(adapter);
-    }
-
+    /// @notice Every source must declare its underlying liquidity domain. This
+    ///         prevents two adapters over the same pools from fabricating an
+    ///         optimistic split quote.
     function addAdapterWithMetadata(
         address adapter,
         uint8 protocol,
         bytes32 sourceId,
+        bytes32 liquidityDomain,
         address sourceRouter,
         address sourceFactory,
         address sourceQuoter,
         address wrappedNative
     ) external onlyOwner returns (uint256 idx) {
+        require(IAdapter(adapter).protocolId() == protocol, "protocol mismatch");
         idx = _addAdapter(adapter);
-        _setAdapterMetadata(idx, protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
+        _setAdapterMetadata(
+            idx, protocol, sourceId, liquidityDomain,
+            sourceRouter, sourceFactory, sourceQuoter, wrappedNative
+        );
     }
 
     function _addAdapter(address adapter) internal returns (uint256 idx) {
-        require(adapter != address(0), "zero");
-        require(adapters.length < type(uint8).max, "too many adapters");
+        require(adapter != address(0) && adapter.code.length > 0, "adapter");
+        require(!adapterRegistered[adapter], "adapter exists");
+        require(adapters.length < MAX_ADAPTERS, "too many adapters");
         bool fl = IAdapter(adapter).feeless();
-        adapters.push(AdapterInfo(IAdapter(adapter), true, fl));
+
+        // Probed once here rather than guessed per quote: an adapter that cannot
+        // price a known path still routes, it just costs a full search per size.
+        bool pq;
+        try IAdapterPathQuote(adapter).supportsPathQuote() returns (bool supported) {
+            pq = supported;
+        } catch {}
+
+        adapters.push(AdapterInfo(IAdapter(adapter), true, fl, pq));
+        adapterRegistered[adapter] = true;
         idx = adapters.length - 1;
         emit AdapterAdded(idx, adapter);
     }
@@ -132,33 +215,39 @@ contract AchQuoteEngine {
         address wrappedNative
     ) external onlyOwner {
         require(idx < adapters.length, "adapter");
-        _setAdapterMetadata(idx, protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
+        require(adapters[idx].adapter.protocolId() == protocol, "protocol mismatch");
+        AdapterMetadata storage current = adapterMetadata[idx];
+        _setAdapterMetadata(
+            idx, protocol, sourceId, current.liquidityDomain,
+            sourceRouter, sourceFactory, sourceQuoter, wrappedNative
+        );
     }
 
-    function setSplitRatios(
-        uint16[] calldata newSplits2,
-        uint16[] calldata newSplits3A,
-        uint16[] calldata newSplits3B
+    /**
+     * @notice Tune the split search.
+     *
+     * `parts` must divide 10000 so whole parts convert to exact bps and a route's
+     * segments sum back to the trade. `extraSegment_` is the bps of extra output a
+     * further segment must win to be worth its gas; setting it to 0 makes the search
+     * take any improvement at all, which is rarely right on a chain where the extra
+     * adapter call is not free.
+     */
+    function setSearchParams(
+        uint8 parts,
+        uint8 candidates,
+        uint16 extraSegment_,
+        uint16 probe_
     ) external onlyOwner {
-        require(newSplits2.length <= 32 && newSplits3A.length <= 32, "too many");
-        require(newSplits3A.length == newSplits3B.length, "length");
-
-        delete splits2;
-        delete splits3A;
-        delete splits3B;
-
-        for (uint256 i = 0; i < newSplits2.length; i++) {
-            require(newSplits2[i] > 0 && newSplits2[i] < 10000, "split2");
-            splits2.push(newSplits2[i]);
-        }
-
-        for (uint256 i = 0; i < newSplits3A.length; i++) {
-            require(newSplits3A[i] > 0 && newSplits3B[i] > 0, "split3");
-            require(uint256(newSplits3A[i]) + uint256(newSplits3B[i]) < 10000, "split3 sum");
-            _pushSplit3(newSplits3A[i], newSplits3B[i]);
-        }
-
-        emit SplitRatiosSet(splits2.length, splits3A.length);
+        require(parts >= 2 && parts <= MAX_SPLIT_PARTS, "parts");
+        require(10000 % uint256(parts) == 0, "parts divisor");
+        require(candidates >= 2 && candidates <= MAX_SPLIT_CANDIDATES, "candidates");
+        require(extraSegment_ <= 1000, "extra segment");
+        require(probe_ > 0 && probe_ < 10000, "probe");
+        splitParts = parts;
+        splitCandidates = candidates;
+        extraSegmentBps = extraSegment_;
+        probeBps = probe_;
+        emit SearchParamsSet(parts, candidates, extraSegment_, probe_);
     }
 
     function setRouter(address _router) external onlyOwner {
@@ -185,14 +274,42 @@ contract AchQuoteEngine {
 
     function adapterCount() external view returns (uint256) { return adapters.length; }
 
-    function split2Count() external view returns (uint256) { return splits2.length; }
-    function split3Count() external view returns (uint256) { return splits3A.length; }
+    function protocolFeeBps() public view returns (uint16) { return feeController.feeBps(); }
+
+    function adapterLiquidityDomain(uint256 idx) external view returns (bytes32) {
+        require(idx < adapters.length, "adapter");
+        return adapterMetadata[idx].liquidityDomain;
+    }
+
+    /**
+     * @notice Everything AchExecutionRouter needs about one adapter, in one call.
+     *
+     * The router used to read `adapterCount()`, `adapterLiquidityDomain(idx)` and
+     * `adapters(idx)` separately — three external calls per route segment, on a path
+     * that runs for every swap. They all read state that changes only through owner
+     * actions, so serving them together is exact rather than approximate, and a
+     * three-way split route drops six calls.
+     *
+     * `count` is returned alongside so the caller can bounds-check without a
+     * separate `adapterCount()`; an out-of-range index returns zeroed values and an
+     * inactive adapter, which the router rejects.
+     */
+    function adapterExecutionInfo(uint256 idx)
+        external
+        view
+        returns (IAdapter adapter, bool active, bytes32 liquidityDomain, uint256 count)
+    {
+        count = adapters.length;
+        if (idx >= count) return (IAdapter(address(0)), false, bytes32(0), count);
+        AdapterInfo storage info = adapters[idx];
+        return (info.adapter, info.active, adapterMetadata[idx].liquidityDomain, count);
+    }
 
     function quoteNet(address tokenIn, address tokenOut, uint256 amountIn)
         external returns (uint256 grossOut, uint256 netOut, bytes memory routeData)
     {
         (grossOut, routeData) = this.quote(tokenIn, tokenOut, amountIn);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     function quoteWithOptions(
@@ -213,7 +330,7 @@ contract AchQuoteEngine {
         uint8 maxSplits
     ) external returns (uint256 grossOut, uint256 netOut, bytes memory routeData) {
         (grossOut, routeData) = _quote(tokenIn, tokenOut, amountIn, adapterMask, maxSplits);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     /// @notice Quote using only adapters that explicitly support common
@@ -230,7 +347,7 @@ contract AchQuoteEngine {
     ) external returns (uint256 grossOut, uint256 netOut, bytes memory routeData) {
         uint256 capableMask = feeOnTransferAdapterMask() & adapterMask;
         (grossOut, routeData) = _quote(tokenIn, tokenOut, amountIn, capableMask, maxSplits);
-        netOut = grossOut - (grossOut * TOTAL_FEE_BPS / 10000);
+        netOut = grossOut - (grossOut * protocolFeeBps() / 10000);
     }
 
     function feeOnTransferAdapterMask() public view returns (uint256 mask) {
@@ -254,7 +371,24 @@ contract AchQuoteEngine {
     function quote(address tokenIn, address tokenOut, uint256 amountIn)
         external returns (uint256 bestOut, bytes memory routeData)
     {
-        return _quote(tokenIn, tokenOut, amountIn, type(uint256).max, 3);
+        return _quote(tokenIn, tokenOut, amountIn, type(uint256).max, MAX_SEGMENTS);
+    }
+
+    /* ── Search internals ──────────────────────────────────────────── */
+
+    /// @dev Working set for one search. Grouped into a struct because the search
+    ///      carries more live values than the EVM stack has room for.
+    struct Search {
+        address tokenIn;
+        address tokenOut;
+        uint256 amountIn;
+        uint256 parts;
+        uint256 maxSplits;
+        uint256 k;          // candidate domains found
+        uint256[] idx;      // adapter index per candidate
+        bytes[]   path;     // discovered route per candidate
+        uint256[] score;    // ranking score per candidate
+        uint256[] matrix;   // k x (parts+1) outputs, matrix[c*(parts+1)+p]
     }
 
     function _quote(
@@ -265,92 +399,274 @@ contract AchQuoteEngine {
         uint8 maxSplits
     ) internal returns (uint256 bestOut, bytes memory routeData) {
         require(amountIn > 0, "zero");
-        require(maxSplits >= 1 && maxSplits <= 3, "splits");
+        require(maxSplits >= 1 && maxSplits <= MAX_SEGMENTS, "splits");
+        uint256 selected = _selectedAdapterCount(adapterMask);
+        require(selected > 0, "no adapters");
+        if (maxSplits == 1) require(selected <= MAX_SINGLE_QUOTE_ADAPTERS, "quote mask too wide");
+        else require(selected <= MAX_SPLIT_QUOTE_ADAPTERS, "split mask too wide");
+
+        Search memory s;
+        s.tokenIn = tokenIn;
+        s.tokenOut = tokenOut;
+        s.amountIn = amountIn;
+        s.parts = splitParts;
+        s.maxSplits = maxSplits;
+
+        // 1 + 2. Discover each source route at full size, keeping the best source per
+        //        liquidity domain. Splitting across two adapters over the same pools
+        //        double-counts depth that is not there, so the domain is the unit of
+        //        the split search and the adapter is only how it is reached.
+        (bestOut, routeData) = _discover(s, adapterMask);
+        if (maxSplits == 1 || s.k < 2) return (bestOut, routeData);
+
+        // 3. Price the strongest domains across the size grid.
+        _buildMatrix(s);
+
+        // 4 + 5. Allocate exactly, then re-quote the winners at their real sizes.
+        return _allocate(s, bestOut, routeData);
+    }
+
+    /**
+     * @dev One `quote()` per allowed source, collapsed to one candidate per
+     *      liquidity domain, and the best single-source route as a by-product.
+     *
+     *      A source that cannot fill the whole trade returns nothing here, but it may
+     *      still be the right home for a slice of it, so it gets a second look at
+     *      `probeBps` of the size before being written off. Its ranking score is that
+     *      partial output extrapolated linearly, which overstates a thin pool — but
+     *      the score only decides who enters the sizing step, and the sizing step
+     *      prices everyone honestly.
+     */
+    function _discover(Search memory s, uint256 adapterMask)
+        internal
+        returns (uint256 bestOut, bytes memory routeData)
+    {
         uint256 n = adapters.length;
+        s.idx = new uint256[](n);
+        s.path = new bytes[](n);
+        s.score = new uint256[](n);
+        bytes32[] memory domains = new bytes32[](n);
 
-        // Per-adapter best single-leg output + routeData
-        uint256[] memory perOut  = new uint256[](n);
-        bytes[]   memory perData = new bytes[](n);
-
-        /* ── 1. Single leg per adapter ────────────────────────────── */
         for (uint256 i = 0; i < n; i++) {
             if (!_adapterAllowed(i, adapterMask)) continue;
-            try adapters[i].adapter.quote(tokenIn, tokenOut, amountIn)
-                returns (uint256 o, bytes memory d)
-            {
-                if (o > 0) { perOut[i] = o; perData[i] = d; }
-            } catch {}
 
-            if (perOut[i] > bestOut) {
-                bestOut   = perOut[i];
-                routeData = _encode1(uint8(i), perData[i]);
+            (uint256 out, bytes memory data) = _quoteAdapter(i, s.tokenIn, s.tokenOut, s.amountIn);
+            if (out > bestOut) {
+                bestOut = out;
+                routeData = _encodeSingle(uint8(i), data);
             }
+
+            uint256 score = out;
+            if (out == 0) {
+                if (s.maxSplits == 1) continue;
+                uint256 probeIn = s.amountIn * probeBps / 10000;
+                (uint256 probeOut, bytes memory probeData) =
+                    _quoteAdapter(i, s.tokenIn, s.tokenOut, probeIn);
+                if (probeOut == 0) continue;
+                data = probeData;
+                score = probeOut * 10000 / probeBps;
+            }
+
+            bytes32 domain = adapterMetadata[i].liquidityDomain;
+            if (domain == bytes32(0)) continue;
+
+            uint256 slot = type(uint256).max;
+            for (uint256 c = 0; c < s.k; c++) {
+                if (domains[c] == domain) { slot = c; break; }
+            }
+            if (slot == type(uint256).max) {
+                slot = s.k;
+                s.k = slot + 1;
+                domains[slot] = domain;
+            } else if (s.score[slot] >= score) {
+                continue;
+            }
+            s.idx[slot] = i;
+            s.path[slot] = data;
+            s.score[slot] = score;
         }
 
-        if (maxSplits == 1) return (bestOut, routeData);
-
-        /* ── 2. Two-leg splits across distinct sources ────────────── */
-        for (uint256 a = 0; a < n; a++) {
-            if (!_adapterAllowed(a, adapterMask)) continue;
-            for (uint256 b = a + 1; b < n; b++) {
-                if (!_adapterAllowed(b, adapterMask)) continue;
-                for (uint256 s = 0; s < splits2.length; s++) {
-                    uint16  bA  = splits2[s];
-                    uint16  bB  = uint16(10000 - bA);
-                    uint256 inA = amountIn * bA / 10000;
-                    uint256 inB = amountIn - inA;
-
-                    (uint256 oA, bytes memory dA) = _quoteAdapter(a, tokenIn, tokenOut, inA);
-                    (uint256 oB, bytes memory dB) = _quoteAdapter(b, tokenIn, tokenOut, inB);
-                    if (oA == 0 || oB == 0) continue;
-                    uint256 c  = oA + oB;
-
-                    if (c > bestOut) {
-                        bestOut   = c;
-                        routeData = _encode2(uint8(a), bA, dA, uint8(b), bB, dB);
-                    }
-                }
-            }
+        // Every source is discovered and ranked; only the sizing step is capped, so
+        // adding sources never costs more than one quote each.
+        uint256 cap = splitCandidates;
+        if (s.k > cap) {
+            _rankCandidates(s);
+            s.k = cap;
         }
+    }
 
-        if (maxSplits == 2) return (bestOut, routeData);
+    /// @dev Selection sort by score, descending. Bounded by MAX_ADAPTERS.
+    function _rankCandidates(Search memory s) internal pure {
+        for (uint256 a = 0; a + 1 < s.k; a++) {
+            uint256 best = a;
+            for (uint256 b = a + 1; b < s.k; b++) {
+                if (s.score[b] > s.score[best]) best = b;
+            }
+            if (best == a) continue;
+            (s.score[a], s.score[best]) = (s.score[best], s.score[a]);
+            (s.idx[a], s.idx[best]) = (s.idx[best], s.idx[a]);
+            (s.path[a], s.path[best]) = (s.path[best], s.path[a]);
+        }
+    }
 
-        /* ── 3. Three-leg splits across distinct sources ──────────── */
-        for (uint256 a = 0; a < n; a++) {
-            if (!_adapterAllowed(a, adapterMask)) continue;
-            for (uint256 b = a + 1; b < n; b++) {
-                if (!_adapterAllowed(b, adapterMask)) continue;
-                for (uint256 c = b + 1; c < n; c++) {
-                    if (!_adapterAllowed(c, adapterMask)) continue;
-                    for (uint256 s = 0; s < splits3A.length; s++) {
-                        uint16  bA = splits3A[s];
-                        uint16  bB = splits3B[s];
-                        uint16  bC = uint16(10000 - bA - bB);
-                        uint256 inA = amountIn * bA / 10000;
-                        uint256 inB = amountIn * bB / 10000;
-                        uint256 inC = amountIn - inA - inB;
-
-                        (uint256 oA, bytes memory dA) = _quoteAdapter(a, tokenIn, tokenOut, inA);
-                        (uint256 oB, bytes memory dB) = _quoteAdapter(b, tokenIn, tokenOut, inB);
-                        (uint256 oC, bytes memory dC) = _quoteAdapter(c, tokenIn, tokenOut, inC);
-                        if (oA == 0 || oB == 0 || oC == 0) continue;
-                        uint256 tot = oA + oB + oC;
-
-                        if (tot > bestOut) {
-                            bestOut   = tot;
-                            routeData = _encode3(
-                                uint8(a), bA, dA,
-                                uint8(b), bB, dB,
-                                uint8(c), bC, dC
-                            );
-                        }
-                    }
-                }
+    /**
+     * @dev Output of every candidate at every size on the grid.
+     *
+     *      This is the step the old search could not afford, because it re-derived
+     *      each source path for every ratio it tried. Pricing a path the adapter
+     *      already found is a single pool read or simulation, so the grid can be both
+     *      finer and cheaper than the nine hand-picked ratios it replaces.
+     */
+    function _buildMatrix(Search memory s) internal {
+        uint256 stride = s.parts + 1;
+        s.matrix = new uint256[](s.k * stride);
+        for (uint256 c = 0; c < s.k; c++) {
+            uint256 base = c * stride;
+            for (uint256 p = 1; p <= s.parts; p++) {
+                uint256 amt = p == s.parts ? s.amountIn : s.amountIn * p / s.parts;
+                s.matrix[base + p] = _priceOnPath(s.idx[c], s.path[c], s.tokenIn, s.tokenOut, amt);
             }
         }
     }
 
-    /* ── Internal: re-quote a scaled input ──────────────────────────── */
+    /**
+     * @dev Exact best division of the trade, for every segment count up to the cap.
+     *
+     *      A knapsack over parts: `dp[c][p][g]` is the most output obtainable from the
+     *      first `c` candidates using `p` parts of the trade in `g` segments. Because
+     *      it considers every allocation rather than a list of ratios, the answer is
+     *      the optimum over the grid — nothing is assumed about the shape of the
+     *      output curve, so it stays correct for concentrated liquidity where output
+     *      is not a smooth function of size.
+     *
+     *      Extra segments are then bought only if they pay for themselves: the search
+     *      steps up from one segment and takes another only when it wins at least
+     *      `extraSegmentBps` more output, since each one costs another adapter call.
+     */
+    function _allocate(Search memory s, uint256 bestOut, bytes memory routeData)
+        internal
+        returns (uint256, bytes memory)
+    {
+        uint256 parts = s.parts;
+        uint256 maxSeg = s.maxSplits;
+        uint256 pStride = maxSeg + 1;
+        uint256 cStride = (parts + 1) * pStride;
+        uint256[] memory dp = new uint256[]((s.k + 1) * cStride);
+        uint256[] memory pick = new uint256[]((s.k + 1) * cStride);
+
+        // dp is zero-initialised, and a state is reachable when it holds output or is
+        // the empty state — no allocation can produce zero output, because a candidate
+        // that prices to nothing is never handed any parts.
+        for (uint256 c = 0; c < s.k; c++) {
+            uint256 mBase = c * (parts + 1);
+            uint256 from = c * cStride;
+            uint256 to = from + cStride;
+            // Candidates 0..c-1 have been considered, so at most c segments are in
+            // play; states above that are unreachable and not worth walking.
+            uint256 segLimit = c < maxSeg ? c : maxSeg;
+            for (uint256 p = 0; p <= parts; p++) {
+                for (uint256 g = 0; g <= segLimit; g++) {
+                    uint256 cur = dp[from + p * pStride + g];
+                    if (cur == 0 && (p != 0 || g != 0)) continue;
+
+                    uint256 skip = to + p * pStride + g;
+                    if (cur > dp[skip]) { dp[skip] = cur; pick[skip] = 0; }
+
+                    if (g == maxSeg) continue;
+                    for (uint256 q = 1; p + q <= parts; q++) {
+                        uint256 gain = s.matrix[mBase + q];
+                        if (gain == 0) continue;
+                        uint256 dest = to + (p + q) * pStride + g + 1;
+                        uint256 total = cur + gain;
+                        if (total > dp[dest]) { dp[dest] = total; pick[dest] = q; }
+                    }
+                }
+            }
+        }
+
+        // Buy an extra segment only when it earns more than it costs to run.
+        uint256 finalBase = s.k * cStride + parts * pStride;
+        uint256 chosen;
+        uint256 chosenOut;
+        for (uint256 g = 1; g <= maxSeg; g++) {
+            uint256 candidate = dp[finalBase + g];
+            if (candidate == 0) continue;
+            if (chosen == 0) { chosen = g; chosenOut = candidate; continue; }
+            // Strictly better, and better by enough. The strictness matters when the
+            // threshold is 0: without it, a segment count that merely ties would be
+            // taken, paying for an adapter call that wins nothing.
+            uint256 required = chosenOut + (chosenOut * extraSegmentBps * (g - chosen)) / 10000;
+            if (candidate > chosenOut && candidate >= required) { chosen = g; chosenOut = candidate; }
+        }
+        if (chosen < 2 || chosenOut <= bestOut) return (bestOut, routeData);
+
+        // Walk the choices back into an allocation.
+        uint256[] memory segIdx = new uint256[](chosen);
+        uint256[] memory segParts = new uint256[](chosen);
+        uint256 found;
+        {
+            uint256 p = parts;
+            uint256 g = chosen;
+            for (uint256 c = s.k; c > 0 && g > 0; c--) {
+                uint256 q = pick[c * cStride + p * pStride + g];
+                if (q == 0) continue;
+                segIdx[found] = s.idx[c - 1];
+                segParts[found] = q;
+                found++;
+                p -= q;
+                g--;
+            }
+        }
+        if (found < 2) return (bestOut, routeData);
+
+        return _finalize(s, segIdx, segParts, bestOut, routeData);
+    }
+
+    /**
+     * @dev Re-quote each chosen source at the exact size it will receive.
+     *
+     *      The matrix prices the path found at full size, which is the right basis for
+     *      choosing an allocation but not necessarily a source best path for a smaller
+     *      slice — a V3 source in particular may prefer a different fee tier once the
+     *      size drops. Asking each winner again at its real size costs one quote per
+     *      segment and makes the returned figure one the route can actually deliver,
+     *      rather than an estimate execution then has to live up to.
+     *
+     *      Sizes are computed the way AchExecutionRouter computes them, last segment
+     *      taking the remainder, so the amount quoted is the amount swapped.
+     */
+    function _finalize(
+        Search memory s,
+        uint256[] memory segIdx,
+        uint256[] memory segParts,
+        uint256 bestOut,
+        bytes memory routeData
+    ) internal returns (uint256, bytes memory) {
+        uint256 count = segIdx.length;
+        RouteSegment[] memory segs = new RouteSegment[](count);
+        uint256 remaining = s.amountIn;
+        uint256 shareSum;
+        uint256 total;
+
+        for (uint256 i = 0; i < count; i++) {
+            uint256 share = i == count - 1
+                ? 10000 - shareSum
+                : segParts[i] * 10000 / s.parts;
+            shareSum += share;
+            uint256 amt = i == count - 1 ? remaining : s.amountIn * share / 10000;
+            remaining -= amt;
+
+            (uint256 out, bytes memory data) = _quoteAdapter(segIdx[i], s.tokenIn, s.tokenOut, amt);
+            if (out == 0) return (bestOut, routeData);
+            total += out;
+            segs[i] = RouteSegment(uint8(segIdx[i]), uint16(share), data);
+        }
+
+        if (total <= bestOut) return (bestOut, routeData);
+        return (total, abi.encode(segs));
+    }
+
+    /* ── Internal: adapter access ───────────────────────────────────── */
 
     function _quoteAdapter(
         uint256 idx,
@@ -364,55 +680,64 @@ contract AchQuoteEngine {
         catch { return (0, ""); }
     }
 
+    /// @dev Price a known route at a new size, falling back to a full search for
+    ///      adapters that cannot do it. The fallback is correct, only costlier.
+    function _priceOnPath(
+        uint256 idx,
+        bytes memory path,
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn
+    ) internal returns (uint256) {
+        if (amountIn == 0) return 0;
+        if (adapters[idx].pathQuote && path.length > 0) {
+            try IAdapterPathQuote(address(adapters[idx].adapter))
+                .quoteOnPath(tokenIn, tokenOut, amountIn, path)
+                returns (uint256 o) { return o; }
+            catch { return 0; }
+        }
+        (uint256 out,) = _quoteAdapter(idx, tokenIn, tokenOut, amountIn);
+        return out;
+    }
+
     function _adapterAllowed(uint256 idx, uint256 adapterMask) internal view returns (bool) {
         return adapters[idx].active && ((adapterMask & (uint256(1) << idx)) != 0);
+    }
+
+    function _selectedAdapterCount(uint256 adapterMask) internal view returns (uint256 count) {
+        for (uint256 i = 0; i < adapters.length; i++) {
+            if (_adapterAllowed(i, adapterMask)) count++;
+        }
     }
 
     function _setAdapterMetadata(
         uint256 idx,
         uint8 protocol,
         bytes32 sourceId,
+        bytes32 liquidityDomain,
         address sourceRouter,
         address sourceFactory,
         address sourceQuoter,
         address wrappedNative
     ) internal {
-        adapterMetadata[idx] = AdapterMetadata(protocol, sourceId, sourceRouter, sourceFactory, sourceQuoter, wrappedNative);
-        emit AdapterMetadataSet(idx, protocol, sourceId);
+        require(protocol != 0, "protocol");
+        require(sourceId != bytes32(0), "source id");
+        require(liquidityDomain != bytes32(0), "liquidity domain");
+        adapterMetadata[idx] = AdapterMetadata(
+            protocol,
+            sourceId,
+            liquidityDomain,
+            sourceRouter,
+            sourceFactory,
+            sourceQuoter,
+            wrappedNative
+        );
+        emit AdapterMetadataSet(idx, protocol, sourceId, liquidityDomain);
     }
 
-    function _pushSplit3(uint16 a, uint16 b) internal {
-        splits3A.push(a);
-        splits3B.push(b);
-    }
-
-    /* ── Internal: routeData encoding ────────────────────────────────── */
-
-    function _encode1(uint8 a, bytes memory dA) internal pure returns (bytes memory) {
+    function _encodeSingle(uint8 idx, bytes memory data) internal pure returns (bytes memory) {
         RouteSegment[] memory segs = new RouteSegment[](1);
-        segs[0] = RouteSegment(a, 10000, dA);
-        return abi.encode(segs);
-    }
-
-    function _encode2(
-        uint8 a, uint16 bA, bytes memory dA,
-        uint8 b, uint16 bB, bytes memory dB
-    ) internal pure returns (bytes memory) {
-        RouteSegment[] memory segs = new RouteSegment[](2);
-        segs[0] = RouteSegment(a, bA, dA);
-        segs[1] = RouteSegment(b, bB, dB);
-        return abi.encode(segs);
-    }
-
-    function _encode3(
-        uint8 a, uint16 bA, bytes memory dA,
-        uint8 b, uint16 bB, bytes memory dB,
-        uint8 c, uint16 bC, bytes memory dC
-    ) internal pure returns (bytes memory) {
-        RouteSegment[] memory segs = new RouteSegment[](3);
-        segs[0] = RouteSegment(a, bA, dA);
-        segs[1] = RouteSegment(b, bB, dB);
-        segs[2] = RouteSegment(c, bC, dC);
+        segs[0] = RouteSegment(idx, 10000, data);
         return abi.encode(segs);
     }
 }

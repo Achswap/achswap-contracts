@@ -1,179 +1,197 @@
-# AchSwap — Frontend Integration Notes (July 2026 native/tax hardening)
+# AchSwap Integration Guide
 
-**Question:** *"Can I just redeploy and point my frontend at the new addresses, changing nothing else?"*
+Read [`CONTEXT.md`](CONTEXT.md) first. This guide covers the current aggregator-v3 frontend and relayer migration.
 
-**Answer: No — not only the address.** Most of your integration is unchanged, but the security hardening changed a few ABIs. The required edits are small and listed below with before/after code. Budget ~30 minutes.
+## Required migration
 
-> TL;DR of what you MUST change in the frontend:
-> 1. Re-export the new ABIs and set the new contract addresses.
-> 2. Add a `deadline` argument to any **direct** `router.swap` / `swapWithSourceMask` / `batchSwap` call.
-> 3. Remove any use of the gasless `execute` / `executeSplit` (legacy) — they were deleted. Use the signed methods instead.
-> 4. Never submit a zero `amountOutMin` / `amountOutMinimum`; all entry points now reject it.
-> 5. Choose a deployment native profile: `wrapped` for router-specific WUSDC, or `arc-native` for Arc's canonical `0x3600...` dual interface.
->
-> What you do NOT need to touch: quoting, EIP-712 signing for gasless, the adapter calls, claiming fees.
+The current deployment is ABI-breaking relative to the older aggregator/gasless release.
 
----
+1. Export fresh ABIs from `achswap-agg/artifacts/src`.
+2. Load addresses from `achswap-agg/deployments/arcTestnet-aggregator-v3.json`.
+3. Use EIP-712 domain version `2` for `AchSwapGasless`.
+4. Add `uint16 maxFeeBps` to every gasless request.
+5. Use final-net `amountOutMin`: after protocol fee and output-token transfer tax.
+6. Prefer `swapWithSourceMaskAndMaxFee` for wallet-submitted aggregator swaps.
 
-## 1. What did NOT change (no frontend work needed)
+Current Arc Testnet contracts:
 
-These keep working as-is once addresses/ABIs are updated:
+| Contract | Address |
+|---|---|
+| FeeController | `0x83A818d52239F035fE1A0654b76440d74607227d` |
+| Vault | `0x77F9f4aa5F3A5DC13e995C6cdB5ee77fedD11A19` |
+| QuoteEngine | `0x8446370Edc5605E2B52Bd99A751cdC13440BbCf6` |
+| ExecutionRouter | `0xB7C10E6C9995021D5BEbd589d75BBa74f5f89977` |
+| Gasless | `0xe08A2c51a29E199923b5aaC975d9E45e9a6DE9F0` |
 
-- **Existing quote functions** — `quote`, `quoteWithOptions`, `quoteNet`, and `quoteNetWithOptions` signatures are unchanged. A separate tax-aware source filter was added; see §2e.
-- **Gasless signed flows** — `executeSigned`, `executeAggregator`, `executeV4` have the **same function signatures** and the **same EIP-712 typehashes** (`AggregatorRequest`, `V4Request`, `SignedExecution`). **Your signature-generation code does not change.** The contract now forwards the already-signed `deadline` to the router internally; nothing new to sign.
-- **Vault** — `claimFees(token)` and `feeBalance(token, account)` unchanged.
-- **Adapters** — public `quote()` / `execute()` signatures are unchanged. Native normalization is now adapter-owned, so different V2/V3 sources may use different custom wrappers.
-- **Gasless constructor** — same 6 args, so deployment wiring is the same.
+## Currency conventions
 
----
+- Public aggregator APIs use `address(0)` for raw native USDC.
+- Arc canonical ERC20/native interface is `0x3600000000000000000000000000000000000000`, 6 decimals.
+- Raw native value uses 18-decimal units.
+- Never use `0xffffFFFfFFffffffffffffffFfFFFfffFFFfFFfE` as a token. It is an explorer-visible native transfer event emitter.
+- Current wrapped primary sources use WUSDC `0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA`.
 
-## 2. What DID change (frontend edits required)
+## Quotes and source selection
 
-### 2a. Router swap functions gained a trailing `deadline` (BREAKING)
+Read the adapter registry instead of permanently hardcoding indexes:
 
-| Function | Old params | New params |
-|---|---|---|
-| `swap` | `(tokenIn, tokenOut, amountIn, amountOutMin, recipient, referrer, routeData)` | `(…, routeData, **deadline**)` |
-| `swapWithSourceMask` | `(…, routeData, sourceMask)` | `(…, routeData, sourceMask, **deadline**)` |
-| `batchSwap` | `(SwapParams[] params)` | `(SwapParams[] params, **deadline**)` |
-
-`deadline` is a unix timestamp (seconds). The tx reverts with `"expired"` if `block.timestamp > deadline`.
-
-**Before**
-```js
-await router.swap(tokenIn, tokenOut, amountIn, minOut, recipient, referrer, routeData, { value });
-```
-**After**
-```js
-const deadline = Math.floor(Date.now() / 1000) + 1200; // 20 min
-await router.swap(tokenIn, tokenOut, amountIn, minOut, recipient, referrer, routeData, deadline, { value });
+```text
+adapterCount()
+adapters(index)
+adapterMetadata(index)
+adapterLiquidityDomain(index)
 ```
 
-**Before**
-```js
-await router.swapWithSourceMask(tokenIn, tokenOut, amountIn, minOut, recipient, referrer, routeData, sourceMask, { value });
-```
-**After**
-```js
-const deadline = Math.floor(Date.now() / 1000) + 1200;
-await router.swapWithSourceMask(tokenIn, tokenOut, amountIn, minOut, recipient, referrer, routeData, sourceMask, deadline, { value });
+Current primary indexes are V2 `0`, V3 `1`, V4 `2`, but later sources append dynamically.
+
+For up to eight reviewed independent sources:
+
+```text
+quoteNetWithOptions(tokenIn, tokenOut, amountIn, sourceMask, maxSplits)
 ```
 
-> Note: the ethers overrides object (`{ value }`) always stays **last**, after `deadline`.
+Recommended serverless optimizer:
 
-### 2b. Gasless legacy direct paths were removed (BREAKING only if you used them)
+1. Quote each active adapter for the requested amount.
+2. Sort by output.
+3. Keep the best adapter per `liquidityDomain`.
+4. Keep at most eight candidates.
+5. Search split ratios in the frontend or call the quote engine with the reduced mask.
+6. Simulate the final execution transaction.
 
-Deleted from `AchSwapGasless`:
-- `execute(user, tokenIn, totalAmountIn, permitNonce, permitDeadline, permitSig, segment)`
-- `executeSplit(user, tokenIn, totalAmountIn, permitNonce, permitDeadline, permitSig, segments[])`
-- `setTrustedRelayer(address,bool)`, `setLegacyDirectEnabled(bool)`, `trustedRelayers(address)`, `legacyDirectEnabled()`
+This avoids a central pricing server and prevents overlapping adapters from being treated as independent liquidity. `scripts/benchmark-routes.js` is the reference implementation.
 
-These were unsafe (the route wasn't bound to a user signature) and were disabled by default. **If your relayer used them, migrate to the signed methods**, which already cover the same cases and bind the route to the user's signature:
-- V2/V3/V4 direct → `executeSigned(SignedExecution, PermitData, signature)` with `kind = V2 | V3Single | V3Multi | V4`.
-- Aggregator → `executeAggregator(...)` or `executeSigned(kind = Aggregator)`.
+For fee-on-transfer tokens, quote results do not reveal the tax. Use execution simulation and a conservative final-net minimum.
 
-If your relayer already used `executeSigned`/`executeAggregator`/`executeV4`, **no change.**
+## Wallet-submitted execution
 
-### 2c. Ownership is now two-step (admin tooling only, not user swaps)
+Preferred method:
 
-`AchExecutionRouter`, `AchVault`, `AchQuoteEngine`, and the V2/V3/V4 adapters:
-- `transferOwnership(newOwner)` now only **proposes**; the new owner must then call `acceptOwnership()`.
-- New view: `pendingOwner()`.
-
-`AchVault.setRouter` and `AchQuoteEngine.setRouter` are now **set-once** (revert `"router set"` if called again). The deploy script already calls them exactly once, so normal deploys are unaffected.
-
-Each production adapter also has `setExecutor(executionRouter)`, which is set once by the deployment scripts. An adapter that has not been bound cannot execute swaps.
-
-### 2d. Minimum output is checked on the amount the recipient actually receives
-
-All swap paths now require a nonzero minimum. For transfer-tax output tokens, the router measures the recipient's balance increase after the final taxed transfer and compares that actual amount with `amountOutMin`. The returned `netOut` and `Swapped.netOut` are also the actual recipient increase.
-
-ERC20 protocol fees are credited to `AchVault` only by the vault's measured balance increase. This prevents liabilities from exceeding the taxed tokens the vault actually received.
-
-### 2e. Fee-on-transfer input routing
-
-Use `quoteFeeOnTransferWithOptions(tokenIn, tokenOut, amountIn, adapterMask, maxSplits)` when the input token may tax transfers. It returns `(grossOut, netOut, routeData)` and filters the mask to adapters that explicitly support taxed inputs. The current V2 adapters opt in; generic V3 and V4 adapters do not.
-
-Token taxes can be dynamic, address-dependent, or changed mid-transaction, so there is no safe universal on-chain tax-rate detector. Simulate the complete swap and use conservative slippage. Execution still measures actual balances and rejects a taxed input before an adapter that has not opted in.
-
-### 2f. Breaking deployment constructor changes
-
-These do not change the frontend swap ABI, but deployment and verification tooling must use the new constructors:
-
-```solidity
-new AchExecutionRouter(quoteEngine, vault);                 // WUSDC removed
-new AchV4Adapter(poolManager);                             // WUSDC removed
-new AchV2Adapter(v2Router, v2Factory, customWusdc);        // wrapped profile
-new AchV3Adapter(v3Router, v3Factory, v3Quoter, customWusdc);
-new AchV2NativeTokenAdapter(v2Router, v2Factory, arcUsdc, 1e12);
-new AchV3NativeTokenAdapter(v3Router, v3Factory, v3Quoter, arcUsdc, 1e12);
+```text
+swapWithSourceMaskAndMaxFee(
+  tokenIn,
+  tokenOut,
+  amountIn,
+  amountOutMin,
+  recipient,
+  referrer,
+  routeData,
+  sourceMask,
+  maxFeeBps,
+  deadline
+)
 ```
 
-After deploying the execution router, call `setExecutor(router)` once on every adapter. The provided scripts do this automatically.
+Current fee is read from `AchFeeController.feeBps()`. The initial value is `5`; the contract can never exceed `15`.
 
-### 2g. Native profiles and the `0xffff...fffe` address
+The older `swap` and `swapWithSourceMask` remain available and implicitly accept any fee up to the immutable 15-bps maximum.
 
-At the aggregator boundary, `address(0)` always means raw native USDC.
+## Gasless signing
 
-- `NATIVE_PROFILE=wrapped`: each V2/V3 adapter wraps and unwraps through its own configured WUSDC. Initial deployment accepts `V2_NATIVE_ASSET` and `V3_NATIVE_ASSET` (both fall back to `WUSDC`); `add-source.js` requires/accepts `NATIVE_ASSET`, so every router may use a different wrapper. These generic wrapped adapters require 1:1 mint/redeem using the same integer denomination as raw native USDC; a scaled or exchange-rate wrapper needs a dedicated adapter because wrappers have no standard preview API.
-- `NATIVE_PROFILE=arc-native`: V2/V3 use Arc's canonical USDC ERC20 interface at `0x3600000000000000000000000000000000000000` and exact `1e12` conversion between native 18-decimal and ERC20 6-decimal units. V4 continues to use `address(0)` directly.
+Domain:
 
-`0xfffffffffffffffffffffffffffffffffffffffe` is Arc's native-transfer system event-emitter address, not a token/currency address. Do not approve it, call `balanceOf` on it, or place it in a V4 `PoolKey`. A router that uses a special calldata marker requires a router-specific adapter based on its verified ABI; it must not be treated as an ERC20.
+```text
+name: AchSwapGasless
+version: 2
+chainId: 5042002
+verifyingContract: 0xe08A2c51a29E199923b5aaC975d9E45e9a6DE9F0
+```
 
----
+`SignedExecution`:
 
-## 3. Migration checklist
+```text
+uint8 kind
+address user
+address tokenIn
+address tokenOut
+uint256 amountIn
+uint256 amountOutMin
+uint16 maxFeeBps
+address recipient
+address referrer
+uint256 deadline
+uint256 nonce
+uint256 sourceMask
+bytes32 dataHash
+uint256 permitNonce
+uint256 permitDeadline
+```
 
-- [ ] Recompile and re-export ABIs from `achswap-agg/artifacts/src/*` (router, gasless, quoteEngine, vault, adapters).
-- [ ] Update contract addresses (see §4 for the current testnet set; use your fresh mainnet addresses after redeploy).
-- [ ] Add `deadline` to every direct `swap` / `swapWithSourceMask` / `batchSwap` call.
-- [ ] Remove any `execute` / `executeSplit` / `setTrustedRelayer` / `setLegacyDirectEnabled` usage.
-- [ ] If you build/transfer ownership in tooling, update to the two-step flow.
-- [ ] Ensure every swap and signed request uses a nonzero minimum based on actual recipient output.
-- [ ] For taxed input tokens, call `quoteFeeOnTransferWithOptions`, simulate, and use a conservative minimum.
-- [ ] Choose `NATIVE_PROFILE=wrapped` or `NATIVE_PROFILE=arc-native` and bind every adapter executor.
-- [ ] No changes to the existing EIP-712 field layouts are required.
+`AggregatorRequest` adds `uint16 maxFeeBps` after `amountOutMin`.
 
----
+`V4Request` adds `uint16 maxFeeBps` after `nonce`.
 
-## 4. Current testnet deployment (arcTestnet, chainId 5042002)
+Execution kinds:
 
-The July 2026 release was deployed and smoke-tested on 2026-07-18. The machine-readable sources of truth are `achswap-agg/deployments/arcTestnet.json`, `achswap-agg/deployments/arcTestnet-rwa.json`, and `v4/deployments/arcTestnet.json`.
+```text
+Aggregator = 0
+V2 = 1
+V3Single = 2
+V3Multi = 3
+V4 = 4
+```
 
-| Component | Address / index |
-| --- | --- |
-| V4 `PoolManager` | `0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619` |
-| Direct `AchSwapV4Router` | `0x80E9cB575Ceb00081af61cCe40f09B8063f187f9` |
-| `AchVault` | `0xF70021f72A45D0E0BD0dBDF4ce611439BF33DaCa` |
-| Wrapped V2 adapter | `0x1cA8aA96364dF3922227D470b798e5d1286817E9` / index `0` |
-| Wrapped V3 adapter | `0xc7888F419dd41d46D992d2E4e4AE290c59B4339b` / index `1` |
-| V4 adapter | `0x1dB9e4259564eDCE3a3128cEC71f1cBdc3775fF4` / index `2` |
-| Arc-native V2 adapter | `0xb600da321f46a0747009b6270DfE04bdB411b754` / index `3` |
-| Arc-native V3 adapter | `0x2662ac2FA2021bdFBcbF33c55b600f8E1E6f2e49` / index `4` |
-| `AchQuoteEngine` | `0x116DaeA2811cA5a0fBFD473d554db5b411C2Ebea` |
-| `AchExecutionRouter` | `0x72951F6Fd254D58803261D031F94efE55965e950` |
-| `AchSwapGasless` | `0x2DF5bB891211B3Eb039416b9e41eb9f1020b5dbB` |
+For aggregator-kind requests:
 
-The wrapped sources use WUSDC `0xDe5DB9049a8dd344dC1B7Bbb098f9da60930A6dA`. The Arc-native sources use canonical USDC `0x3600000000000000000000000000000000000000` with scale `1e12`. The frontend must derive masks from the recorded indexes; it should not treat wrapped and Arc-native adapters on the same DEX as independent liquidity for an ordinary ERC20-only pair.
+- `sourceMask` must be nonzero.
+- `data`/`routeData` is the encoded aggregator route.
+- The execution router charges the fee once.
 
-Three V4 keys are registered in the aggregator, but the newly deployed manager does not yet have initialized/funded pools. V4 quoting and swaps will remain unavailable until pools are initialized and liquidity is added; contract deployment alone does not create liquidity.
+For direct kinds:
 
-Deploy the wrapped profile with `NATIVE_PROFILE=wrapped`. For the no-wrapper Arc profile use `NATIVE_PROFILE=arc-native`; `DEPLOY_GASLESS` defaults to false in that profile because the legacy direct V2/V3 gasless paths still require a configured WUSDC. Aggregator swaps themselves support the Arc-native adapters.
+- `sourceMask` must be zero.
+- Output is first measured by the gasless contract, then the fee is credited to the vault, then final output is delivered.
+- The signed minimum is enforced after fee and output-token tax.
 
-`AchSwapGasless` still has one immutable WUSDC for its direct V2/V3 methods. If `V2_NATIVE_ASSET` and `V3_NATIVE_ASSET` differ, deploy with `DEPLOY_GASLESS=false` (or use a separately reviewed aggregator-only gasless entry point); the deployment script rejects that mixed-wrapper gasless configuration.
+The new gasless contract has a separate Permit2 allowance from every old deployment. A user's token approval to Permit2 may already exist, but Permit2's spender allowance for the new gasless address must also exist or a Permit2 signature must be supplied.
 
----
+## Native and custom-wrapper router support
 
-## 5. RWA subsystem (separate)
+When adding a router, identify:
 
-The RWA contracts (`Rwa+ADPOTOR/AchRWAOracle.sol`, `RWAVault.sol`, `RWASynth.sol`, `AchSwapAdapter_v2.sol`) remain separate from `AchQuoteEngine`, but the frontend now points its RWA swap path at the live oracle/vault and the ten synths created by that oracle.
+- V2 standard vs fee-on-transfer swap methods;
+- V3 legacy vs Router02 calldata;
+- factory/quoter relationship;
+- custom wrapper address and denomination;
+- canonical-native behavior;
+- underlying liquidity domain.
 
-| Component | Address |
-| --- | --- |
-| `AchRWAOracle` | `0xF7cbaB15393a6fBe98fb262549142162A17B1562` |
-| `RWAVault` | `0x062cf7234D067Ff613Dd874755a359Da95c9A0BD` |
-| Standalone `AchSwapAdapter` | `0x90e7aD49314e5dcF3529502FbDd0C4746c1B8DB3` |
+Use:
 
-Pairs `1..10` are AAPL, GOOGL, WTI, GOLD, SILVER, MSFT, TSLA, NATGAS, NVDA, and GBPUSD. Their exact synth addresses and risk parameters are in `achswap-agg/deployments/arcTestnet-rwa.json`. All ten received an initial batch price in transaction `0x55ae95620f30a543af41d4c60770d9f2752eab369866dd48b252749ec13d8421`.
+```text
+npm run inspect-router:arc
+npm run add-source:arc
+npm run benchmark:arc
+```
 
-The 15-test Hardhat RWA suite passes through `hardhat.rwa.config.js`, which uses the non-destructive `rwa-contracts-current` junction on this workstation. Their economic/oracle-trust items still need product decisions—especially shared-reserve solvency and submitter governance—so deployment is not equivalent to a completed production audit.
+Deploy a wrapped adapter for a 1:1 wrapper. Deploy an Arc-native adapter for the verified canonical `0x360...` representation with scale `1e12`. Do not point a generic wrapped adapter at a scaled/exchange-rate wrapper without a dedicated conversion implementation.
+
+## V4
+
+The current V4 adapter is deployed but has no registered pool keys. The current PoolManager is `0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619`.
+
+Only register pools that:
+
+- exist and are initialized on that exact manager;
+- have reviewed tokens and liquidity;
+- have a zero hook or an explicitly reviewed/allowlisted hook.
+
+Pool registration does not create liquidity.
+
+## RWA
+
+RWA remains a separate subsystem and was not changed during aggregator-v3. Do not merge its standalone adapter ABI with the aggregator `IAdapter` ABI. Use its own deployment record and tests when updating the frontend RWA path.
+
+## Validation before release
+
+```text
+cd achswap-agg
+npm test
+npm run smoke:arc
+```
+
+The current suite has 37 passing aggregator/gasless tests. A live 0.01-USDC gasless native-to-ACHS swap passed in transaction:
+
+`0x03a7b1eb3a2913e7c512a222fb6e260c41708f3538fa00d3e1ec867ff166b026`
+
+Do not update frontend production addresses until the new ABIs, EIP-712 v2 payload, quote flow, and Permit2 spender approval have all been tested together.

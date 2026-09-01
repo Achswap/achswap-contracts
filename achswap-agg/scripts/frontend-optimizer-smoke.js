@@ -3,7 +3,6 @@ const path = require("path");
 const hre = require("hardhat");
 
 const ZERO = hre.ethers.ZeroAddress;
-const TOTAL_FEE_BPS = 10n;
 const COARSE_STEP_BPS = 1000;
 const FINE_STEP_BPS = 100;
 const FINE_WINDOW_BPS = 1000;
@@ -20,7 +19,8 @@ const ADAPTER_QUOTE_ABI = [
 ];
 
 function readDeployment() {
-  const deploymentPath = process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  const deploymentPath = process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
   if (!fs.existsSync(deploymentPath)) throw new Error(`Deployment file not found: ${deploymentPath}`);
   return JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
 }
@@ -50,8 +50,8 @@ function amountForBps(amountIn, bps) {
   return (amountIn * BigInt(bps)) / 10000n;
 }
 
-function applyAggregatorFee(grossOut) {
-  return grossOut - (grossOut * TOTAL_FEE_BPS) / 10000n;
+function applyAggregatorFee(grossOut, feeBps) {
+  return grossOut - (grossOut * feeBps) / 10000n;
 }
 
 function shouldRunSplitSearch(amountIn, decimals = 18) {
@@ -106,6 +106,8 @@ function describeSegments(segments) {
 async function main() {
   const deployment = readDeployment();
   const c = deployment.contracts;
+  const feeController = await hre.ethers.getContractAt("AchFeeController", c.feeController);
+  const protocolFeeBps = await feeController.feeBps();
   const amountIn = hre.ethers.parseUnits(process.env.AMOUNT || "2343546789", 18);
   const tokenIn = process.env.TOKEN_IN || TOKENS.ACHS;
   const tokenOut = process.env.TOKEN_OUT || ZERO;
@@ -276,14 +278,14 @@ async function main() {
     segmentInfos.push({ protocol: leg.adapter.protocol, bps: leg.bps });
   }
 
-  const netOut = applyAggregatorFee(grossOut);
+  const netOut = applyAggregatorFee(grossOut, protocolFeeBps);
   const routeData = hre.ethers.AbiCoder.defaultAbiCoder().encode(
     ["tuple(uint8 adapterIdx,uint16 bps,bytes data)[]"],
     [routeSegments],
   );
   console.log(`Completed in ${Date.now() - startedAt}ms with ${rpcQuoteCount} unique adapter quote calls`);
   console.log(`Best aggregator gross: ${grossOut} (${fmt(grossOut)})`);
-  console.log(`Best aggregator net:   ${netOut} (${fmt(netOut)})`);
+  console.log(`Best aggregator net:   ${netOut} (${fmt(netOut)}) at ${protocolFeeBps} bps`);
   console.log(`Best aggregator legs:  ${describeSegments(segmentInfos)}`);
   console.log(`Route bytes: ${(routeData.length - 2) / 2}`);
 }
