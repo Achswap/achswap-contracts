@@ -106,12 +106,20 @@ async function main() {
   if (!sameAddress(await router.vault(), c.vault)) throw new Error("ExecutionRouter vault mismatch");
   if (!sameAddress(await quoteEngine.feeController(), c.feeController)) throw new Error("QuoteEngine feeController mismatch");
   if (!sameAddress(await router.feeController(), c.feeController)) throw new Error("ExecutionRouter feeController mismatch");
+  // Read the bounds off the contract rather than repeating them here. These checks
+  // were written against a 5/15 bps policy and kept asserting it after the policy
+  // moved to 30 bps, which made them assertions about a number that no longer
+  // existed instead of about the deployment being sane.
   const currentFeeBps = await feeController.feeBps();
-  if (currentFeeBps > 15n) throw new Error("Protocol fee exceeds immutable 15 bps maximum");
-  if (/^(1|true|yes)$/i.test(process.env.REQUIRE_INITIAL_FEE || "") && currentFeeBps !== 5n) {
-    throw new Error("Protocol fee is no longer the initial 5 bps");
+  const maxFeeBps = await feeController.MAX_FEE_BPS();
+  const minFeeBps = await feeController.MIN_FEE_BPS();
+  const initialFeeBps = await feeController.INITIAL_FEE_BPS();
+  if (currentFeeBps > maxFeeBps || currentFeeBps < minFeeBps) {
+    throw new Error(`Protocol fee ${currentFeeBps} is outside the ${minFeeBps}-${maxFeeBps} bps bounds`);
   }
-  if (await feeController.MAX_FEE_BPS() !== 15n) throw new Error("Maximum protocol fee is not 15 bps");
+  if (/^(1|true|yes)$/i.test(process.env.REQUIRE_INITIAL_FEE || "") && currentFeeBps !== initialFeeBps) {
+    throw new Error(`Protocol fee is no longer the initial ${initialFeeBps} bps`);
+  }
   if (await feeController.FEE_INCREASE_DELAY() !== 172800n) throw new Error("Fee increase delay is not two days");
   if (!sameAddress(await feeController.feeRecipient(), deployment.fee.feeRecipient)) {
     throw new Error("Fee recipient mismatch");

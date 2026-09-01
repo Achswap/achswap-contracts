@@ -121,14 +121,12 @@ async function snapshotConfiguration(deployment, quoteEngine, v2Adapter, v3Adapt
   const v3Intermediates = await readArray(v3Adapter.intermediateCount(), (i) => v3Adapter.intermediates(i));
   const v3FeeTiers = await readArray(v3Adapter.feeTierCount(), async (i) => Number(await v3Adapter.feeTiers(i)));
   const v3FeeSplitBps = await readArray(v3Adapter.feeSplitCount(), async (i) => Number(await v3Adapter.feeSplitBps(i)));
-  const quoteSplits2 = await readArray(quoteEngine.split2Count(), async (i) => Number(await quoteEngine.splits2(i)));
-  const split3Count = Number(await quoteEngine.split3Count());
-  const quoteSplits3A = [];
-  const quoteSplits3B = [];
-  for (let i = 0; i < split3Count; i++) {
-    quoteSplits3A.push(Number(await quoteEngine.splits3A(i)));
-    quoteSplits3B.push(Number(await quoteEngine.splits3B(i)));
-  }
+  const searchParams = {
+    splitParts: Number(await quoteEngine.splitParts()),
+    splitCandidates: Number(await quoteEngine.splitCandidates()),
+    extraSegmentBps: Number(await quoteEngine.extraSegmentBps()),
+    probeBps: Number(await quoteEngine.probeBps()),
+  };
 
   const v4Pools = [];
   const poolCount = Number(await v4Adapter.poolCount());
@@ -151,9 +149,7 @@ async function snapshotConfiguration(deployment, quoteEngine, v2Adapter, v3Adapt
     v2MaxHops: Number(await v2Adapter.maxHops()),
     v3FeeTiers,
     v3FeeSplitBps,
-    quoteSplits2,
-    quoteSplits3A,
-    quoteSplits3B,
+    searchParams,
     v4Pools,
   });
   deployment.configurationUpdatedAt = new Date().toISOString();
@@ -187,13 +183,21 @@ async function main() {
     await waitTx(v3Adapter.setFeeSplitBps(v3FeeSplitBps), "V3.setFeeSplitBps", deployment);
   }
 
-  const quoteSplits2 = uintListEnv("QUOTE_SPLITS2_BPS");
-  const quoteSplits3A = uintListEnv("QUOTE_SPLITS3_A_BPS");
-  const quoteSplits3B = uintListEnv("QUOTE_SPLITS3_B_BPS");
-  if (quoteSplits2.length > 0 || quoteSplits3A.length > 0 || quoteSplits3B.length > 0) {
+  // The split search is tuned by four numbers now rather than a table of ratios:
+  // how finely the trade is divided, how many liquidity domains get sized, how much
+  // extra output another segment must win to be worth its gas, and what fraction of
+  // the trade a source is re-probed at when it cannot quote the whole thing. They
+  // are set together because setSearchParams validates them as a set.
+  const searchParams = uintListEnv("QUOTE_SEARCH_PARAMS");
+  if (searchParams.length > 0) {
+    if (searchParams.length !== 4) {
+      throw new Error(
+        "QUOTE_SEARCH_PARAMS must be parts,candidates,extraSegmentBps,probeBps"
+      );
+    }
     await waitTx(
-      quoteEngine.setSplitRatios(quoteSplits2, quoteSplits3A, quoteSplits3B),
-      "QuoteEngine.setSplitRatios",
+      quoteEngine.setSearchParams(...searchParams),
+      "QuoteEngine.setSearchParams",
       deployment
     );
   }

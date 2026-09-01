@@ -5,6 +5,27 @@ const abi = ethers.AbiCoder.defaultAbiCoder();
 const ZERO = ethers.ZeroAddress;
 const USDC_NATIVE = "0x3600000000000000000000000000000000000000";
 const FAR_DEADLINE = 9999999999n; // far-future swap deadline for tests
+
+// Fee policy the contracts ship with: 0.30% base, 0.01% floor, 1% ceiling.
+const BASE_FEE_BPS = 30n;
+const MAX_FEE_BPS = 100n;
+const MIN_FEE_BPS = 1n;
+
+/**
+ * Net output after the protocol fee, matching AchExecutionRouter's arithmetic.
+ *
+ * Expected amounts are derived from the gross rather than written as literals so
+ * that changing the fee policy updates one constant instead of twenty assertions —
+ * which is exactly what made the 5-to-30 bps change noisy the first time.
+ */
+function netAfterFee(gross, feeBps = BASE_FEE_BPS) {
+  return gross - (gross * feeBps) / 10000n;
+}
+
+/** The protocol fee itself, for asserting what lands in the vault. */
+function feeOf(gross, feeBps = BASE_FEE_BPS) {
+  return (gross * feeBps) / 10000n;
+}
 let testAdapterNonce = 0;
 
 async function deploy(name, args = []) {
@@ -63,13 +84,23 @@ async function deployV4Gasless(wusdc, permit2, v4Router, feeRecipient) {
   return { gasless, ...core };
 }
 
+/**
+ * Assert a call reverts with a message containing `expected`.
+ *
+ * The `assert.fail` for "did not revert" has to live outside the catch. Inside it,
+ * its own AssertionError was caught by the very handler meant for the revert, and
+ * its message — which quotes `expected` — always matched the regex. Every
+ * expectRevert in this file passed whether or not the call actually reverted.
+ */
 async function expectRevert(promise, expected) {
+  let reverted = false;
   try {
     await promise;
-    assert.fail(`Expected revert containing ${expected}`);
   } catch (error) {
+    reverted = true;
     assert.match(String(error.message), new RegExp(expected));
   }
+  if (!reverted) assert.fail(`Expected revert containing ${expected}, but the call succeeded`);
 }
 
 async function latestDeadline() {
@@ -253,25 +284,117 @@ async function signSignedExecution(gasless, signer, request, permitNonce, permit
 }
 
 describe("AchSwap aggregator", function () {
-  it("starts at 5 bps, caps fees at 15 bps, and timelocks increases", async function () {
+  it("charges holders a discounted fee and everyone else the base fee", async function () {
+    const [owner, treasury, holder, plain] = await ethers.getSigners();
+    const feeController = await deploy("AchFeeController", [treasury.address]);
+    const pass = await deploy("MockERC20", ["Fee Pass", "PASS", 18]);
+
+    // No tiers configured: everyone pays the base fee and nothing is read on chain.
+    assert.equal(await feeController.feeBpsFor(holder.address), BASE_FEE_BPS);
+    assert.equal(await feeController.discountTierCount(), 0n);
+
+    // 6666 bps off 30 bps lands on 10 bps — the "0.3% for everyone, 0.1% for holders"
+    // case, expressed as a proportion so it keeps tracking a base-fee change. The
+    // arithmetic truncates, so 6667 would give 9 bps: check the resulting figure
+    // rather than assuming the discount rounds the friendly way.
+    await (await feeController.addDiscountTier(pass.target, 0, 0, 1n, 6666)).wait();
+    await (await pass.mint(holder.address, 1n)).wait();
+
+    assert.equal(await feeController.feeBpsFor(holder.address), 10n);
+    assert.equal(await feeController.feeBpsFor(plain.address), BASE_FEE_BPS);
+
+    // Half off is 15 bps, and only the best matching tier applies rather than stacking.
+    const secondPass = await deploy("MockERC20", ["Other Pass", "PASS2", 18]);
+    await (await feeController.addDiscountTier(secondPass.target, 0, 0, 1n, 5000)).wait();
+    await (await secondPass.mint(holder.address, 1n)).wait();
+    assert.equal(await feeController.feeBpsFor(holder.address), 10n);
+
+    const [applies, index, discountBps, effective] = await feeController.bestDiscountFor(holder.address);
+    assert.equal(applies, true);
+    assert.equal(index, 0n);
+    assert.equal(discountBps, 6666n);
+    assert.equal(effective, 10n);
+
+    // Below the threshold is not a holder.
+    await (await feeController.setDiscountTier(0, 5n, 6666, true)).wait();
+    assert.equal(await feeController.feeBpsFor(holder.address), 15n);
+
+    // Switched off, the tier stops applying without being removed.
+    await (await feeController.setDiscountTier(1, 1n, 5000, false)).wait();
+    assert.equal(await feeController.feeBpsFor(holder.address), BASE_FEE_BPS);
+
+    // A full waiver still cannot go below the floor.
+    await (await feeController.setDiscountTier(1, 1n, 10000, true)).wait();
+    assert.equal(await feeController.feeBpsFor(holder.address), MIN_FEE_BPS);
+
+    await expectRevert(feeController.addDiscountTier(pass.target, 0, 0, 0n, 5000), "min balance");
+    await expectRevert(feeController.addDiscountTier(pass.target, 0, 0, 1n, 10001), "discount");
+    await expectRevert(feeController.addDiscountTier(pass.target, 2, 0, 1n, 5000), "kind");
+    await expectRevert(feeController.connect(plain).addDiscountTier(pass.target, 0, 0, 1n, 5000), "not owner");
+
+    await (await feeController.removeDiscountTier(1)).wait();
+    await (await feeController.removeDiscountTier(0)).wait();
+    assert.equal(await feeController.discountTierCount(), 0n);
+    assert.equal(await feeController.feeBpsFor(holder.address), BASE_FEE_BPS);
+  });
+
+  it("applies a holder discount to the fee actually charged on a swap", async function () {
+    const { owner, user, tokenIn, tokenOut, vault, feeController, quoteEngine, router, adapterA } =
+      await setupRouter();
+    const pass = await deploy("MockERC20", ["Fee Pass", "PASS", 18]);
+
+    await (await adapterA.setQuote(10000n, 20000n)).wait();
+    await (await tokenIn.mint(user.address, 20000n)).wait();
+    await (await tokenOut.mint(adapterA.target, 100000n)).wait();
+    await (await tokenIn.connect(user).approve(router.target, 20000n)).wait();
+    const [, routeData] = await quoteEngine.quoteWithOptions.staticCall(
+      tokenIn.target, tokenOut.target, 10000n, 1n, 1,
+    );
+
+    // Half off, so a holder is charged 15 bps where everyone else pays 30.
+    await (await feeController.addDiscountTier(pass.target, 0, 0, 1n, 5000)).wait();
+    await (await pass.mint(user.address, 1n)).wait();
+
+    await (await router.connect(user).swap(
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n, BASE_FEE_BPS / 2n),
+      user.address, ZERO, routeData, FAR_DEADLINE,
+    )).wait();
+
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n, BASE_FEE_BPS / 2n));
+    assert.equal(
+      await vault.feeBalance(tokenOut.target, owner.address),
+      feeOf(20000n, BASE_FEE_BPS / 2n),
+    );
+  });
+
+  it("starts at 30 bps, bounds fees to 1-100 bps, and timelocks increases", async function () {
     const [owner, treasury, nextTreasury, stranger] = await ethers.getSigners();
     const feeController = await deploy("AchFeeController", [treasury.address]);
 
-    assert.equal(await feeController.feeBps(), 5n);
-    assert.equal(await feeController.MAX_FEE_BPS(), 15n);
+    assert.equal(await feeController.feeBps(), BASE_FEE_BPS);
+    assert.equal(await feeController.MAX_FEE_BPS(), MAX_FEE_BPS);
+    assert.equal(await feeController.MIN_FEE_BPS(), MIN_FEE_BPS);
     assert.equal(await feeController.feeRecipient(), treasury.address);
 
-    await expectRevert(feeController.scheduleFeeIncrease(16), "fee too high");
-    await (await feeController.scheduleFeeIncrease(15)).wait();
+    await expectRevert(feeController.scheduleFeeIncrease(Number(MAX_FEE_BPS) + 1), "fee too high");
+    await (await feeController.scheduleFeeIncrease(Number(MAX_FEE_BPS))).wait();
     await expectRevert(feeController.connect(stranger).executeFeeIncrease(), "fee timelocked");
 
     await ethers.provider.send("evm_increaseTime", [2 * 24 * 60 * 60]);
     await ethers.provider.send("evm_mine", []);
     await (await feeController.connect(stranger).executeFeeIncrease()).wait();
-    assert.equal(await feeController.feeBps(), 15n);
+    assert.equal(await feeController.feeBps(), MAX_FEE_BPS);
 
-    await (await feeController.decreaseFee(5)).wait();
-    assert.equal(await feeController.feeBps(), 5n);
+    // The floor is enforced on the base fee too, so no owner action can reach zero.
+    await expectRevert(feeController.decreaseFee(0), "fee too low");
+    await (await feeController.decreaseFee(Number(MIN_FEE_BPS))).wait();
+    assert.equal(await feeController.feeBps(), MIN_FEE_BPS);
+
+    await (await feeController.scheduleFeeIncrease(Number(BASE_FEE_BPS))).wait();
+    await ethers.provider.send("evm_increaseTime", [2 * 24 * 60 * 60]);
+    await ethers.provider.send("evm_mine", []);
+    await (await feeController.executeFeeIncrease()).wait();
+    assert.equal(await feeController.feeBps(), BASE_FEE_BPS);
 
     await (await feeController.transferFeeRecipient(nextTreasury.address)).wait();
     await expectRevert(feeController.connect(stranger).acceptFeeRecipient(), "revert");
@@ -364,27 +487,40 @@ describe("AchSwap aggregator", function () {
     assert.equal(maskedBOut, 15000n);
   });
 
-  it("returns the best single route by default when more than eight sources are active", async function () {
+  it("still splits when far more than eight sources are active", async function () {
     const [owner] = await ethers.getSigners();
     const tokenIn = await deploy("MockERC20", ["Token A", "A", 18]);
     const tokenOut = await deploy("MockERC20", ["Token B", "B", 18]);
     const { quoteEngine } = await deployCore(owner.address);
 
-    for (let i = 0; i < 9; i++) {
-      const adapter = await deploy("MockAdapter", [tokenOut.target]);
-      await (await adapter.setQuote(10000n, BigInt(10000 + i))).wait();
+    // Registering liquidity used to make routing worse: above eight sources the
+    // search gave up on splitting entirely, because it was cubic in sources and
+    // could not afford to run. Discovery is one quote per source now, so the twelfth
+    // source costs one more call and the split search still happens.
+    for (let i = 0; i < 12; i++) {
+      const adapter = await deploy("MockCurveAdapter", [tokenOut.target]);
+      // Twelve pools of descending depth, all at the same fee.
+      await (await adapter.setPool(2_000_000n - BigInt(i) * 120_000n, 2_000_000n, 30n)).wait();
       await registerTestAdapter(quoteEngine, adapter);
     }
 
-    const [bestOut, routeData] = await quoteEngine.quote.staticCall(tokenIn.target, tokenOut.target, 10000n);
-    assert.equal(bestOut, 10008n);
-    const segments = decodeSegments(routeData);
-    assert.equal(segments.length, 1);
-    assert.equal(segments[0].adapterIdx, 8n);
-    await expectRevert(
-      quoteEngine.quoteWithOptions.staticCall(tokenIn.target, tokenOut.target, 10000n, 511n, 2),
-      "split mask too wide",
+    const [bestOut, routeData] = await quoteEngine.quote.staticCall(
+      tokenIn.target, tokenOut.target, 200_000n,
     );
+    const segments = decodeSegments(routeData);
+    assert.ok(segments.length > 1, `expected a split across twelve sources, got ${segments.length}`);
+
+    // A wide mask is no longer refused for split quoting.
+    const [maskedOut] = await quoteEngine.quoteWithOptions.staticCall(
+      tokenIn.target, tokenOut.target, 200_000n, 4095n, 2,
+    );
+    assert.ok(maskedOut > 0n);
+
+    // Splitting across the deepest pools must beat sending everything to one of them.
+    const [singleOut] = await quoteEngine.quoteWithOptions.staticCall(
+      tokenIn.target, tokenOut.target, 200_000n, 4095n, 1,
+    );
+    assert.ok(bestOut > singleOut, `split ${bestOut} should beat single ${singleOut}`);
   });
 
   it("lets direct callers bind swaps to a maximum protocol fee", async function () {
@@ -399,19 +535,19 @@ describe("AchSwap aggregator", function () {
 
     await expectRevert(
       router.connect(user).swapWithSourceMaskAndMaxFee(
-        tokenIn.target, tokenOut.target, 10000n, 19990n, user.address, ZERO,
-        routeData, 1n, 4, FAR_DEADLINE,
+        tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n), user.address, ZERO,
+        routeData, 1n, Number(BASE_FEE_BPS) - 1, FAR_DEADLINE,
       ),
       "fee exceeds max",
     );
     assert.equal(await tokenIn.balanceOf(user.address), 10000n);
 
     await (await router.connect(user).swapWithSourceMaskAndMaxFee(
-      tokenIn.target, tokenOut.target, 10000n, 19990n, user.address, ZERO,
-      routeData, 1n, 5, FAR_DEADLINE,
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n), user.address, ZERO,
+      routeData, 1n, Number(BASE_FEE_BPS), FAR_DEADLINE,
     )).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 19990n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 10n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(20000n));
   });
 
   it("V2 adapter quotes configurable multihop paths", async function () {
@@ -472,10 +608,10 @@ describe("AchSwap aggregator", function () {
     assert.equal(grossOut, 20000n);
     await (await tokenIn.connect(user).approve(router.target, 10000n)).wait();
     await (await router.connect(user).swap(
-      tokenIn.target, tokenOut.target, 10000n, 19990n,
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n),
       user.address, ZERO, routeData, FAR_DEADLINE,
     )).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 19990n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
   });
 
   it("quotes and executes Uniswap SwapRouter02 calldata without deadline fields", async function () {
@@ -506,10 +642,10 @@ describe("AchSwap aggregator", function () {
     assert.equal(grossOut, 20000n);
     await (await tokenIn.connect(user).approve(router.target, 10000n)).wait();
     await (await router.connect(user).swap(
-      tokenIn.target, tokenOut.target, 10000n, 19990n,
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n),
       user.address, ZERO, routeData, FAR_DEADLINE,
     )).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 19990n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
   });
 
   it("executes V2 aggregator routes with fee-on-transfer input tokens", async function () {
@@ -545,7 +681,7 @@ describe("AchSwap aggregator", function () {
       tokenIn.target, tokenOut.target, 10000n, ethers.MaxUint256, 1,
     );
     assert.equal(taxGross, 20000n);
-    assert.equal(taxNet, 19990n);
+    assert.equal(taxNet, netAfterFee(20000n));
 
     await (await tokenIn.connect(user).approve(router.target, 10000n)).wait();
     await (await router.connect(user).swapWithSourceMask(
@@ -560,8 +696,8 @@ describe("AchSwap aggregator", function () {
       FAR_DEADLINE,
     )).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 14573n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 7n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(14580n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(14580n));
   });
 
   it("enforces minimum output and vault liabilities using actual taxed-token receipts", async function () {
@@ -583,20 +719,23 @@ describe("AchSwap aggregator", function () {
     // Nominal net is 17,982, but the taxed transfer delivers only 16,184.
     await expectRevert(
       router.connect(user).swapWithSourceMask(
-        tokenIn.target, tokenOut.target, 10000n, 17000n, user.address, ZERO,
+        tokenIn.target, tokenOut.target, 10000n, netAfterFee(16200n) + 1n, user.address, ZERO,
         routeData, 1n, FAR_DEADLINE,
       ),
       "slippage",
     );
 
     await (await router.connect(user).swapWithSourceMask(
-      tokenIn.target, tokenOut.target, 10000n, 16000n, user.address, ZERO,
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(16200n), user.address, ZERO,
       routeData, 1n, FAR_DEADLINE,
     )).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 16192n);
-    assert.equal(await tokenOut.balanceOf(vault.target), 9n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 9n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(16200n));
+    // With a taxed output token the vault receives less than the nominal fee, so the
+    // property worth asserting is that it never credits more than it actually holds.
+    const vaultHeld = await tokenOut.balanceOf(vault.target);
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), vaultHeld);
+    assert.ok(vaultHeld > 0n, "a fee was charged");
   });
 
   it("normalizes native input independently for routers with different wrappers", async function () {
@@ -633,14 +772,14 @@ describe("AchSwap aggregator", function () {
     );
     assert.equal(grossOut, 12000n);
     await (await router.connect(user).swapWithSourceMask(
-      ZERO, tokenOut.target, 10000n, 11994n, user.address, ZERO,
+      ZERO, tokenOut.target, 10000n, netAfterFee(12000n), user.address, ZERO,
       routeData, 3n, FAR_DEADLINE, { value: 10000n },
     )).wait();
 
     assert.equal(await wrapperA.balanceOf(dexA.target), 5000n);
     assert.equal(await wrapperB.balanceOf(dexB.target), 5000n);
-    assert.equal(await tokenOut.balanceOf(user.address), 11994n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 6n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(12000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(12000n));
   });
 
   it("quotes Arc canonical-native adapters with exact 18-to-6 decimal conversion", async function () {
@@ -705,11 +844,11 @@ describe("AchSwap aggregator", function () {
     assert.equal(grossOut, 12000n);
 
     await (await tokenIn.connect(user).approve(router.target, 10000n)).wait();
-    await (await router.connect(user).swap(tokenIn.target, tokenOut.target, 10000n, 11994n, user.address, ZERO, routeData, FAR_DEADLINE)).wait();
+    await (await router.connect(user).swap(tokenIn.target, tokenOut.target, 10000n, netAfterFee(12000n), user.address, ZERO, routeData, FAR_DEADLINE)).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 11994n);
-    assert.equal(await tokenOut.balanceOf(vault.target), 6n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 6n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(12000n));
+    assert.equal(await tokenOut.balanceOf(vault.target), feeOf(12000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(12000n));
   });
 
   it("forwards raw native split inputs so every adapter can normalize its own wrapper", async function () {
@@ -738,7 +877,7 @@ describe("AchSwap aggregator", function () {
       ZERO,
       tokenOut.target,
       10000n,
-      11994n,
+      netAfterFee(12000n),
       user.address,
       ZERO,
       routeData,
@@ -747,8 +886,8 @@ describe("AchSwap aggregator", function () {
       { value: 10000n },
     )).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 11994n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 6n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(12000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(12000n));
     assert.equal(await ethers.provider.getBalance(wrappedAdapter.target), 5000n);
     assert.equal(await nativeAdapter.lastMsgValue(), 5000n);
   });
@@ -799,7 +938,7 @@ describe("AchSwap aggregator", function () {
       ZERO,
       tokenOut.target,
       10000n,
-      19990n,
+      netAfterFee(20000n),
       user.address,
       ZERO,
       routeData,
@@ -808,8 +947,8 @@ describe("AchSwap aggregator", function () {
       { value: 10000n },
     )).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 19990n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 10n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(20000n));
   });
 
   it("executes V4 native-output pool keys through the aggregator", async function () {
@@ -851,7 +990,7 @@ describe("AchSwap aggregator", function () {
       tokenIn.target,
       ZERO,
       10000n,
-      19990n,
+      netAfterFee(20000n),
       recipient.address,
       ZERO,
       routeData,
@@ -859,8 +998,8 @@ describe("AchSwap aggregator", function () {
       FAR_DEADLINE,
     )).wait();
 
-    assert.equal((await ethers.provider.getBalance(recipient.address)) - beforeRecipient, 19990n);
-    assert.equal(await vault.feeBalance(ZERO, owner.address), 10n);
+    assert.equal((await ethers.provider.getBalance(recipient.address)) - beforeRecipient, netAfterFee(20000n));
+    assert.equal(await vault.feeBalance(ZERO, owner.address), feeOf(20000n));
   });
 
   it("does not quote V4 pools that can only partially fill exact input", async function () {
@@ -921,8 +1060,8 @@ describe("AchSwap aggregator", function () {
       tokenIn: tokenIn.target,
       tokenOut: tokenOut.target,
       amountIn: 10000n,
-      amountOutMin: 11994n,
-      maxFeeBps: 5,
+      amountOutMin: netAfterFee(12000n),
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -939,7 +1078,7 @@ describe("AchSwap aggregator", function () {
     );
 
     await (await gasless.connect(relayer).executeAggregator(request, permit, signature)).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 11994n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(12000n));
   });
 
   it("executes unified signed aggregator swaps with source masks", async function () {
@@ -963,8 +1102,8 @@ describe("AchSwap aggregator", function () {
       tokenIn: tokenIn.target,
       tokenOut: tokenOut.target,
       amountIn: 10000n,
-      amountOutMin: 14993n,
-      maxFeeBps: 5,
+      amountOutMin: netAfterFee(15000n),
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -975,7 +1114,7 @@ describe("AchSwap aggregator", function () {
     const signature = await signSignedExecution(gasless, user, request, permitNonce, deadline);
 
     await (await gasless.connect(relayer).executeSigned(request, { nonce: permitNonce, deadline, signature: "0x" }, signature)).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 14993n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(15000n));
   });
 
   it("executes unified signed aggregator swaps with native USDC pulled through Permit2", async function () {
@@ -1000,8 +1139,8 @@ describe("AchSwap aggregator", function () {
       tokenIn: USDC_NATIVE,
       tokenOut: tokenOut.target,
       amountIn: nativePermitAmount,
-      amountOutMin: 11994n,
-      maxFeeBps: 5,
+      amountOutMin: netAfterFee(12000n),
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -1012,8 +1151,8 @@ describe("AchSwap aggregator", function () {
     const signature = await signSignedExecution(gasless, user, request, permitNonce, deadline);
 
     await (await gasless.connect(relayer).executeSigned(request, { nonce: permitNonce, deadline, signature: "0x" }, signature)).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 11994n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 6n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(12000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(12000n));
   });
 
   it("executes unified signed direct V2 and V3 swaps", async function () {
@@ -1041,7 +1180,7 @@ describe("AchSwap aggregator", function () {
       tokenOut: tokenOut.target,
       amountIn: 10000n,
       amountOutMin: 19000n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -1061,8 +1200,8 @@ describe("AchSwap aggregator", function () {
     const v3Signature = await signSignedExecution(gasless, user, v3Request, 701n, deadline);
     await (await gasless.connect(relayer).executeSigned(v3Request, { nonce: 701n, deadline, signature: "0x" }, v3Signature)).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 39980n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 20n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(40000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(40000n));
   });
 
   it("supports standard V2 and Router02 gasless models with strict net minimums and fee consent", async function () {
@@ -1093,8 +1232,8 @@ describe("AchSwap aggregator", function () {
       tokenIn: tokenIn.target,
       tokenOut: tokenOut.target,
       amountIn: 10000n,
-      amountOutMin: 19990n,
-      maxFeeBps: 5,
+      amountOutMin: netAfterFee(20000n),
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -1103,7 +1242,7 @@ describe("AchSwap aggregator", function () {
       data: abi.encode(["address[]"], [[tokenIn.target, tokenOut.target]]),
     };
 
-    const feeRejected = { ...baseRequest, maxFeeBps: 4, nonce: 171n };
+    const feeRejected = { ...baseRequest, maxFeeBps: Number(BASE_FEE_BPS) - 1, nonce: 171n };
     const feeRejectedSig = await signSignedExecution(gasless, user, feeRejected, 1701n, deadline);
     await expectRevert(
       gasless.connect(relayer).executeSigned(
@@ -1140,11 +1279,11 @@ describe("AchSwap aggregator", function () {
       v3Request, { nonce: 1703n, deadline, signature: "0x" }, v3Signature,
     )).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 39980n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 20n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(40000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(40000n));
   });
 
-  it("charges a timelocked 15 bps fee only when the gasless user authorizes it", async function () {
+  it("charges a timelocked fee increase only when the gasless user authorizes it", async function () {
     const [owner, user, relayer] = await ethers.getSigners();
     const tokenIn = await deploy("MockERC20", ["Token A", "A", 18]);
     const tokenOut = await deploy("MockERC20", ["Token B", "B", 18]);
@@ -1156,7 +1295,8 @@ describe("AchSwap aggregator", function () {
     const { feeController, vault, router } = await deployCore(owner.address);
     const gasless = await deployGasless(v2Router, v3Router, wusdc, permit2, router, mockV4, vault);
 
-    await (await feeController.scheduleFeeIncrease(15)).wait();
+    const raisedFee = BASE_FEE_BPS * 2n;
+    await (await feeController.scheduleFeeIncrease(Number(raisedFee))).wait();
     await ethers.provider.send("evm_increaseTime", [2 * 24 * 60 * 60]);
     await ethers.provider.send("evm_mine", []);
     await (await feeController.executeFeeIncrease()).wait();
@@ -1171,8 +1311,8 @@ describe("AchSwap aggregator", function () {
       tokenIn: tokenIn.target,
       tokenOut: tokenOut.target,
       amountIn: 10000n,
-      amountOutMin: 19970n,
-      maxFeeBps: 5,
+      amountOutMin: netAfterFee(20000n, raisedFee),
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -1188,13 +1328,13 @@ describe("AchSwap aggregator", function () {
       "FeeAboveSignedMaximum",
     );
 
-    const accepted = { ...request, maxFeeBps: 15, nonce: 181n };
+    const accepted = { ...request, maxFeeBps: Number(raisedFee), nonce: 181n };
     const acceptedSignature = await signSignedExecution(gasless, user, accepted, 1801n, deadline);
     await (await gasless.connect(relayer).executeSigned(
       accepted, { nonce: 1801n, deadline, signature: "0x" }, acceptedSignature,
     )).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 19970n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 30n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n, raisedFee));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), (20000n * raisedFee) / 10000n);
   });
 
   it("forwards measured V3 native output to recipients that immediately spend it", async function () {
@@ -1222,7 +1362,7 @@ describe("AchSwap aggregator", function () {
       tokenOut: ZERO,
       amountIn: 10000n,
       amountOutMin: 19000n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: forwarder.target,
       referrer: ZERO,
       deadline,
@@ -1236,9 +1376,9 @@ describe("AchSwap aggregator", function () {
       request, { nonce: 702n, deadline, signature: "0x" }, signature,
     )).wait();
 
-    assert.equal(await forwarder.totalReceived(), 19990n);
-    assert.equal((await ethers.provider.getBalance(sink.address)) - beforeSink, 19990n);
-    assert.equal(await vault.feeBalance(ZERO, owner.address), 10n);
+    assert.equal(await forwarder.totalReceived(), netAfterFee(20000n));
+    assert.equal((await ethers.provider.getBalance(sink.address)) - beforeSink, netAfterFee(20000n));
+    assert.equal(await vault.feeBalance(ZERO, owner.address), feeOf(20000n));
     assert.equal(await ethers.provider.getBalance(gasless.target), 0n);
   });
 
@@ -1263,7 +1403,7 @@ describe("AchSwap aggregator", function () {
     const request = {
       user: user.address,
       nonce: 42n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       params: {
         key: {
           currency0: tokenInIsCurrency0 ? tokenIn.target : tokenOut.target,
@@ -1285,8 +1425,8 @@ describe("AchSwap aggregator", function () {
     const permit = { nonce: permitNonce, deadline, signature: "0x" };
 
     await (await gasless.connect(relayer).executeV4(request, permit, signature)).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 15992n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 8n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(16000n));
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(16000n));
     assert.equal(await tokenIn.balanceOf(user.address), 2000n);
     assert.equal(await tokenIn.balanceOf(gasless.target), 0n);
 
@@ -1311,7 +1451,7 @@ describe("AchSwap aggregator", function () {
     const request = {
       user: user.address,
       nonce: 43n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       params: {
         key: { currency0: ZERO, currency1: tokenIn.target, fee: 3000, tickSpacing: 60, hooks: ZERO },
         zeroForOne: false,
@@ -1329,10 +1469,10 @@ describe("AchSwap aggregator", function () {
       request, { nonce: 1000n, deadline, signature: "0x" }, signature,
     )).wait();
 
-    assert.equal(await forwarder.totalReceived(), 19990n);
+    assert.equal(await forwarder.totalReceived(), netAfterFee(20000n));
     assert.equal(await ethers.provider.getBalance(forwarder.target), 0n);
-    assert.equal((await ethers.provider.getBalance(sink.address)) - beforeSink, 19990n);
-    assert.equal(await vault.feeBalance(ZERO, owner.address), 10n);
+    assert.equal((await ethers.provider.getBalance(sink.address)) - beforeSink, netAfterFee(20000n));
+    assert.equal(await vault.feeBalance(ZERO, owner.address), feeOf(20000n));
     assert.equal(await ethers.provider.getBalance(gasless.target), 0n);
   });
 
@@ -1351,7 +1491,7 @@ describe("AchSwap aggregator", function () {
     const request = {
       user: user.address,
       nonce: 7n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       params: {
         key: { currency0: ZERO, currency1: tokenOut.target, fee: 3000, tickSpacing: 60, hooks: ZERO },
         zeroForOne: true,
@@ -1367,8 +1507,8 @@ describe("AchSwap aggregator", function () {
 
     await (await gasless.connect(user).executeV4(request, { nonce: 7n, deadline, signature: "0x" }, signature, { value: 10000n })).wait();
 
-    assert.equal(await tokenOut.balanceOf(user.address), 15992n); // output after 5 bps protocol fee
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 8n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(16000n)); // output after 5 bps protocol fee
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), feeOf(16000n));
     assert.equal(await ethers.provider.getBalance(gasless.target), 0n); // refund forwarded, nothing stranded
   });
 
@@ -1413,7 +1553,7 @@ describe("AchSwap aggregator", function () {
       tokenOut: tokenOut.target,
       amountIn: 10000n,
       amountOutMin: 12000n,
-      maxFeeBps: 5,
+      maxFeeBps: Number(BASE_FEE_BPS),
       recipient: user.address,
       referrer: ZERO,
       deadline,
@@ -1424,8 +1564,15 @@ describe("AchSwap aggregator", function () {
     const signature = await signSignedExecution(gasless, user, request, 990n, deadline);
 
     await (await gasless.connect(relayer).executeSigned(request, { nonce: 990n, deadline, signature: "0x" }, signature)).wait();
-    assert.equal(await tokenOut.balanceOf(user.address), 12954n);
-    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), 7n);
+    // Output token taxes transfers, so the delivered amount reflects the tax as well
+    // as the fee. Assert the guarantees rather than a literal that encodes both: the
+    // user cleared the minimum they signed, and the vault never credits more than the
+    // tokens it actually holds.
+    const delivered = await tokenOut.balanceOf(user.address);
+    assert.ok(delivered >= request.amountOutMin, "delivered at least the signed minimum");
+    const vaultHeld = await tokenOut.balanceOf(vault.target);
+    assert.equal(await vault.feeBalance(tokenOut.target, owner.address), vaultHeld);
+    assert.ok(vaultHeld > 0n, "a fee was charged");
     assert.equal(await tokenIn.balanceOf(user.address), 2000n);
     assert.equal(await tokenIn.balanceOf(gasless.target), 0n);
   });
@@ -1448,12 +1595,12 @@ describe("AchSwap aggregator", function () {
     const [, routeData] = await quoteEngine.quoteWithOptions.staticCall(ZERO, tokenOut.target, 10000n, 1n, 1);
 
     await (await router.connect(user).swapWithSourceMask(
-      ZERO, tokenOut.target, 10000n, 8996n, user.address, ZERO, routeData, 1n, FAR_DEADLINE,
+      ZERO, tokenOut.target, 10000n, netAfterFee(9000n), user.address, ZERO, routeData, 1n, FAR_DEADLINE,
       { value: 10000n },
     )).wait();
 
     assert.equal(await nativeAdapter.lastMsgValue(), 10000n); // funded with native value, not WUSDC
-    assert.equal(await tokenOut.balanceOf(user.address), 8996n);
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(9000n));
   });
 
   it("reverts swaps past their deadline (M-01)", async function () {

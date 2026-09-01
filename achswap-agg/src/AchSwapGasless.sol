@@ -245,7 +245,10 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
     // ARC native USDC ERC20 marker retained for ABI compatibility with older clients.
     address public constant USDC_NATIVE = 0x3600000000000000000000000000000000000000;
     uint256 public constant USDC_SCALE = 1e12;
-    uint16 public constant MAX_PROTOCOL_FEE_BPS = 15;
+    /// @notice Mirrors AchFeeController.MAX_FEE_BPS (1%). The constructor rejects a
+    ///         controller already charging more than this, so it must track the
+    ///         controller's ceiling or a valid deployment fails to construct.
+    uint16 public constant MAX_PROTOCOL_FEE_BPS = 100;
 
     mapping(address => mapping(uint256 => bool)) public usedNonces;
 

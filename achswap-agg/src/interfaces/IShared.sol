@@ -40,6 +40,8 @@ interface IFeeOnTransferAdapter {
 interface IAchFeeController {
     function feeBps() external view returns (uint16);
     function feeRecipient() external view returns (address);
+    /// @notice Fee for one account after any holder discount. Never below MIN_FEE_BPS.
+    function feeBpsFor(address account) external view returns (uint16);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -186,4 +188,33 @@ interface IAdapter {
     ///         Native funding is adapter-owned and must not depend on mutable
     ///         registry metadata.
     function protocolId() external pure returns (uint8);
+}
+
+/**
+ * @notice Optional adapter extension: price a route the adapter already found,
+ *         at a different size, without searching for paths again.
+ *
+ * Path discovery is the expensive half of a quote — a V2 adapter walks its
+ * intermediates and a V3 adapter simulates every fee tier — and it produces the
+ * same answer for every size in the range a split search cares about. Separating
+ * discovery from pricing lets the quote engine find each source's route once and
+ * then price it across a grid of sizes, which is what makes an exact split search
+ * affordable.
+ *
+ * Adapters that do not implement this are still routable; the engine falls back
+ * to a full `quote()` per size, which is correct but costs more.
+ */
+interface IAdapterPathQuote {
+    /// @notice True if `quoteOnPath` is implemented. Probed once at registration.
+    function supportsPathQuote() external pure returns (bool);
+
+    /// @notice Output for `amountIn` along `routeData`, a route this adapter
+    ///         previously returned from `quote()`. Returns 0 if the route cannot
+    ///         price that size. eth_call only.
+    function quoteOnPath(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        bytes calldata routeData
+    ) external returns (uint256 amountOut);
 }

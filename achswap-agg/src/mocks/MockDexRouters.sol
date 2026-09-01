@@ -247,7 +247,15 @@ contract MockQuoterV2 {
 
     uint256 public rateBps = 20000;
 
+    /// @notice When set, a packed path is priced one pool at a time instead of once
+    ///         overall, so a longer route returns a different number from a shorter
+    ///         one. Off by default: tests written before this existed rely on
+    ///         quoteExactInput matching quoteExactInputSingle exactly.
+    bool public compoundPerHop;
+
     function setRateBps(uint256 _rateBps) external { rateBps = _rateBps; }
+
+    function setCompoundPerHop(bool _compoundPerHop) external { compoundPerHop = _compoundPerHop; }
 
     function quoteExactInputSingle(QuoteExactInputSingleParams memory params)
         external view returns (uint256, uint160, uint32, uint256)
@@ -255,9 +263,16 @@ contract MockQuoterV2 {
         return (params.amountIn * rateBps / 10000, 0, 0, 100000);
     }
 
-    function quoteExactInput(bytes memory, uint256 amountIn)
+    function quoteExactInput(bytes memory path, uint256 amountIn)
         external view returns (uint256, uint160[] memory, uint32[] memory, uint256)
     {
-        return (amountIn * rateBps / 10000, new uint160[](0), new uint32[](0), 150000);
+        uint256 out = amountIn * rateBps / 10000;
+        if (compoundPerHop && path.length >= 43) {
+            // Packed V3 path: 20-byte token, then 3-byte fee + 20-byte token per pool.
+            uint256 pools = (path.length - 20) / 23;
+            out = amountIn;
+            for (uint256 i = 0; i < pools; i++) out = out * rateBps / 10000;
+        }
+        return (out, new uint160[](0), new uint32[](0), 150000);
     }
 }

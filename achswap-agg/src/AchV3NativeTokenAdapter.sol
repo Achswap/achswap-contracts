@@ -42,12 +42,35 @@ contract AchV3NativeTokenAdapter is AchV3Adapter {
         if (_in == _out) return (0, "");
 
         (bestOut, routeData) = _bestDirectRoute(_in, _out, amountIn);
-        (uint256 hopOut, bytes memory hopData) = _bestTwoHopRoute(_in, _out, amountIn);
+        (uint256 hopOut, bytes memory hopData) = _bestHopRoute(_in, _out, amountIn);
         if (hopOut > bestOut) {
             bestOut = hopOut;
             routeData = hopData;
         }
         if (tokenOut == address(0)) bestOut *= nativeScale;
+    }
+
+    /// @notice Same route pricing as the base adapter, through this deployment's
+    ///         native-unit conversion, so the split search sizes native legs against
+    ///         the same figures `quote` reports.
+    function quoteOnPath(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        bytes calldata routeData
+    ) external override returns (uint256 amountOut) {
+        if (amountIn == 0) return 0;
+        if (tokenIn == address(0)) {
+            if (amountIn % nativeScale != 0) return 0;
+            amountIn /= nativeScale;
+        }
+
+        address _in = tokenIn == address(0) ? wusdc : tokenIn;
+        address _out = tokenOut == address(0) ? wusdc : tokenOut;
+        if (_in == _out) return 0;
+
+        amountOut = _priceRoute(_in, _out, amountIn, routeData);
+        if (tokenOut == address(0)) amountOut *= nativeScale;
     }
 
     function execute(
@@ -80,16 +103,16 @@ contract AchV3NativeTokenAdapter is AchV3Adapter {
 
         if (slices.length > 1) {
             require(path.length == 2, "spread path");
+            // One allowance covers every slice; see AchV3Adapter for the reasoning.
+            _in.ensureAllowance(router, sellAmount);
             uint256 rem = sellAmount;
             for (uint256 i = 0; i < slices.length; i++) {
                 uint256 sIn = i == slices.length - 1 ? rem : sellAmount * slices[i].bps / 10000;
                 rem -= sIn;
-                _in.forceApprove(router, sIn);
                 _routerExactInputSingle(path[0], path[1], slices[i].fee, dexRecipient, sIn);
-                _in.safeApprove(router, 0);
             }
         } else {
-            _in.forceApprove(router, sellAmount);
+            _in.ensureAllowance(router, sellAmount);
             if (path.length == 2) {
                 require(fees.length == 1, "fees");
                 _routerExactInputSingle(path[0], path[1], fees[0], dexRecipient, sellAmount);
@@ -97,7 +120,6 @@ contract AchV3NativeTokenAdapter is AchV3Adapter {
                 require(fees.length == path.length - 1, "fees");
                 _routerExactInput(_pack(path, fees), dexRecipient, sellAmount);
             }
-            _in.safeApprove(router, 0);
         }
 
         uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;

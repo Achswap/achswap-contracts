@@ -38,6 +38,30 @@ library SafeTransferLib {
         if (!success || (data.length != 0 && !abi.decode(data, (bool)))) revert ApproveFailed();
     }
 
+    /**
+     * @dev Ensure `spender` can pull at least `amount`, approving only when it cannot.
+     *
+     * Replaces the approve-then-reset-to-zero pair that surrounded every router call.
+     * That pair cost roughly 15k gas a time — a 0-to-N SSTORE on the way in, partly
+     * refunded on the way out — and a V3 fee-split route paid it once per slice, up
+     * to sixteen times in a single swap.
+     *
+     * The trade is a standing allowance from this adapter to its own DEX router.
+     * Adapters forward every output token in the same call and hold no balances
+     * between swaps, so what a compromised router could take is dust rather than user
+     * funds, and the router address is immutable and set at construction. If that
+     * trade is ever judged the wrong way round, restoring the old behaviour is
+     * replacing this call with forceApprove(...) plus safeApprove(..., 0).
+     */
+    function ensureAllowance(address token, address spender, uint256 amount) internal {
+        _requireCode(token);
+        (bool ok, bytes memory data) = token.staticcall(
+            abi.encodeWithSelector(0xdd62ed3e, address(this), spender) // allowance(address,address)
+        );
+        if (ok && data.length >= 32 && abi.decode(data, (uint256)) >= amount) return;
+        forceApprove(token, spender, type(uint256).max);
+    }
+
     function forceApprove(address token, address spender, uint256 amount) internal {
         _requireCode(token);
         (bool success, bytes memory data) = token.call(

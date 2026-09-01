@@ -131,9 +131,30 @@ async function deploy(name, args = []) {
 async function waitTx(txPromise, label) {
   const tx = await txPromise;
   const receipt = await tx.wait();
-  configurationTransactions.push({ label, transactionHash: receipt.hash, blockNumber: receipt.blockNumber });
+  configurationTransactions.push({
+    label,
+    transactionHash: receipt.hash,
+    blockNumber: receipt.blockNumber,
+    gasUsed: receipt.gasUsed.toString(),
+  });
   console.log(`${label}: ${receipt.hash}`);
   return receipt;
+}
+
+/// Arc's gas currency is USDC with 18-decimal EVM units, so total spend is
+/// directly readable as USDC. Printed on every run because the Arc Mainnet
+/// deployment budget is small.
+function gasSummary(gasPriceWei) {
+  const deployGas = deploymentProofs.reduce((sum, p) => sum + BigInt(p.gasUsed), 0n);
+  const configGas = configurationTransactions.reduce((sum, t) => sum + BigInt(t.gasUsed || 0), 0n);
+  const totalGas = deployGas + configGas;
+  return {
+    deploymentGas: deployGas.toString(),
+    configurationGas: configGas.toString(),
+    totalGas: totalGas.toString(),
+    gasPriceWei: gasPriceWei ? gasPriceWei.toString() : null,
+    totalCostNative: gasPriceWei ? hre.ethers.formatEther(totalGas * gasPriceWei) : null,
+  };
 }
 
 function sourceRevision() {
@@ -240,9 +261,9 @@ async function main() {
     v2MaxHops: Number(process.env.V2_MAX_HOPS || "0"),
     v3FeeTiers: uintListEnv("V3_FEE_TIERS"),
     v3FeeSplitBps: uintListEnv("V3_FEE_SPLIT_BPS"),
-    quoteSplits2: uintListEnv("QUOTE_SPLITS2_BPS"),
-    quoteSplits3A: uintListEnv("QUOTE_SPLITS3_A_BPS"),
-    quoteSplits3B: uintListEnv("QUOTE_SPLITS3_B_BPS"),
+    // parts,candidates,extraSegmentBps,probeBps — see QuoteEngine.setSearchParams.
+    // Left empty, the engine keeps the defaults it ships with.
+    quoteSearchParams: uintListEnv("QUOTE_SEARCH_PARAMS"),
     v4Pools: v4PoolsEnv(),
   };
   if (!Number.isSafeInteger(config.nativeScale) || config.nativeScale <= 0) {
@@ -379,10 +400,10 @@ async function main() {
     await waitTx(v3Adapter.setFeeSplitBps(config.v3FeeSplitBps), "V3.setFeeSplitBps");
   }
 
-  if (config.quoteSplits2.length > 0 || config.quoteSplits3A.length > 0 || config.quoteSplits3B.length > 0) {
+  if (config.quoteSearchParams.length === 4) {
     await waitTx(
-      quoteEngine.setSplitRatios(config.quoteSplits2, config.quoteSplits3A, config.quoteSplits3B),
-      "QuoteEngine.setSplitRatios",
+      quoteEngine.setSearchParams(...config.quoteSearchParams),
+      "QuoteEngine.setSearchParams",
     );
   }
 
@@ -438,8 +459,16 @@ async function main() {
     timestamp: new Date().toISOString(),
   };
 
+  const gasPriceWei = hre.network.config.gasPrice && hre.network.config.gasPrice !== "auto"
+    ? BigInt(hre.network.config.gasPrice)
+    : (await hre.ethers.provider.getFeeData()).gasPrice;
+  deployment.gas = gasSummary(gasPriceWei);
+
   console.log("\nDeployment complete");
   console.log(JSON.stringify(deployment.contracts, null, 2));
+  console.log(`\nGas: ${deployment.gas.totalGas} total `
+    + `(${deployment.gas.deploymentGas} deploy + ${deployment.gas.configurationGas} config)`
+    + `${deployment.gas.totalCostNative ? ` = ${deployment.gas.totalCostNative} USDC` : ""}`);
   if (hre.network.name === "hardhat") {
     console.log("Skipped saving deployment for in-memory Hardhat network");
   } else {
