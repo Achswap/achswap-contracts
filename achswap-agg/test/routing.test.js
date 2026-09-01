@@ -526,6 +526,45 @@ describe("routing quality", function () {
     assert.ok(reverted, "maxHops is capped at three pools");
   });
 
+  it("survives a discount asset that burns every drop of gas it is given", async function () {
+    const [owner, user] = await ethers.getSigners();
+    const tokenIn = await deploy("MockERC20", ["Token A", "A", 18]);
+    const tokenOut = await deploy("MockERC20", ["Token B", "B", 18]);
+    const { feeController, quoteEngine, router } = await deployCore(owner.address);
+    await poolSetup(quoteEngine, tokenOut, [
+      { reserveIn: 1_000_000n, reserveOut: 1_000_000n, fee: 30n },
+    ]);
+
+    const bomb = await deploy("MockGasBomb");
+    await (await feeController.addDiscountTier(bomb.target, 0, 0, 1n, 5000)).wait();
+
+    // The tier simply fails to match rather than reverting the read.
+    assert.equal(await feeController.feeBpsFor(user.address), 30n);
+
+    const amountIn = 100_000n;
+    const [grossOut, routeData] = await quoteEngine.quote.staticCall(
+      tokenIn.target, tokenOut.target, amountIn,
+    );
+    await (await tokenIn.mint(user.address, amountIn)).wait();
+    await (await tokenIn.connect(user).approve(router.target, amountIn)).wait();
+    const expectedNet = grossOut - (grossOut * 30n) / 10000n;
+
+    // The gas limit is the whole point of this test. A staticcall forwards 63/64 of
+    // the gas remaining, so under a block-sized limit the 1/64 left behind is still
+    // plenty to finish the swap and the bomb looks harmless. A wallet does not send
+    // block-sized limits — it estimates and adds a small buffer — and at that size
+    // the 1/64 remainder is not enough to finish. This runs at a realistic limit, so
+    // removing the ceiling in AchFeeController._holds makes it fail.
+    const receipt = await (await router.connect(user).swap(
+      tokenIn.target, tokenOut.target, amountIn, expectedNet,
+      user.address, ZERO, routeData, FAR_DEADLINE,
+      { gasLimit: 400_000 },
+    )).wait();
+
+    assert.equal(receipt.status, 1, "the swap must survive a hostile discount asset");
+    assert.equal(await tokenOut.balanceOf(user.address), expectedNet);
+  });
+
   it("validates search parameters", async function () {
     const [owner, stranger] = await ethers.getSigners();
     const { quoteEngine } = await deployCore(owner.address);

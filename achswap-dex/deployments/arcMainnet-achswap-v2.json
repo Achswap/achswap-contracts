@@ -65,5 +65,12 @@
     "gasPriceWei": "20000000000",
     "totalCostNative": "0.15641442"
   },
-  "timestamp": "2026-08-31T22:23:57.419Z"
+  "timestamp": "2026-08-31T22:23:57.419Z",
+  "staleSource": {
+    "reason": "LP token symbol was UNI-V2 at deploy time and is now ACH-V2 in the source tree.",
+    "effect": "The symbol is part of the pair creation code, so this factory's pairs are derived from the init code hash recorded above, not the one the current source produces. A router built from the current tree resolves this factory's pairs to addresses with no code.",
+    "deployedPairInitCodeHash": "0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8",
+    "currentSourcePairInitCodeHash": "0x52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0",
+    "toAdopt": "Redeploy factory and router02 together, then migrate liquidity from the two pairs on the old factory."
+  }
 }

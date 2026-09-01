@@ -617,9 +617,15 @@ contract AchQuoteEngine {
                 g--;
             }
         }
-        if (found < 2) return (bestOut, routeData);
+        // The walk must recover exactly the segments the DP counted. If it ever did
+        // not, the unfilled tail would still be encoded: a zero share on a middle
+        // segment, or — worse, because it inherits the leftover share — adapter index
+        // zero repeated on the last one, which the execution router rejects as a
+        // duplicate. That is a quote whose route cannot be swapped, so anything other
+        // than an exact walk falls back to the single-source route instead.
+        if (found != chosen) return (bestOut, routeData);
 
-        return _finalize(s, segIdx, segParts, bestOut, routeData);
+        return _finalize(s, segIdx, segParts, found, bestOut, routeData);
     }
 
     /**
@@ -639,10 +645,12 @@ contract AchQuoteEngine {
         Search memory s,
         uint256[] memory segIdx,
         uint256[] memory segParts,
+        uint256 count,
         uint256 bestOut,
         bytes memory routeData
     ) internal returns (uint256, bytes memory) {
-        uint256 count = segIdx.length;
+        // `count` is passed rather than read off segIdx.length so the number of
+        // segments encoded is always the number actually reconstructed.
         RouteSegment[] memory segs = new RouteSegment[](count);
         uint256 remaining = s.amountIn;
         uint256 shareSum;

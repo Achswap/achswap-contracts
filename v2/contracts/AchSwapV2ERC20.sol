@@ -7,7 +7,7 @@ contract AchSwapV2ERC20 is IAchSwapV2ERC20 {
     using SafeMath for uint;
 
     string public constant name = 'AchSwap V2';
-    string public constant symbol = 'UNI-V2';
+    string public constant symbol = 'ACH-V2';
     uint8 public constant decimals = 18;
     uint  public totalSupply;
     mapping(address => uint) public balanceOf;

@@ -21,7 +21,20 @@ library AchSwapV2Library {
                 hex'ff',
                 factory,
                 keccak256(abi.encodePacked(token0, token1)),
-                hex'b91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8' // init code hash (AchSwapV2Pair, this fork's build)
+                // Init code hash of AchSwapV2Pair as this tree builds it.
+                //
+                // WARNING: this is NOT the hash of the factory currently live on Arc
+                // Mainnet (0x7306Ce4B90E950cA699B298cc0a98465a16b03B2). That factory
+                // was deployed before the LP token symbol was corrected from UNI-V2 to
+                // ACH-V2, and the symbol is part of the pair creation code, so its
+                // pairs sit at addresses derived from the previous hash:
+                //   live  0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8
+                //   here  0x52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0
+                // A router built from this tree therefore resolves the live factory's
+                // pairs to addresses with no code. Deploy a new factory and router
+                // together, or revert the symbol, before pointing this at Arc.
+                // `npx hardhat run scripts/init-code-hash.js` in achswap-dex reprints both.
+                hex'52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0'
             ))));
     }
 

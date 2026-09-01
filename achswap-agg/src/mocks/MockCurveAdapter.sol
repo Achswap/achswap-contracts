@@ -166,3 +166,23 @@ contract MockNoPathQuoteAdapter is IAdapter {
 
     receive() external payable {}
 }
+
+/**
+ * @title  MockGasBomb
+ * @notice A "token" whose balanceOf burns every drop of gas it is given.
+ *
+ * Stands in for a discount asset that is hostile, or an upgradeable one that becomes
+ * hostile after a tier is already configured. AchFeeController reads balanceOf inside
+ * every swap, so without a gas ceiling on that call this contract would consume the
+ * 63/64 of remaining gas a plain staticcall forwards and leave the swap unable to
+ * finish — one bad tier bricking all trading.
+ */
+contract MockGasBomb {
+    uint256 public sink;
+
+    function balanceOf(address) external returns (uint256) {
+        // Unbounded on purpose: runs until whatever gas it was given is gone.
+        while (true) sink++;
+        return 0;
+    }
+}

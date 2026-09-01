@@ -55,6 +55,11 @@ contract AchFeeController {
     /// @notice Upper bound on discount tiers. Each one costs a staticcall per swap.
     uint8 public constant MAX_TIERS = 8;
 
+    /// @notice Gas ceiling for one tier balance lookup. Bounds what a misbehaving or
+    ///         later-upgraded discount asset can cost a swap: at most MAX_TIERS times
+    ///         this, instead of every swap's remaining gas. See `_holds`.
+    uint256 public constant BALANCE_GAS = 50_000;
+
     /// @dev Asset interface a tier checks.
     uint8 public constant KIND_BALANCE = 0; // ERC20 or ERC721: balanceOf(account)
     uint8 public constant KIND_ID_BALANCE = 1; // ERC1155/SBT: balanceOf(account, id)
@@ -280,13 +285,22 @@ contract AchFeeController {
      *
      * staticcall rather than a typed call so a non-conforming asset — one that
      * reverts, returns short data, or is not a token at all — simply fails to match.
+     *
+     * The gas cap is what makes that guarantee real. This runs inside every swap, on
+     * an address the owner chose but does not control the code of, and a plain
+     * staticcall hands over 63/64 of the remaining gas. An asset that burns it all —
+     * a deliberate gas bomb, or an upgradeable token that becomes one later — would
+     * leave the swap too little gas to finish, so a tier could brick trading rather
+     * than merely fail to match. A balanceOf is a cold account access plus a storage
+     * read; BALANCE_GAS is far above what an honest one needs and far below what a
+     * swap needs to survive.
      */
     function _holds(DiscountTier storage tier, address account) private view returns (bool) {
         bytes memory payload = tier.kind == KIND_ID_BALANCE
             ? abi.encodeCall(IHolderBalanceById.balanceOf, (account, tier.tokenId))
             : abi.encodeCall(IHolderBalance.balanceOf, (account));
 
-        (bool ok, bytes memory result) = tier.asset.staticcall(payload);
+        (bool ok, bytes memory result) = tier.asset.staticcall{gas: BALANCE_GAS}(payload);
         if (!ok || result.length < 32) return false;
         return abi.decode(result, (uint256)) >= tier.minBalance;
     }
