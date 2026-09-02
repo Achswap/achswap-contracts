@@ -181,21 +181,21 @@ Deployment records:
 
 | Contract | Address |
 |---|---|
-| AchFeeController | `0x398968610D50596F86cdB65C352e5b583EcEA66f` |
-| AchVault | `0xB5e3d4B804A3f4a175042eFfC8138a3f9fc4770d` |
-| AchQuoteEngine | `0xDF0827884597e900a6a698cf2432eAaC7dEe7D99` |
-| AchExecutionRouter | `0xa30F267cA7a4883AdcC19D445d3711e7B43A6F56` |
+| AchFeeController | `0x98a90461f0D4E442914A0848faC7c1fd1630D189` |
+| AchVault | `0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa` |
+| AchQuoteEngine | `0x07A2583092711D15dd9C854C7ec21f8fD5819285` |
+| AchExecutionRouter | `0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA` |
 | AchSwapGasless | not deployed (see below) |
 
 ### Registered sources
 
 | Idx | Mask | Source | Adapter contract | Adapter |
 |---|---|---|---|---|
-| 0 | 1 | Uniswap V2 | AchV2NativeTokenAdapter | `0x4addA1DB0948A8d5d6E142C6D3d277DaC69534D0` |
-| 1 | 2 | Uniswap V3 | AchV3Router02NativeTokenAdapter | `0x1C45e5cFc201b9c0bf4151b569BCa2AAD1d19B32` |
-| 2 | 4 | Uniswap V4 | AchV4Adapter | `0x284D7F70C818FB7713f56f7050CC9cCD6Fc8dc79` |
-| 3 | 8 | AchSwap V2 | AchV2NativeTokenAdapter | `0xe3d1a9Bb357b9bF240030be6A099d1fD462aF411` |
-| 4 | 16 | AchSwap V3 | AchV3NativeTokenAdapter | `0x600e6fA2CC9367e1624203C488B00f6505E86fcF` |
+| 0 | 1 | Uniswap V2 | AchV2NativeTokenAdapter | `0xe44Af61361C865F57d8dD01e23F4A1345e4D8295` |
+| 1 | 2 | Uniswap V3 | AchV3Router02NativeTokenAdapter | `0xD4a72c30cDfae65C24BEE00bcc214b336c538da9` |
+| 2 | 4 | Uniswap V4 | AchV4Adapter | `0xB131a72daa17c072Ea7819E60991F22b4B8D7063` |
+| 3 | 8 | AchSwap V2 | AchV2NativeTokenAdapter | `0x4d6F3B4F9d458D721545b2B870C59A7649304d6b` |
+| 4 | 16 | AchSwap V3 | AchV3NativeTokenAdapter | `0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5` |
 
 Every source uses the `arc-native` profile with native asset
 `0x3600000000000000000000000000000000000000` and scale `1e12`. There is no WUSDC
@@ -233,12 +233,12 @@ runs through the `0x3600` ERC20 interface.
 
 | Contract | Address |
 |---|---|
-| AchSwapV2Factory | `0x7306Ce4B90E950cA699B298cc0a98465a16b03B2` |
-| AchSwapV2Router02 | `0x688f261FEFD08E223Acdc1FbDA128B97A86C9435` |
-| AchSwapV3Factory | `0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60` |
-| AchSwapV3Router | `0x7c439b8Cc0C63b28Ab42DcA3c7899c004Ff5BC7f` |
-| AchSwapV3QuoterV2 | `0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9` |
-| NonfungiblePositionManager | `0x91C1F5b362B52352ef720F74a3CD21A4dff70a28` |
+| AchSwapV2Factory | `0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530` |
+| AchSwapV2Router02 | `0x52FE40c00530db2e43d01652f903870571A14AFD` |
+| AchSwapV3Factory | `0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC` |
+| AchSwapV3Router | `0xEA0129203FBB99ebEea3f78B2d05b924f17FB556` |
+| AchSwapV3QuoterV2 | `0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058` |
+| NonfungiblePositionManager | `0x96366824D9240209cD236F5396054255ad1f5AA2` |
 
 Both forks use `WETH/WETH9 = 0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f`, the same
 UnsupportedProtocol contract Uniswap uses on Arc. Core and router logic are the
@@ -263,8 +263,14 @@ Uniswap values were wrong for this build and were replaced:
 
 | Library | Constant |
 |---|---|
-| `AchSwapV2Library.pairFor` | `0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8` |
+| `AchSwapV2Library.pairFor` | `0x52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0` |
 | `PoolAddress.POOL_INIT_CODE_HASH` | `0x86a79abdb3735ffdb1ded2e8eb23e704e9d72d535c11d5462cafaa7cb269cc85` |
+
+The V2 hash changed a second time when the LP token symbol was corrected from
+UNI-V2 to ACH-V2. The symbol is part of the pair creation code, so the previous
+factory (`0x7306Ce4B...`, now retired) mints pairs derived from
+`0xb91ebce8...41a8` and the current one from the value above. That is the reason
+V2 was redeployed rather than patched in place.
 
 `achswap-dex/scripts/init-code-hash.js` recomputes them from the artifacts and
 `achswap-dex/scripts/verify-create2.js` proves the deployed factories agree.

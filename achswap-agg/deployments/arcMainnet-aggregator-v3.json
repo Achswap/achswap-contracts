@@ -7,18 +7,18 @@
   "admin": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
   "adminHandoffPendingAcceptance": false,
   "contracts": {
-    "feeController": "0x398968610D50596F86cdB65C352e5b583EcEA66f",
-    "vault": "0xB5e3d4B804A3f4a175042eFfC8138a3f9fc4770d",
-    "v2Adapter": "0x4addA1DB0948A8d5d6E142C6D3d277DaC69534D0",
-    "v3Adapter": "0x1C45e5cFc201b9c0bf4151b569BCa2AAD1d19B32",
-    "v4Adapter": "0x284D7F70C818FB7713f56f7050CC9cCD6Fc8dc79",
-    "quoteEngine": "0xDF0827884597e900a6a698cf2432eAaC7dEe7D99",
-    "executionRouter": "0xa30F267cA7a4883AdcC19D445d3711e7B43A6F56",
+    "feeController": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+    "vault": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+    "v2Adapter": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+    "v3Adapter": "0xD4a72c30cDfae65C24BEE00bcc214b336c538da9",
+    "v4Adapter": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+    "quoteEngine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+    "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
     "gasless": null
   },
   "fee": {
-    "initialFeeBps": 5,
-    "maximumFeeBps": 15,
+    "initialFeeBps": 30,
+    "maximumFeeBps": 100,
     "increaseDelaySeconds": 172800,
     "feeRecipient": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
   },
@@ -67,14 +67,12 @@
       7000,
       8000
     ],
-    "quoteSplits2": [],
-    "quoteSplits3A": [],
-    "quoteSplits3B": [],
+    "quoteSearchParams": [],
     "v4Pools": []
   },
   "build": {
     "sourceRevision": {
-      "commit": "d1d1c8e7469ce23fd423bd9de71b22b62dd6717d",
+      "commit": "6e6c7d614da2949ceec36924b4a098502cd6a40e",
       "dirty": true
     },
     "solcVersion": "0.8.24",
@@ -104,175 +102,175 @@
   "deploymentProofs": [
     {
       "contractName": "AchFeeController",
-      "address": "0x398968610D50596F86cdB65C352e5b583EcEA66f",
-      "transactionHash": "0xdf5a18919cac53ab675ed6da9b2dcf0b1e9f4c38ba3ad604ac35403ffa5ec310",
-      "blockNumber": 18506330,
-      "gasUsed": "617263",
-      "creationBytecodeHash": "0x705250f29e69ac23a1ba9b8d5669468f6163c06b4bed2f86e40cd15f73fec2b8",
-      "runtimeCodeHash": "0x588b035b583e228ffd37c91188d0118368fae66cbf2dd6a8a382e4d84911e03f",
-      "runtimeCodeBytes": 2284
+      "address": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+      "transactionHash": "0x8c57f41bf03a54e8e380845d6bdf00abc83d2da1bbf439e7b06fe3863969fae0",
+      "blockNumber": 18670285,
+      "gasUsed": "1257271",
+      "creationBytecodeHash": "0xa48f67a98f33a47525a00cfe6739bd102daf3b6233aa3c265f6455980a3124d9",
+      "runtimeCodeHash": "0x03fdbee2b0da6b66a429f56be18846a97babd628576f673b19fde9b31fd6e9ce",
+      "runtimeCodeBytes": 5244
     },
     {
       "contractName": "AchVault",
-      "address": "0xB5e3d4B804A3f4a175042eFfC8138a3f9fc4770d",
-      "transactionHash": "0x64c4117e5efaa47a7f67b4ee9d7ab764c659234ad2e836ee3c4dddf86f9e92f7",
-      "blockNumber": 18506335,
+      "address": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+      "transactionHash": "0x3b319e45307e67b77a212e1cebc2ca07fac6a8be97a768cbeea4c561cf1007f3",
+      "blockNumber": 18670290,
       "gasUsed": "563903",
-      "creationBytecodeHash": "0x35b4159bb5be3069068157c269e5bddec0ac70d1d354912a18cc75beeb37e101",
-      "runtimeCodeHash": "0x46203b7ee44f9e67cf66c1aa4720ef77e4273e0f58442b630f3fdfbe8bc8e919",
+      "creationBytecodeHash": "0x70a98005a46e910f8f0c9984ab19c0b30fdfbdc992a6531261c8144c0cd8cc7e",
+      "runtimeCodeHash": "0x8a68378002619cb99c85d5b42428ae4de29c14c3f7eb2c1fb250e871ebc6cf24",
       "runtimeCodeBytes": 2259
     },
     {
       "contractName": "AchV2NativeTokenAdapter",
-      "address": "0x4addA1DB0948A8d5d6E142C6D3d277DaC69534D0",
-      "transactionHash": "0x5ac6f424df0624cb48754853149d88816c23f2b9f349d453eba259a45ce9e228",
-      "blockNumber": 18506341,
-      "gasUsed": "1769455",
-      "creationBytecodeHash": "0xb8e8430c7809d05c0c061752cc724e9248a2e2e0aab082da672a3165a5b6b2da",
-      "runtimeCodeHash": "0x50566ed494da30b878695fe0099090393cd23fe617092f7f93d05fbe3ff0869b",
-      "runtimeCodeBytes": 7719
+      "address": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+      "transactionHash": "0x4b1c7eb8b42f85dc97b167b3ca719f169efd3b46542b27b47847f5ab2cd68234",
+      "blockNumber": 18670296,
+      "gasUsed": "1995959",
+      "creationBytecodeHash": "0xf13fe00383b68843ee6e2b02ae185c38b85f9838dbb086f93cb4b7aa373875cf",
+      "runtimeCodeHash": "0x0be84d554fe83eed2c3e1088c715afe5d70539e30ebee521fccefe3f22211ac6",
+      "runtimeCodeBytes": 8771
     },
     {
       "contractName": "AchV3Router02NativeTokenAdapter",
-      "address": "0x1C45e5cFc201b9c0bf4151b569BCa2AAD1d19B32",
-      "transactionHash": "0xa3a2cfa1a454b360945c18c8e582be5897d0f392ee6ef5644c1be767d7adce8b",
-      "blockNumber": 18506346,
-      "gasUsed": "2868529",
-      "creationBytecodeHash": "0xd70be00602c542656df043657d790b4dd43322b60ea33d6a140f1edd8ca773d0",
-      "runtimeCodeHash": "0xabb2a1426cd69ab9bdff80cbcf572b9fc81afdafda157b4a8a3a818e19b306fc",
-      "runtimeCodeBytes": 12425
+      "address": "0xD4a72c30cDfae65C24BEE00bcc214b336c538da9",
+      "transactionHash": "0x34b0eca6367aa40d750956d3ef7216f118d24b0d9c81e94a0a0233ded6f06083",
+      "blockNumber": 18670301,
+      "gasUsed": "3703364",
+      "creationBytecodeHash": "0xbab878bc98c96d38ab09787866fb2696a3e977195cb29c52312f0a7acd15eb45",
+      "runtimeCodeHash": "0x9012817df62ad8867a0b65d3f84dd1e88497249fd7f9859d12bc97be27a9fe7b",
+      "runtimeCodeBytes": 16193
     },
     {
       "contractName": "AchV4Adapter",
-      "address": "0x284D7F70C818FB7713f56f7050CC9cCD6Fc8dc79",
-      "transactionHash": "0xd5faa7fbbff9656caa5e822b1a776a0988a8ac7072216ccb4ea52f6dea224144",
-      "blockNumber": 18506351,
+      "address": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+      "transactionHash": "0xa5e0ebe0afeadc6bc9a955e586a932c46936b6babb1a9103a58150fb8f3be2da",
+      "blockNumber": 18670308,
       "gasUsed": "1780319",
-      "creationBytecodeHash": "0x6a8f4cb0f8fa0d55746186a72ac3ef16ab91d153e8fd6ff19523cc3f22b34405",
-      "runtimeCodeHash": "0x4a5e86a42732baaedc557c471367d62443d50250d3d020b30dcf5e34ddf6097b",
+      "creationBytecodeHash": "0xcee65a6853b9bded5c66cd61b8c069d3d1de6ad851109ae801bd264af6b1a482",
+      "runtimeCodeHash": "0x8e3acf2f7fdef678d15a298fd88c4a0b62c831cad3c906723f80fc2d443dd82d",
       "runtimeCodeBytes": 7874
     },
     {
       "contractName": "AchQuoteEngine",
-      "address": "0xDF0827884597e900a6a698cf2432eAaC7dEe7D99",
-      "transactionHash": "0xf773d6d7013b533ca312b60940b71a18654bb9fc82d133de6857e48d2d4cbc8b",
-      "blockNumber": 18506356,
-      "gasUsed": "2752429",
-      "creationBytecodeHash": "0xc3d7a0a56592c771a225dd2aead77db47e2c56e9ead97ce9a94439f76961f8f9",
-      "runtimeCodeHash": "0xc940fa8f1acbcd43d05a1d125f559e241e3ca202ae1ffadd3d62ee656e7f5ca7",
-      "runtimeCodeBytes": 11540
+      "address": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+      "transactionHash": "0xe504752d8eb417e486b37c636d81085887e1b6cd4a2eb850b89098a839251918",
+      "blockNumber": 18670314,
+      "gasUsed": "2707736",
+      "creationBytecodeHash": "0x0bce1ab6dacd624cd03e8b517bd2971caa26cfb0ba2d8d565442c3387cee6939",
+      "runtimeCodeHash": "0x8004d90094b51bf1bdb90b3ae64a966de022e81b32a228d06ae7fe25e66149b0",
+      "runtimeCodeBytes": 12041
     },
     {
       "contractName": "AchExecutionRouter",
-      "address": "0xa30F267cA7a4883AdcC19D445d3711e7B43A6F56",
-      "transactionHash": "0x4723a7e88ce4838e9f1f03c94fe54c55f7ae0b1e0152fe887932aba6323f4b2e",
-      "blockNumber": 18506376,
-      "gasUsed": "4077452",
-      "creationBytecodeHash": "0xc2b46cf2774fd677ec836c6d5ff8849759d12438d68bb2d1df7b59036f71adc5",
-      "runtimeCodeHash": "0x82fd0b2704b8992004956375adae614d0d0c6e7fe3f21102a6c2039a03e6ce21",
-      "runtimeCodeBytes": 18324
+      "address": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+      "transactionHash": "0x5fe442a286aa30004cab8c4a96a8fc84d5d2c6489d255585a246442fb423a839",
+      "blockNumber": 18670332,
+      "gasUsed": "3822610",
+      "creationBytecodeHash": "0xece38a572ba54e2db17f0db86854ba80966c4071933988cb51bf4f7f9baf962c",
+      "runtimeCodeHash": "0xc26a1287a70597bcabc1c871f048959ab20152dbf20194a92d5d28cde43b1497",
+      "runtimeCodeBytes": 17239
     }
   ],
   "configurationTransactions": [
     {
       "label": "QuoteEngine.addAdapter(V2)",
-      "transactionHash": "0x0417e5ae0a2f4731f10cfb06bb7c5d77fdad3fb261fff9cf137dc8d1ae66c471",
-      "blockNumber": 18506362,
-      "gasUsed": "237293"
+      "transactionHash": "0x85d3d0780ce20f8492ce6e1db38a980c51105b686a5baaf6b0d9821e69973c60",
+      "blockNumber": 18670319,
+      "gasUsed": "238191"
     },
     {
       "label": "QuoteEngine.addAdapter(V3)",
-      "transactionHash": "0xe29b35175566ccb21ebe8472a831c5c845fe1d03c9e98f3468f25fb375bc7748",
-      "blockNumber": 18506366,
-      "gasUsed": "240538"
+      "transactionHash": "0x1fa3de96bd1ecd5e5af7857ee2493f6e9f6fbd36dfa3afd37324c63358fd9459",
+      "blockNumber": 18670323,
+      "gasUsed": "241449"
     },
     {
       "label": "QuoteEngine.addAdapter(V4)",
-      "transactionHash": "0x99c9642ae99876fd2b4f6c38e7c66e9bd182de07b1015f240646097212ab3a84",
-      "blockNumber": 18506370,
-      "gasUsed": "159950"
+      "transactionHash": "0xc0359079faad53e4a4fde9e520c838a2c6a4e548d7c0d5cfa57b76ce7fc8d520",
+      "blockNumber": 18670327,
+      "gasUsed": "160935"
     },
     {
       "label": "Vault.setRouter",
-      "transactionHash": "0xd22745d7c65788fba7ae5e6ceee89c201571a8efe4c79e86cc74b0fc5bf56440",
-      "blockNumber": 18506380,
+      "transactionHash": "0xd611d07e1b7d68b72fe6fadadf3b1beeb822c040956c5ee59eedb6a186a009dc",
+      "blockNumber": 18670339,
       "gasUsed": "49917"
     },
     {
       "label": "QuoteEngine.setRouter",
-      "transactionHash": "0xc2320843cbaaf755383d2202506a87fa5286ee5c57df7d266034e7c5ad622ea1",
-      "blockNumber": 18506383,
-      "gasUsed": "47563"
+      "transactionHash": "0x88a88c23ac0bdac7eef5c7d15d7834cb4c5fd0ea08356d6d94a34f497e5a4543",
+      "blockNumber": 18670342,
+      "gasUsed": "30573"
     },
     {
       "label": "V2.setExecutor",
-      "transactionHash": "0x8fcae2d0a1028831444faacafd5601f1b6ad7e6dc713ccbae0a4c366d3595582",
-      "blockNumber": 18506387,
+      "transactionHash": "0xe56d3f3fd8635d2bd77a6095bcdfb93657329d4f654bc3d687325dcc4b6a072f",
+      "blockNumber": 18670346,
       "gasUsed": "30091"
     },
     {
       "label": "V3.setExecutor",
-      "transactionHash": "0x37a797f677757b4e0b094c3b61c86fea39ead671465bcd79bf451920368e881b",
-      "blockNumber": 18506391,
+      "transactionHash": "0x45998753cdfacc04bcaf8d5b78f02f5a4cd8aa678d6d0eb562187d4c998c3e6c",
+      "blockNumber": 18670351,
       "gasUsed": "47205"
     },
     {
       "label": "V4.setExecutor",
-      "transactionHash": "0x8b8d7a9d3640b101ee8f91a89204d2b13b819cb79786ca8f01d5ff22ac791175",
-      "blockNumber": 18506396,
+      "transactionHash": "0x4a276195a0becdbc8a62abfd6174da793aa6bca944a61d5354deb55eae6c442d",
+      "blockNumber": 18670354,
       "gasUsed": "47299"
     },
     {
       "label": "V2.addIntermediate(0x3600000000000000000000000000000000000000)",
-      "transactionHash": "0x4e8059b781fd3a046dee8e9921d15aa2f0d7a01e199a102eab2f33e77b443b0d",
-      "blockNumber": 18506401,
-      "gasUsed": "91173"
+      "transactionHash": "0x398c0e420074443477c9d1e5e8dc1a2897d9de09a51926a51f16eff88df526fa",
+      "blockNumber": 18670357,
+      "gasUsed": "91217"
     },
     {
       "label": "V3.addIntermediate(0x3600000000000000000000000000000000000000)",
-      "transactionHash": "0x0e58039a4c80d207483f5272f19a31c6fbd8fb2a286db604672caaa596b18161",
-      "blockNumber": 18506406,
-      "gasUsed": "91302"
+      "transactionHash": "0x5439bcf26e376e343bc5befb3e892ae9fbd35b7ff1386d426b603ca9177c790b",
+      "blockNumber": 18670361,
+      "gasUsed": "91412"
     },
     {
       "label": "V2.setMaxHops",
-      "transactionHash": "0x93d0ee49b6c2476c5d1f25c7c5669929856fae736e55705f0f17efee2c265e18",
-      "blockNumber": 18506409,
-      "gasUsed": "28885"
+      "transactionHash": "0x02a2017e5da7561a0e5097977903c0575595643dab18fedc0da62adead65976a",
+      "blockNumber": 18670364,
+      "gasUsed": "28907"
     },
     {
       "label": "V3.setFeeTiers",
-      "transactionHash": "0xe8b255b9c6a431abd5d02a98d0de9ece73f88cfb2777b6d960d23632b62b8fc1",
-      "blockNumber": 18506412,
-      "gasUsed": "41579"
+      "transactionHash": "0xe0d4fa1f83b4019aa6ef42501cc58d5696f9be357e7a45ea7bf7270dacbb5734",
+      "blockNumber": 18670368,
+      "gasUsed": "41667"
     },
     {
       "label": "V3.setFeeSplitBps",
-      "transactionHash": "0xbd2af665c2e83d58d233ef322e2a59fac602bdac1e115d38663978a320bec8b3",
-      "blockNumber": 18506417,
+      "transactionHash": "0xc466bc864e7ddb25019898cfdf5c02d33ef0f65a7eb37cd02eade9320063f27a",
+      "blockNumber": 18670372,
       "gasUsed": "39158"
     }
   ],
-  "timestamp": "2026-08-31T22:22:15.218Z",
+  "timestamp": "2026-09-01T21:25:41.298Z",
   "gas": {
-    "deploymentGas": "14429350",
-    "configurationGas": "1151953",
-    "totalGas": "15581303",
+    "deploymentGas": "15831162",
+    "configurationGas": "1138021",
+    "totalGas": "16969183",
     "gasPriceWei": "20000000000",
-    "totalCostNative": "0.31162606"
+    "totalCostNative": "0.33938366"
   },
   "extraSources": [
     {
       "kind": "v2",
-      "adapter": "0xe3d1a9Bb357b9bF240030be6A099d1fD462aF411",
+      "adapter": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
       "protocol": 1,
       "sourceId": "ACHSWAP_V2",
       "sourceIdBytes32": "0x414348535741505f563200000000000000000000000000000000000000000000",
-      "liquidityDomain": "0xcfc341e7bae7a13e9e6c8b9e5fee138c208e1e9ccc20d01cb24362622395a790",
+      "liquidityDomain": "0x7c1309f17a733ca4350031022d90c4a26d596f8b7eceb95f3d513486dd18bb68",
       "adapterIndex": 3,
       "adapterMask": "8",
-      "router": "0x688f261FEFD08E223Acdc1FbDA128B97A86C9435",
-      "factory": "0x7306Ce4B90E950cA699B298cc0a98465a16b03B2",
+      "router": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "factory": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
       "quoter": "0x0000000000000000000000000000000000000000",
       "poolManager": "0x0000000000000000000000000000000000000000",
       "nativeProfile": "arc-native",
@@ -289,26 +287,26 @@
       "v4Pools": [],
       "deploymentProof": {
         "contractName": "AchV2NativeTokenAdapter",
-        "address": "0xe3d1a9Bb357b9bF240030be6A099d1fD462aF411",
-        "transactionHash": "0x9eb9c27f996e3dd909752729d688996dd8797786da750ed88a452af5cd32f1d4",
-        "blockNumber": 18506920,
-        "creationBytecodeHash": "0xb8e8430c7809d05c0c061752cc724e9248a2e2e0aab082da672a3165a5b6b2da",
-        "runtimeCodeHash": "0x48d1689b1785f54dd6a08b4295340fe888660136379651fe8840a94a7a4d3c25"
+        "address": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+        "transactionHash": "0x2221f0d8bd17647a79cd407668446b97a9efb7aa40ca494c6b2901044cb50ede",
+        "blockNumber": 18670461,
+        "creationBytecodeHash": "0xf13fe00383b68843ee6e2b02ae185c38b85f9838dbb086f93cb4b7aa373875cf",
+        "runtimeCodeHash": "0x0caa9073fb56ca8fa8e0028b6003ff3df7f2b6ce99dac7c8ed6cd677d8d8d93b"
       },
-      "timestamp": "2026-08-31T22:26:36.736Z"
+      "timestamp": "2026-09-01T21:26:32.928Z"
     },
     {
       "kind": "v3",
-      "adapter": "0x600e6fA2CC9367e1624203C488B00f6505E86fcF",
+      "adapter": "0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5",
       "protocol": 2,
       "sourceId": "ACHSWAP_V3",
       "sourceIdBytes32": "0x414348535741505f563300000000000000000000000000000000000000000000",
-      "liquidityDomain": "0x28621b348353b09f41d5c1ddc4331d495760302ef7561572860440b599f296a7",
+      "liquidityDomain": "0x0b67f8e75915c8c15e70f0722098d965d2621fdf61a555e2f819e476b6801bae",
       "adapterIndex": 4,
       "adapterMask": "16",
-      "router": "0x7c439b8Cc0C63b28Ab42DcA3c7899c004Ff5BC7f",
-      "factory": "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
-      "quoter": "0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9",
+      "router": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+      "factory": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+      "quoter": "0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058",
       "poolManager": "0x0000000000000000000000000000000000000000",
       "nativeProfile": "arc-native",
       "routerModel": "legacy",
@@ -335,13 +333,13 @@
       "v4Pools": [],
       "deploymentProof": {
         "contractName": "AchV3NativeTokenAdapter",
-        "address": "0x600e6fA2CC9367e1624203C488B00f6505E86fcF",
-        "transactionHash": "0xc811f2ed3cf0c1b30edafe11574cd6f4c2f982230e461a2cce25aa8c133d06f3",
-        "blockNumber": 18506983,
-        "creationBytecodeHash": "0x1adc05d82d5dae87e9be070891a97d8a0ef98880ae4bccf20e4f89ecd467ef07",
-        "runtimeCodeHash": "0x511c12b30f9962748c93ba0044637664c2d019c8cd7e20e385bcae24eb6c2475"
+        "address": "0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5",
+        "transactionHash": "0xdffd5ee08b0af9227a9dd8e21005713b796858b94b9c057c14f2def8f613b948",
+        "blockNumber": 18670537,
+        "creationBytecodeHash": "0x3fe47a78df62bc7a4f8b09347541947de9a65ba6e18d26ca93fe9bfd56126e58",
+        "runtimeCodeHash": "0x9a5d5e6cab3ca8b79546d9cb24de93c8337881c0c59af8d7e51a4c91ff24638f"
       },
-      "timestamp": "2026-08-31T22:27:11.783Z"
+      "timestamp": "2026-09-01T21:27:14.429Z"
     }
   ]
 }
