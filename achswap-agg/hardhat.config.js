@@ -35,6 +35,34 @@ module.exports = {
     artifacts: "./artifacts",
   },
   networks: {
+    /**
+     * Arc Mainnet forked into a local chain.
+     *
+     * Enabled only when FORK_ARC=1, so the ordinary suite stays offline and fast. Arc
+     * serves historical state (eth_getCode and eth_getStorageAt at an older block both
+     * answer), which is what makes forking possible at all — and forking is the only
+     * way to exercise the real adapters against the real pools, since a unit test has
+     * no Uniswap deployment behind them.
+     */
+    hardhat: process.env.FORK_ARC === "1"
+      ? {
+          chainId: 5042,
+          // Hardhat has no hardfork history for chain 5042, so it must be told which
+          // rules to execute historical blocks under.
+          hardfork: "cancun",
+          enableTransientStorage: true,
+          // Hardhat ships a hardfork history only for chains it knows. Without this it
+          // refuses to execute any historical block on 5042.
+          chains: { 5042: { hardforkHistory: { cancun: 0 } } },
+          // The quote engine's search is a long chain of external calls; the default
+          // cap cuts an eth_call off mid-search on a fork.
+          blockGasLimit: 200_000_000,
+          forking: {
+            url: process.env.ARC_RPC_URL || "",
+            blockNumber: process.env.FORK_BLOCK ? Number(process.env.FORK_BLOCK) : undefined,
+          },
+        }
+      : {},
     arcTestnet: {
       url: process.env.ARC_TESTNET_RPC || "https://rpc.testnet.arc.network",
       accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
