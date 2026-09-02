@@ -20,6 +20,8 @@
     "deploy:rwa:arc": "hardhat --config hardhat.rwa.config.js run scripts/deploy-rwa.js --network arcTestnet",
     "smoke:rwa:arc": "hardhat --config hardhat.rwa.config.js run scripts/smoke-rwa.js --network arcTestnet",
     "deploy:arcmain": "hardhat run scripts/deploy.js --network arcMainnet",
+    "deploy:native-adapter:arcmain": "hardhat run scripts/deploy-native-adapter.js --network arcMainnet",
+    "deploy:native-adapter:arc": "hardhat run scripts/deploy-native-adapter.js --network arcTestnet",
     "configure:arcmain": "hardhat run scripts/configure.js --network arcMainnet",
     "add-source:arcmain": "hardhat run scripts/add-source.js --network arcMainnet",
     "inspect-router:arcmain": "hardhat run scripts/inspect-router.js --network arcMainnet",
