@@ -53,17 +53,17 @@ interface IAchExecutionRouter {
  *
  * Each leg is a full aggregator swap, so **the protocol fee is charged once per leg**.
  * Two legs at the current 30 bps cost about 60 bps rather than 30. That is the price
- * of not redeploying the core, and it is only ever paid on a route that has no direct
- * alternative — the frontend compares net-of-fee outputs and prefers a direct route
- * whenever one exists. A single-fee version requires the core redeploy above.
+ * of reusing the core. The frontend compares final net output against end-to-end
+ * routes, so an extra leg must justify its fee. A single-fee version requires a
+ * different core entry point.
  *
  * ── Accounting ──────────────────────────────────────────────────────────────
  *
  * Every amount that moves between legs is a measured balance delta, never a quoted
  * figure: a leg's real output is what the next leg spends. That is what makes a
  * transfer-taxed intermediate safe, and it is also why a balance sitting here from a
- * previous caller can never be spent — each leg reads the balance immediately before
- * and after its own call and uses only the difference.
+ * previous caller can never be spent. The immutable execution router measures each
+ * leg recipient's balance delta and returns that exact amount.
  *
  * ── Slippage ────────────────────────────────────────────────────────────────
  *
@@ -148,9 +148,10 @@ contract AchMultiHopRouter is ReentrancyGuardTransient {
 
         // Legs before the last settle here, so their output can fund the next one.
         for (uint256 i = 0; i < legs.length - 1; i++) {
-            uint256 before = IERC20(legs[i].tokenOut).balanceOf(address(this));
-            _runLeg(carriedToken, carried, legs[i], address(this), referrer, maxFeeBps, deadline);
-            carried = IERC20(legs[i].tokenOut).balanceOf(address(this)) - before;
+            // AchExecutionRouter already returns its recipient's actual balance
+            // delta (including transfer taxes), not the adapter's reported output.
+            // Reuse it instead of paying for the same two balanceOf calls again.
+            carried = _runLeg(carriedToken, carried, legs[i], address(this), referrer, maxFeeBps, deadline);
             require(carried > 0, "empty hop");
             carriedToken = legs[i].tokenOut;
         }
@@ -206,7 +207,7 @@ contract AchMultiHopRouter is ReentrancyGuardTransient {
         address referrer,
         uint16  maxFeeBps,
         uint256 deadline
-    ) private {
+    ) private returns (uint256 netOut) {
         uint256 value;
         if (tokenIn == address(0)) {
             value = amountIn;
@@ -214,7 +215,7 @@ contract AchMultiHopRouter is ReentrancyGuardTransient {
             IERC20(tokenIn).forceApprove(executionRouter, amountIn);
         }
 
-        IAchExecutionRouter(executionRouter).swapWithSourceMaskAndMaxFee{value: value}(
+        netOut = IAchExecutionRouter(executionRouter).swapWithSourceMaskAndMaxFee{value: value}(
             tokenIn,
             leg.tokenOut,
             amountIn,

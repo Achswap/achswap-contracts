@@ -91,11 +91,13 @@ function routeFor(adapterIdx, amountIn, amountOut) {
  * Exactly the shape that has no route today — EURC to 401K through USDC, with the
  * halves living on Uniswap V3 and Uniswap V2 respectively.
  */
-async function setupTwoLeg({ amountIn = ethers.parseEther("10"), grossB = ethers.parseEther("20"), grossC = ethers.parseEther("50") } = {}) {
+async function setupTwoLeg({ amountIn = ethers.parseEther("10"), grossB = ethers.parseEther("20"), grossC = ethers.parseEther("50"), intermediateTaxBps = 0 } = {}) {
   const [owner, user, recipient] = await ethers.getSigners();
 
   const tokenA = await deploy("MockERC20", ["A", "A", 18]);
-  const tokenB = await deploy("MockERC20", ["B", "B", 18]);
+  const tokenB = intermediateTaxBps
+    ? await deploy("MockFeeOnTransferERC20", ["B", "B", 18, intermediateTaxBps])
+    : await deploy("MockERC20", ["B", "B", 18]);
   const tokenC = await deploy("MockERC20", ["C", "C", 18]);
   const core = await deployCore(owner.address);
 
@@ -188,6 +190,20 @@ describe("AchMultiHopRouter", function () {
   });
 
   describe("amounts are measured, never assumed", function () {
+    it("rolls back a taxed intermediate when the next adapter cannot accept transfer taxes", async function () {
+      const s = await setupTwoLeg({ intermediateTaxBps: 1000 });
+      const dust = ethers.parseEther("500");
+      await s.tokenB.mint(s.multiHop.target, dust);
+      const before = await s.tokenA.balanceOf(s.user.address);
+      await expectRevert(s.multiHop.connect(s.user).swapMultiHop(
+        s.tokenA.target, s.amountIn, s.legs, s.recipient.address, ZERO, 100, FAR_DEADLINE,
+      ), "adapter rejects taxed input");
+      assert.equal(await s.tokenA.balanceOf(s.user.address), before);
+      assert.equal(await s.tokenB.balanceOf(s.multiHop.target), dust);
+      assert.equal(await s.tokenC.balanceOf(s.recipient.address), 0n);
+      assert.equal(await s.tokenB.allowance(s.multiHop.target, s.router.target), 0n);
+    });
+
     it("spends what leg one actually delivered, not what it quoted", async function () {
       const s = await setupTwoLeg();
       // Leg 2's route is keyed to the post-fee amount. If the contract had passed the
