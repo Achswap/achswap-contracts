@@ -5,7 +5,7 @@
   "chainId": 5042,
   "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
   "contracts": {
-    "multiHopRouter": "0x733d5B3f696F678C6582af4Cc564d31255a964b0"
+    "multiHopRouter": "0xbc66DbbD4f0753850f5401C3ca12B7AE021A17E6"
   },
   "dependencies": {
     "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA"
@@ -14,8 +14,8 @@
   "feeModel": "one protocol fee per leg",
   "build": {
     "sourceRevision": {
-      "commit": "944e4bccc5075f125f86ae344ba8d0793eeb0296",
-      "dirty": true
+      "commit": "3c4ba7d1b50e4138d1222b7fcad950050ca9d89e",
+      "dirty": false
     },
     "solc": "0.8.24",
     "optimizer": {
@@ -26,13 +26,21 @@
     "viaIR": true
   },
   "deploymentProof": {
-    "transactionHash": "0xa4dccab3ce327793672da1a90ee7f6926a76f8487417ba637b50abb8ef3dabfa",
-    "blockNumber": 18815711,
-    "gasUsed": "797159",
+    "transactionHash": "0xe8a6e45a4a61e062b021d74beced1535e26bac64a11dc9e280129563cf61fef7",
+    "blockNumber": 20133017,
+    "gasUsed": "695022",
     "gasPriceWei": "20000000000",
-    "costNative": "0.01594318",
-    "creationBytecodeHash": "0x4ee526c5a0b61f509bd6389dc2057d1220abbf0d15ae2cac626810a96106300f",
-    "runtimeCodeHash": "0x37a637aa3a5a885c2e80813de0a3c038c1818914d81d30b34c8b62bc0dc6b189",
-    "runtimeCodeBytes": 3434
+    "costNative": "0.01390044",
+    "creationBytecodeHash": "0x7ddaa5fc5ac36d2613324c622f73cce7bcb7fe2261578e946a1490dac95c5182",
+    "runtimeCodeHash": "0x8d1dd1febbcb51e2f01d221c42b624e8d5dceb7c0dced56677efe355f71a47e4",
+    "runtimeCodeBytes": 2958
+  },
+  "verification": {
+    "checkedAt": "2026-09-10T11:43:20.121Z",
+    "receiptSuccess": true,
+    "creationCalldataMatchesArtifact": true,
+    "runtimeMatchesCompiledArtifactWithImmutables": true,
+    "executionRouterBindingVerified": true,
+    "maxLegsVerified": 3
   }
 }
