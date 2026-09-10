@@ -1,0 +1,105 @@
+{
+  "chainId": 5042,
+  "wallet": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+  "router": "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+  "quoter": "0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7",
+  "positionManager": "0x2743b771659fD9CE13970d7367e7e84AF6a31049",
+  "transactions": {
+    "approveSeedUsdc": {
+      "hash": "0xe7a72591241ea4e77ce592c1a3ab79341b3149d4f1c362e2676b2860b3ca78fe",
+      "status": 1,
+      "blockNumber": 19939648,
+      "gasUsed": "55426",
+      "gasCostNative": "0.00110852"
+    },
+    "approveSeedEurc": {
+      "hash": "0x56d70b501b38a2857107969e286d6849ab96b862fc9fb8c06b545f7e2e001cf6",
+      "status": 1,
+      "blockNumber": 19939737,
+      "gasUsed": "55425",
+      "gasCostNative": "0.0011085"
+    },
+    "seed": {
+      "hash": "0x9d2491c13a74ce7e69e7890a17181838195d2ceed609fdbf100df68dffad743f",
+      "status": 1,
+      "blockNumber": 19939741,
+      "gasUsed": "5162868",
+      "gasCostNative": "0.10325736"
+    },
+    "clearSeedUsdc": {
+      "hash": "0x382f20c4d55400ef45c453acf6bcb01e5cbb7bf8551b0d80ec945645ccd5c850",
+      "status": 1,
+      "blockNumber": 19939748,
+      "gasUsed": "33502",
+      "gasCostNative": "0.00067004"
+    },
+    "clearSeedEurc": {
+      "hash": "0xe30c4b48fb446b5d0e5dc271bfedb583ba66b8f073f83f292163d2b5efccea99",
+      "status": 1,
+      "blockNumber": 19939756,
+      "gasUsed": "33501",
+      "gasCostNative": "0.00067002"
+    },
+    "approveAtomicEurc": {
+      "hash": "0x7092f97df92afca70c325b15bb5188d850d57afbc48ca04b2d11196e1cfa371b",
+      "status": 1,
+      "blockNumber": 19940080,
+      "gasUsed": "55413",
+      "gasCostNative": "0.00110826"
+    },
+    "approveAtomicUsdc": {
+      "hash": "0xa47af4d95f4b961bc00a80bc8b2a3d95cc885abbd175a285c2dd1cc95b13e34a",
+      "status": 1,
+      "blockNumber": 19940085,
+      "gasUsed": "55414",
+      "gasCostNative": "0.00110828"
+    },
+    "atomicSwap": {
+      "hash": "0xacf87305d123b282fc4b44c1dd22d84a4c50a17a770ea1eb558cbf1ef756fed2",
+      "status": 1,
+      "blockNumber": 19940094,
+      "gasUsed": "649853",
+      "gasCostNative": "0.01299706"
+    }
+  },
+  "seedPlan": {
+    "token0": "0x3600000000000000000000000000000000000000",
+    "token1": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+    "fee": 3000,
+    "referencePair": "0x1D5423C45eD251Af2fE91746a828CC556c342fe3",
+    "referenceReserves": [
+      "191856",
+      "100087"
+    ],
+    "sqrtPriceX96": "57224331366237719059540772027",
+    "tickLower": -16560,
+    "tickUpper": 887220,
+    "amount0Desired": "25000",
+    "amount1Desired": "6000",
+    "amount0Min": "24500",
+    "amount1Min": "1",
+    "recipient": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "seed": {
+    "pool": "0x7Eb79EdB12953Eda674D0B66Ecd97CC1a4036B6C",
+    "tokenId": "1",
+    "liquidity": "18056",
+    "usdcAmount": "24999",
+    "eurcAmount": "5152"
+  },
+  "atomicSwap": {
+    "eurcIn": "250",
+    "usdcIn": "250",
+    "quoterSellOut": "1264",
+    "simulatedSellOut": "1264",
+    "simulatedBuyOut": "50",
+    "sellMin": "1238",
+    "buyMin": "49",
+    "actualUsdcOut": "1264",
+    "actualEurcOut": "50",
+    "transactionHash": "0xacf87305d123b282fc4b44c1dd22d84a4c50a17a770ea1eb558cbf1ef756fed2"
+  },
+  "status": "pool-funded-round-trip-passed",
+  "completedAt": "2026-09-09T08:34:52.294Z"
+}

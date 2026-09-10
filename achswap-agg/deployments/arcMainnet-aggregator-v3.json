@@ -340,6 +340,52 @@
         "runtimeCodeHash": "0x9a5d5e6cab3ca8b79546d9cb24de93c8337881c0c59af8d7e51a4c91ff24638f"
       },
       "timestamp": "2026-09-01T21:27:14.429Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+      "protocol": 2,
+      "sourceId": "SYNTHRA_V3",
+      "sourceIdBytes32": "0x53594e544852415f563300000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x11b3b0055bb4df248dc09a5447dbac8cf1b7c90ddf4f8c15e1b95f516ef24758",
+      "adapterIndex": 5,
+      "adapterMask": "32",
+      "router": "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+      "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+      "quoter": "0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "router02",
+      "adapterContract": "AchV3Router02NativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "v3FeeSplits": [
+        2000,
+        3000,
+        5000,
+        7000,
+        8000
+      ],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV3Router02NativeTokenAdapter",
+        "address": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+        "transactionHash": "0x96f2482b9325996970fd68509c95dcc0a09e439c13e2b9070a849fc37cab0794",
+        "blockNumber": 19940191,
+        "creationBytecodeHash": "0xbab878bc98c96d38ab09787866fb2696a3e977195cb29c52312f0a7acd15eb45",
+        "runtimeCodeHash": "0x23a7c8e4069b7d252d93d5198c9329314203aa4a0877b9a4139b2a1bd73556e3"
+      },
+      "timestamp": "2026-09-09T08:35:52.349Z"
     }
   ]
 }
