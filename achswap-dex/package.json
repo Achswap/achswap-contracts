@@ -8,7 +8,8 @@
     "compile": "hardhat compile",
     "init-hash": "hardhat run scripts/init-code-hash.js",
     "deploy:v2:arcmain": "hardhat run scripts/deploy-v2.js --network arcMainnet",
-    "deploy:v3:arcmain": "hardhat run scripts/deploy-v3.js --network arcMainnet"
+    "deploy:v3:arcmain": "hardhat run scripts/deploy-v3.js --network arcMainnet",
+    "set-v2-fees:arcmain": "hardhat run scripts/set-v2-fees.js --network arcMainnet"
   },
   "dependencies": {
     "@openzeppelin/contracts": "3.4.2-solc-0.7",
