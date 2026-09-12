@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "project": "achswap-v2",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contracts": {
+    "factory": "0x7306Ce4B90E950cA699B298cc0a98465a16b03B2",
+    "router02": "0x688f261FEFD08E223Acdc1FbDA128B97A86C9435"
+  },
+  "dependencies": {
+    "weth": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f",
+    "feeToSetter": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "pairInitCodeHash": "0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8",
+  "build": {
+    "sourceRevision": {
+      "commit": "d1d1c8e7469ce23fd423bd9de71b22b62dd6717d",
+      "dirty": true
+    },
+    "solc": {
+      "core": "0.5.16",
+      "periphery": "0.6.6"
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 999999
+    },
+    "evmVersion": "istanbul"
+  },
+  "deploymentProofs": [
+    {
+      "contractName": "AchSwapV2Factory",
+      "address": "0x7306Ce4B90E950cA699B298cc0a98465a16b03B2",
+      "constructorArgs": [
+        "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+      ],
+      "transactionHash": "0x5a95496d4b63463e666caf77782c98ffed94c991f24446c3796ada149ee90836",
+      "blockNumber": 18506607,
+      "gasUsed": "3051499",
+      "creationBytecodeHash": "0x8ca29ab4ec305f1750e6b62e1d496de81e274f05421c66f7a5987d7d74be0289",
+      "runtimeCodeHash": "0x881e11fa579bd13a6a35415de8995595c1d61002af8103ea4f4a341ee7da0c85",
+      "runtimeCodeBytes": 13859
+    },
+    {
+      "contractName": "AchSwapV2Router02",
+      "address": "0x688f261FEFD08E223Acdc1FbDA128B97A86C9435",
+      "constructorArgs": [
+        "0x7306Ce4B90E950cA699B298cc0a98465a16b03B2",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+      ],
+      "transactionHash": "0x2b6268769c66d1bcc472b9e6ce531f97ef8cc984c0c63d21e41d5402e783c28c",
+      "blockNumber": 18506617,
+      "gasUsed": "4769222",
+      "creationBytecodeHash": "0xaa4c2b941b6f1f1d97e529c45e51a0b7fa7af990fe28f265070dec7fbe8e69ee",
+      "runtimeCodeHash": "0xbddce68554f812c521a14110b36a40a0e41aa059f85cdf4faa13c7dadb38ab31",
+      "runtimeCodeBytes": 21996
+    }
+  ],
+  "configurationTransactions": [],
+  "gas": {
+    "deploymentGas": "7820721",
+    "configurationGas": "0",
+    "totalGas": "7820721",
+    "gasPriceWei": "20000000000",
+    "totalCostNative": "0.15641442"
+  },
+  "timestamp": "2026-08-31T22:23:57.419Z",
+  "staleSource": {
+    "reason": "LP token symbol was UNI-V2 at deploy time and is now ACH-V2 in the source tree.",
+    "effect": "The symbol is part of the pair creation code, so this factory's pairs are derived from the init code hash recorded above, not the one the current source produces. A router built from the current tree resolves this factory's pairs to addresses with no code.",
+    "deployedPairInitCodeHash": "0xb91ebce8a4385505f5072c73d4254fa507da60cf1049e290fdd6c2ab72ad41a8",
+    "currentSourcePairInitCodeHash": "0x52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0",
+    "toAdopt": "Redeploy factory and router02 together, then migrate liquidity from the two pairs on the old factory."
+  }
+}

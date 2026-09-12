@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 3,
+  "contractsRelease": "2026-07-production-aggregator-v3",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "admin": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "adminHandoffPendingAcceptance": false,
+  "contracts": {
+    "feeController": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+    "vault": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+    "v2Adapter": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+    "v3Adapter": "0xD4a72c30cDfae65C24BEE00bcc214b336c538da9",
+    "v4Adapter": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+    "quoteEngine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+    "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+    "gasless": null
+  },
+  "fee": {
+    "initialFeeBps": 30,
+    "maximumFeeBps": 100,
+    "increaseDelaySeconds": 172800,
+    "feeRecipient": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "liquidityDomains": {
+    "v2": "0x31202e6fd671e27b8030b4d9a11041a5e888d66e1c497f644d94cbf3a35d54ab",
+    "v3": "0xb5861e61ab019a180974fe9d5fb8b13659a8530fe7d05e8f80153d9b60329afc",
+    "v4": "0x4a73069b1fcb47facae0a981c1254a6343f61fb49fa03c6b6f003c6447a1c968"
+  },
+  "adapterContracts": {
+    "v2": "AchV2NativeTokenAdapter",
+    "v3": "AchV3Router02NativeTokenAdapter",
+    "v4": "AchV4Adapter"
+  },
+  "dependencies": {
+    "nativeProfile": "arc-native",
+    "v2RouterModel": "fee-on-transfer",
+    "v3RouterModel": "router02",
+    "v2Router": "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+    "v2Factory": "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba",
+    "v3Router": "0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77",
+    "v3Factory": "0xf0db7b58379503491d857dB50AC9ece64c653918",
+    "v3Quoter": "0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468",
+    "wusdc": "0x0000000000000000000000000000000000000000",
+    "nativeAsset": "0x3600000000000000000000000000000000000000",
+    "v2NativeAsset": "0x3600000000000000000000000000000000000000",
+    "v3NativeAsset": "0x3600000000000000000000000000000000000000",
+    "nativeScale": 1000000000000,
+    "deployGasless": false,
+    "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+    "v4Router": "0x4fcA4a51Ab4F23A7447b3284fBd7D73289A89Fb1",
+    "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    "intermediates": [
+      "0x3600000000000000000000000000000000000000"
+    ],
+    "v2MaxHops": 2,
+    "v3FeeTiers": [
+      100,
+      500,
+      3000,
+      10000
+    ],
+    "v3FeeSplitBps": [
+      2000,
+      3000,
+      5000,
+      7000,
+      8000
+    ],
+    "quoteSearchParams": [],
+    "v4Pools": []
+  },
+  "build": {
+    "sourceRevision": {
+      "commit": "6e6c7d614da2949ceec36924b4a098502cd6a40e",
+      "dirty": true
+    },
+    "solcVersion": "0.8.24",
+    "compilerSettings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "evmVersion": "cancun",
+      "viaIR": true,
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ],
+          "": [
+            "ast"
+          ]
+        }
+      }
+    }
+  },
+  "deploymentProofs": [
+    {
+      "contractName": "AchFeeController",
+      "address": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+      "transactionHash": "0x8c57f41bf03a54e8e380845d6bdf00abc83d2da1bbf439e7b06fe3863969fae0",
+      "blockNumber": 18670285,
+      "gasUsed": "1257271",
+      "creationBytecodeHash": "0xa48f67a98f33a47525a00cfe6739bd102daf3b6233aa3c265f6455980a3124d9",
+      "runtimeCodeHash": "0x03fdbee2b0da6b66a429f56be18846a97babd628576f673b19fde9b31fd6e9ce",
+      "runtimeCodeBytes": 5244
+    },
+    {
+      "contractName": "AchVault",
+      "address": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+      "transactionHash": "0x3b319e45307e67b77a212e1cebc2ca07fac6a8be97a768cbeea4c561cf1007f3",
+      "blockNumber": 18670290,
+      "gasUsed": "563903",
+      "creationBytecodeHash": "0x70a98005a46e910f8f0c9984ab19c0b30fdfbdc992a6531261c8144c0cd8cc7e",
+      "runtimeCodeHash": "0x8a68378002619cb99c85d5b42428ae4de29c14c3f7eb2c1fb250e871ebc6cf24",
+      "runtimeCodeBytes": 2259
+    },
+    {
+      "contractName": "AchV2NativeTokenAdapter",
+      "address": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+      "transactionHash": "0x4b1c7eb8b42f85dc97b167b3ca719f169efd3b46542b27b47847f5ab2cd68234",
+      "blockNumber": 18670296,
+      "gasUsed": "1995959",
+      "creationBytecodeHash": "0xf13fe00383b68843ee6e2b02ae185c38b85f9838dbb086f93cb4b7aa373875cf",
+      "runtimeCodeHash": "0x0be84d554fe83eed2c3e1088c715afe5d70539e30ebee521fccefe3f22211ac6",
+      "runtimeCodeBytes": 8771
+    },
+    {
+      "contractName": "AchV3Router02NativeTokenAdapter",
+      "address": "0xD4a72c30cDfae65C24BEE00bcc214b336c538da9",
+      "transactionHash": "0x34b0eca6367aa40d750956d3ef7216f118d24b0d9c81e94a0a0233ded6f06083",
+      "blockNumber": 18670301,
+      "gasUsed": "3703364",
+      "creationBytecodeHash": "0xbab878bc98c96d38ab09787866fb2696a3e977195cb29c52312f0a7acd15eb45",
+      "runtimeCodeHash": "0x9012817df62ad8867a0b65d3f84dd1e88497249fd7f9859d12bc97be27a9fe7b",
+      "runtimeCodeBytes": 16193
+    },
+    {
+      "contractName": "AchV4Adapter",
+      "address": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+      "transactionHash": "0xa5e0ebe0afeadc6bc9a955e586a932c46936b6babb1a9103a58150fb8f3be2da",
+      "blockNumber": 18670308,
+      "gasUsed": "1780319",
+      "creationBytecodeHash": "0xcee65a6853b9bded5c66cd61b8c069d3d1de6ad851109ae801bd264af6b1a482",
+      "runtimeCodeHash": "0x8e3acf2f7fdef678d15a298fd88c4a0b62c831cad3c906723f80fc2d443dd82d",
+      "runtimeCodeBytes": 7874
+    },
+    {
+      "contractName": "AchQuoteEngine",
+      "address": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+      "transactionHash": "0xe504752d8eb417e486b37c636d81085887e1b6cd4a2eb850b89098a839251918",
+      "blockNumber": 18670314,
+      "gasUsed": "2707736",
+      "creationBytecodeHash": "0x0bce1ab6dacd624cd03e8b517bd2971caa26cfb0ba2d8d565442c3387cee6939",
+      "runtimeCodeHash": "0x8004d90094b51bf1bdb90b3ae64a966de022e81b32a228d06ae7fe25e66149b0",
+      "runtimeCodeBytes": 12041
+    },
+    {
+      "contractName": "AchExecutionRouter",
+      "address": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+      "transactionHash": "0x5fe442a286aa30004cab8c4a96a8fc84d5d2c6489d255585a246442fb423a839",
+      "blockNumber": 18670332,
+      "gasUsed": "3822610",
+      "creationBytecodeHash": "0xece38a572ba54e2db17f0db86854ba80966c4071933988cb51bf4f7f9baf962c",
+      "runtimeCodeHash": "0xc26a1287a70597bcabc1c871f048959ab20152dbf20194a92d5d28cde43b1497",
+      "runtimeCodeBytes": 17239
+    }
+  ],
+  "configurationTransactions": [
+    {
+      "label": "QuoteEngine.addAdapter(V2)",
+      "transactionHash": "0x85d3d0780ce20f8492ce6e1db38a980c51105b686a5baaf6b0d9821e69973c60",
+      "blockNumber": 18670319,
+      "gasUsed": "238191"
+    },
+    {
+      "label": "QuoteEngine.addAdapter(V3)",
+      "transactionHash": "0x1fa3de96bd1ecd5e5af7857ee2493f6e9f6fbd36dfa3afd37324c63358fd9459",
+      "blockNumber": 18670323,
+      "gasUsed": "241449"
+    },
+    {
+      "label": "QuoteEngine.addAdapter(V4)",
+      "transactionHash": "0xc0359079faad53e4a4fde9e520c838a2c6a4e548d7c0d5cfa57b76ce7fc8d520",
+      "blockNumber": 18670327,
+      "gasUsed": "160935"
+    },
+    {
+      "label": "Vault.setRouter",
+      "transactionHash": "0xd611d07e1b7d68b72fe6fadadf3b1beeb822c040956c5ee59eedb6a186a009dc",
+      "blockNumber": 18670339,
+      "gasUsed": "49917"
+    },
+    {
+      "label": "QuoteEngine.setRouter",
+      "transactionHash": "0x88a88c23ac0bdac7eef5c7d15d7834cb4c5fd0ea08356d6d94a34f497e5a4543",
+      "blockNumber": 18670342,
+      "gasUsed": "30573"
+    },
+    {
+      "label": "V2.setExecutor",
+      "transactionHash": "0xe56d3f3fd8635d2bd77a6095bcdfb93657329d4f654bc3d687325dcc4b6a072f",
+      "blockNumber": 18670346,
+      "gasUsed": "30091"
+    },
+    {
+      "label": "V3.setExecutor",
+      "transactionHash": "0x45998753cdfacc04bcaf8d5b78f02f5a4cd8aa678d6d0eb562187d4c998c3e6c",
+      "blockNumber": 18670351,
+      "gasUsed": "47205"
+    },
+    {
+      "label": "V4.setExecutor",
+      "transactionHash": "0x4a276195a0becdbc8a62abfd6174da793aa6bca944a61d5354deb55eae6c442d",
+      "blockNumber": 18670354,
+      "gasUsed": "47299"
+    },
+    {
+      "label": "V2.addIntermediate(0x3600000000000000000000000000000000000000)",
+      "transactionHash": "0x398c0e420074443477c9d1e5e8dc1a2897d9de09a51926a51f16eff88df526fa",
+      "blockNumber": 18670357,
+      "gasUsed": "91217"
+    },
+    {
+      "label": "V3.addIntermediate(0x3600000000000000000000000000000000000000)",
+      "transactionHash": "0x5439bcf26e376e343bc5befb3e892ae9fbd35b7ff1386d426b603ca9177c790b",
+      "blockNumber": 18670361,
+      "gasUsed": "91412"
+    },
+    {
+      "label": "V2.setMaxHops",
+      "transactionHash": "0x02a2017e5da7561a0e5097977903c0575595643dab18fedc0da62adead65976a",
+      "blockNumber": 18670364,
+      "gasUsed": "28907"
+    },
+    {
+      "label": "V3.setFeeTiers",
+      "transactionHash": "0xe0d4fa1f83b4019aa6ef42501cc58d5696f9be357e7a45ea7bf7270dacbb5734",
+      "blockNumber": 18670368,
+      "gasUsed": "41667"
+    },
+    {
+      "label": "V3.setFeeSplitBps",
+      "transactionHash": "0xc466bc864e7ddb25019898cfdf5c02d33ef0f65a7eb37cd02eade9320063f27a",
+      "blockNumber": 18670372,
+      "gasUsed": "39158"
+    }
+  ],
+  "timestamp": "2026-09-01T21:25:41.298Z",
+  "gas": {
+    "deploymentGas": "15831162",
+    "configurationGas": "1138021",
+    "totalGas": "16969183",
+    "gasPriceWei": "20000000000",
+    "totalCostNative": "0.33938366"
+  },
+  "extraSources": [
+    {
+      "kind": "v2",
+      "adapter": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+      "protocol": 1,
+      "sourceId": "ACHSWAP_V2",
+      "sourceIdBytes32": "0x414348535741505f563200000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x7c1309f17a733ca4350031022d90c4a26d596f8b7eceb95f3d513486dd18bb68",
+      "adapterIndex": 3,
+      "adapterMask": "8",
+      "router": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "factory": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+      "quoter": "0x0000000000000000000000000000000000000000",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "fee-on-transfer",
+      "adapterContract": "AchV2NativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": 2,
+      "v3FeeTiers": [],
+      "v3FeeSplits": [],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV2NativeTokenAdapter",
+        "address": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+        "transactionHash": "0x2221f0d8bd17647a79cd407668446b97a9efb7aa40ca494c6b2901044cb50ede",
+        "blockNumber": 18670461,
+        "creationBytecodeHash": "0xf13fe00383b68843ee6e2b02ae185c38b85f9838dbb086f93cb4b7aa373875cf",
+        "runtimeCodeHash": "0x0caa9073fb56ca8fa8e0028b6003ff3df7f2b6ce99dac7c8ed6cd677d8d8d93b"
+      },
+      "timestamp": "2026-09-01T21:26:32.928Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5",
+      "protocol": 2,
+      "sourceId": "ACHSWAP_V3",
+      "sourceIdBytes32": "0x414348535741505f563300000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x0b67f8e75915c8c15e70f0722098d965d2621fdf61a555e2f819e476b6801bae",
+      "adapterIndex": 4,
+      "adapterMask": "16",
+      "router": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+      "factory": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+      "quoter": "0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "legacy",
+      "adapterContract": "AchV3NativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "v3FeeSplits": [
+        2000,
+        3000,
+        5000,
+        7000,
+        8000
+      ],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV3NativeTokenAdapter",
+        "address": "0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5",
+        "transactionHash": "0xdffd5ee08b0af9227a9dd8e21005713b796858b94b9c057c14f2def8f613b948",
+        "blockNumber": 18670537,
+        "creationBytecodeHash": "0x3fe47a78df62bc7a4f8b09347541947de9a65ba6e18d26ca93fe9bfd56126e58",
+        "runtimeCodeHash": "0x9a5d5e6cab3ca8b79546d9cb24de93c8337881c0c59af8d7e51a4c91ff24638f"
+      },
+      "timestamp": "2026-09-01T21:27:14.429Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+      "protocol": 2,
+      "sourceId": "SYNTHRA_V3",
+      "sourceIdBytes32": "0x53594e544852415f563300000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x11b3b0055bb4df248dc09a5447dbac8cf1b7c90ddf4f8c15e1b95f516ef24758",
+      "adapterIndex": 5,
+      "adapterMask": "32",
+      "router": "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+      "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+      "quoter": "0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "router02",
+      "adapterContract": "AchV3Router02NativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "v3FeeSplits": [
+        2000,
+        3000,
+        5000,
+        7000,
+        8000
+      ],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV3Router02NativeTokenAdapter",
+        "address": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+        "transactionHash": "0x96f2482b9325996970fd68509c95dcc0a09e439c13e2b9070a849fc37cab0794",
+        "blockNumber": 19940191,
+        "creationBytecodeHash": "0xbab878bc98c96d38ab09787866fb2696a3e977195cb29c52312f0a7acd15eb45",
+        "runtimeCodeHash": "0x23a7c8e4069b7d252d93d5198c9329314203aa4a0877b9a4139b2a1bd73556e3"
+      },
+      "timestamp": "2026-09-09T08:35:52.349Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f",
+      "protocol": 2,
+      "sourceId": "UNITFLOW_V3",
+      "sourceIdBytes32": "0x554e4954464c4f575f5633000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x8d5250c80ceee16f610cad134082a31e754383c0cbf25b70083a83066915a9bf",
+      "adapterIndex": 6,
+      "adapterMask": "64",
+      "router": "0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6",
+      "factory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+      "quoter": "0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "legacy",
+      "quoterModel": "legacy",
+      "adapterContract": "AchV3LegacyQuoterNativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "v3FeeSplits": [
+        2000,
+        3000,
+        5000,
+        7000,
+        8000
+      ],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV3LegacyQuoterNativeTokenAdapter",
+        "address": "0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f",
+        "transactionHash": "0xc9b624b1b88dbf6fabf21ec931e358093d14f44f1d7e3291f72ae914f61a3885",
+        "blockNumber": 20521812,
+        "creationBytecodeHash": "0xd0ce2baf8b0b2d024398c18e10e8ffcd6858bbb826e5beb6291a20ff67ae4704",
+        "runtimeCodeHash": "0xe16b6fd74f5f8425578de85b659771e3be6758b3c11ce7573071547c27e72d4a"
+      },
+      "timestamp": "2026-09-12T18:27:39.542Z"
+    }
+  ]
+}

@@ -16,8 +16,8 @@ const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
 
-const DEPLOYMENT_SCHEMA_VERSION = 2;
-const CONTRACTS_RELEASE = "2026-07-native-tax-v2";
+const DEPLOYMENT_SCHEMA_VERSION = 3;
+const CONTRACTS_RELEASE = "2026-07-production-aggregator-v3";
 
 const GRAPH_URL = process.env.GRAPH_URL
   || "https://api.studio.thegraph.com/query/1742338/v-4/version/latest";
@@ -55,11 +55,15 @@ function addressSet(name, defaultValues = []) {
   return set;
 }
 
+function deploymentPath() {
+  return process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
+}
+
 function readDeployment() {
-  const deploymentPath = process.env.DEPLOYMENT_FILE
-    || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
-  if (!fs.existsSync(deploymentPath)) throw new Error(`Deployment file not found: ${deploymentPath}`);
-  return JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
+  const file = deploymentPath();
+  if (!fs.existsSync(file)) throw new Error(`Deployment file not found: ${file}`);
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 async function requireCode(address, label) {
@@ -79,9 +83,11 @@ async function validateDeployment(deployment) {
   if (BigInt(deployment.chainId) !== network.chainId) throw new Error("Deployment chainId does not match provider");
   await requireCode(deployment.contracts.executionRouter, "ExecutionRouter");
   await requireCode(deployment.contracts.quoteEngine, "QuoteEngine");
+  await requireCode(deployment.contracts.feeController, "FeeController");
   await requireCode(deployment.dependencies.poolManager, "PoolManager");
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", deployment.contracts.quoteEngine);
   if ((await quoteEngine.router()) !== deployment.contracts.executionRouter) throw new Error("QuoteEngine router mismatch");
+  if ((await quoteEngine.feeController()) !== deployment.contracts.feeController) throw new Error("QuoteEngine fee controller mismatch");
 }
 
 async function subgraphQuery(query) {
@@ -115,6 +121,9 @@ function makePoolKeyHash(currency0, currency1, fee, tickSpacing, hooks) {
 async function main() {
   const deployment = readDeployment();
   await validateDeployment(deployment);
+  if (!deployment.liquidityDomains?.v4) throw new Error("Deployment is missing the V4 liquidity domain");
+  const registry = await hre.ethers.getContractAt("AchQuoteEngine", deployment.contracts.quoteEngine);
+  if (await registry.adapterCount() >= 32n) throw new Error("QuoteEngine already has the maximum 32 adapters");
   if (!Number.isSafeInteger(MAX_POOLS) || MAX_POOLS < 1 || MAX_POOLS > 64) {
     throw new Error("V4_MAX_POOLS must be between 1 and 64");
   }
@@ -212,10 +221,20 @@ async function main() {
   const newAdapter = await factory.deploy(poolManagerAddress);
   await newAdapter.waitForDeployment();
   const newAdapterAddress = await newAdapter.getAddress();
+  const deploymentReceipt = await newAdapter.deploymentTransaction().wait();
+  const runtimeCode = await hre.ethers.provider.getCode(newAdapterAddress);
   console.log(`  New V4Adapter: ${newAdapterAddress}`);
   const executorTx = await newAdapter.setExecutor(deployment.contracts.executionRouter);
   await executorTx.wait();
   console.log(`  Executor: ${deployment.contracts.executionRouter}`);
+
+  const nonzeroHooks = [...new Set(verified.map((pool) => pool.hooks.toLowerCase()))]
+    .filter((hook) => hook !== NATIVE.toLowerCase());
+  for (const hook of nonzeroHooks) {
+    const tx = await newAdapter.setHookAllowed(hook, true);
+    await tx.wait();
+    console.log(`  Allowlisted reviewed hook: ${hook}`);
+  }
 
   console.log("\n[4/5] Registering verified pools...");
   for (const pool of verified) {
@@ -230,11 +249,63 @@ async function main() {
     console.log(`  [OK] ${pool.label}  tx=${receipt.hash}`);
   }
 
+  const quoteEngine = registry;
+  const adapterIndex = Number(await quoteEngine.adapterCount());
+  const sourceLabel = String(process.env.SOURCE_ID || `V4_SYNC_${adapterIndex}`).slice(0, 31);
+  const sourceIdBytes32 = hre.ethers.encodeBytes32String(sourceLabel);
+  const liquidityDomain = deployment.liquidityDomains.v4;
+  const registerTx = await quoteEngine.addAdapterWithMetadata(
+    newAdapterAddress,
+    3,
+    sourceIdBytes32,
+    liquidityDomain,
+    NATIVE,
+    NATIVE,
+    NATIVE,
+    NATIVE,
+  );
+  const registerReceipt = await registerTx.wait();
+
   const finalCount = Number(await newAdapter.poolCount());
+  deployment.extraSources = deployment.extraSources || [];
+  deployment.extraSources.push({
+    kind: "v4",
+    adapter: newAdapterAddress,
+    protocol: 3,
+    sourceId: sourceLabel,
+    sourceIdBytes32,
+    liquidityDomain,
+    adapterIndex,
+    adapterMask: (1n << BigInt(adapterIndex)).toString(),
+    router: NATIVE,
+    factory: NATIVE,
+    quoter: NATIVE,
+    poolManager: poolManagerAddress,
+    nativeProfile: "arc-native",
+    routerModel: "v4-pool-manager",
+    adapterContract: "AchV4Adapter",
+    nativeAsset: NATIVE,
+    nativeScale: 1,
+    registeredPools: verified.map(({ label, ...pool }) => pool),
+    deploymentProof: {
+      contractName: "AchV4Adapter",
+      address: newAdapterAddress,
+      transactionHash: deploymentReceipt.hash,
+      blockNumber: deploymentReceipt.blockNumber,
+      creationBytecodeHash: hre.ethers.keccak256((await hre.ethers.getContractFactory("AchV4Adapter")).bytecode),
+      runtimeCodeHash: hre.ethers.keccak256(runtimeCode),
+    },
+    registrationTransaction: registerReceipt.hash,
+  });
+  deployment.v4PoolSyncUpdatedAt = new Date().toISOString();
+  fs.writeFileSync(deploymentPath(), `${JSON.stringify(deployment, null, 2)}\n`);
+
   console.log(`\n[5/5] Done. New adapter has ${finalCount} registered pools.`);
   console.log(`  NEW V4 ADAPTER ADDRESS: ${newAdapterAddress}`);
-  console.log(`  Existing adapter remains unchanged: ${deployment.contracts.v4Adapter}`);
-  console.log("\nRegister the new adapter with QuoteEngine, deactivate the old index if appropriate, then update the deployment and frontend configuration.");
+  console.log(`  QuoteEngine adapter index: ${adapterIndex}`);
+  console.log(`  Liquidity domain: ${liquidityDomain}`);
+  console.log(`  Existing adapter remains active at index 2: ${deployment.contracts.v4Adapter}`);
+  console.log(`  Deployment updated: ${deploymentPath()}`);
 }
 
 main().catch((error) => {

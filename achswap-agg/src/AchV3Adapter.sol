@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0
 pragma solidity 0.8.24;
 
 import "./interfaces/IShared.sol";
@@ -7,19 +7,21 @@ import "./libraries/SafeTransferLib.sol";
 /**
  * @title  AchV3Adapter
  * @notice Thin wrapper around a Uniswap-V3-style router + quoter.
- *         Supports direct best-fee, fee-spread across two tiers, and two-hop routes.
+ *         Supports direct best-fee, fee-spread across two tiers, and multi-hop
+ *         routes through curated intermediates (two pools by default, three when
+ *         `maxHops` is raised).
  *         The wrapped-native token must use a 1:1 integer denomination with
  *         raw native currency; non-1:1 wrappers need a dedicated quote adapter.
  *
  *         routeData encoding:
  *           Direct single-fee  → abi.encode(address[] path, uint24[] fees, FeeSlice[] slices)
  *           Fee spread         → same, but slices.length > 1
- *           Two-hop            → same, path.length == 3, fees.length == 2, slices empty
+ *           Multi-hop          → same, fees.length == path.length - 1, slices empty
  */
 
 struct FeeSlice { uint24 fee; uint16 bps; }
 
-contract AchV3Adapter is IAdapter {
+contract AchV3Adapter is IAdapter, IAdapterPathQuote {
     using SafeTransferLib for address;
 
     address public immutable router;
@@ -28,6 +30,7 @@ contract AchV3Adapter is IAdapter {
     address public immutable wusdc;
 
     address[] public intermediates;
+    mapping(address => bool) public isIntermediate;
     address   public owner;
     address   public pendingOwner;
     address   public executor;
@@ -35,6 +38,21 @@ contract AchV3Adapter is IAdapter {
     uint24[] public feeTiers;
     uint16[] public feeSplitBps;
     uint256    private constant WORTH_IT = 10; // bps improvement required for spread to win
+    uint8 public constant MAX_INTERMEDIATES = 8;
+    uint8 public constant MAX_FEE_TIERS = 8;
+    uint8 public constant MAX_FEE_SPLITS = 16;
+    uint8 public constant MAX_HOPS_LIMIT = 3;
+
+    /// @notice Longest route this adapter will search, counted in pools.
+    ///
+    ///         Defaults to 2 — the behaviour this adapter has always had. A V3 quote
+    ///         is a simulated swap rather than a reserve read, so a three-pool search
+    ///         is genuinely expensive: it prices every ordered pair of intermediates
+    ///         instead of every single one. The connectivity gate below throws out
+    ///         pairs with no pool before any simulation, which keeps the cost near
+    ///         zero on a sparse market, but on a dense one it is real. Raise it with
+    ///         `setMaxHops` when the pairs being traded actually need three pools.
+    uint8 public maxHops = 2;
 
     modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
     modifier onlyExecutor() { require(msg.sender == executor, "not executor"); _; }
@@ -68,6 +86,9 @@ contract AchV3Adapter is IAdapter {
     /// @inheritdoc IAdapter
     function protocolId() external pure override returns (uint8) { return 2; }
 
+    /// @notice 1 = legacy deadline-bearing V3 router, 2 = SwapRouter02.
+    function routerModel() external pure virtual returns (uint8) { return 1; }
+
     function supportsFeeOnTransferInput() external pure returns (bool) { return false; }
 
     /// @notice Native gas token is represented by this adapter's own wrapper.
@@ -100,32 +121,43 @@ contract AchV3Adapter is IAdapter {
 
     function addIntermediate(address token) external onlyOwner {
         require(token != address(0), "zero");
+        require(!isIntermediate[token], "exists");
+        require(intermediates.length < MAX_INTERMEDIATES, "too many intermediates");
+        isIntermediate[token] = true;
         intermediates.push(token);
     }
 
     function removeIntermediate(uint256 idx) external onlyOwner {
         uint256 n = intermediates.length;
         require(idx < n, "oob");
+        isIntermediate[intermediates[idx]] = false;
         intermediates[idx] = intermediates[n - 1];
         intermediates.pop();
     }
 
     function setFeeTiers(uint24[] calldata tiers) external onlyOwner {
-        require(tiers.length > 0 && tiers.length <= 32, "tiers");
+        require(tiers.length > 0 && tiers.length <= MAX_FEE_TIERS, "tiers");
         delete feeTiers;
         for (uint256 i = 0; i < tiers.length; i++) {
             require(tiers[i] > 0, "fee");
+            for (uint256 j = 0; j < i; j++) require(tiers[j] != tiers[i], "duplicate fee");
             feeTiers.push(tiers[i]);
         }
     }
 
     function setFeeSplitBps(uint16[] calldata splits) external onlyOwner {
-        require(splits.length > 0 && splits.length <= 32, "splits");
+        require(splits.length > 0 && splits.length <= MAX_FEE_SPLITS, "splits");
         delete feeSplitBps;
         for (uint256 i = 0; i < splits.length; i++) {
             require(splits[i] > 0 && splits[i] < 10000, "split");
+            for (uint256 j = 0; j < i; j++) require(splits[j] != splits[i], "duplicate split");
             feeSplitBps.push(splits[i]);
         }
+    }
+
+    function setMaxHops(uint8 _maxHops) external onlyOwner {
+        require(_maxHops >= 1 && _maxHops <= MAX_HOPS_LIMIT, "hops");
+        maxHops = _maxHops;
     }
 
     function feeTierCount() external view returns (uint256) { return feeTiers.length; }
@@ -142,11 +174,63 @@ contract AchV3Adapter is IAdapter {
         if (_in == _out) return (0, "");
 
         (bestOut, routeData) = _bestDirectRoute(_in, _out, amountIn);
-        (uint256 hopOut, bytes memory hopData) = _bestTwoHopRoute(_in, _out, amountIn);
+        (uint256 hopOut, bytes memory hopData) = _bestHopRoute(_in, _out, amountIn);
         if (hopOut > bestOut) {
             bestOut = hopOut;
             routeData = hopData;
         }
+    }
+
+    /// @inheritdoc IAdapterPathQuote
+    function supportsPathQuote() external pure virtual override returns (bool) { return true; }
+
+    /**
+     * @notice Price an already-discovered route at a different size.
+     *
+     * Every quote from this adapter is a simulated swap, so re-deriving the route
+     * for each size the split search asks about is the single most expensive thing
+     * it can do. This prices exactly the route it is handed: one simulation for a
+     * direct or multi-pool path, or one per slice for a fee spread, sized the same
+     * way `execute` sizes them so the answer matches what the route would deliver.
+     */
+    function quoteOnPath(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        bytes calldata routeData
+    ) external virtual override returns (uint256) {
+        if (amountIn == 0) return 0;
+        address _in = tokenIn == address(0) ? wusdc : tokenIn;
+        address _out = tokenOut == address(0) ? wusdc : tokenOut;
+        if (_in == _out) return 0;
+        return _priceRoute(_in, _out, amountIn, routeData);
+    }
+
+    function _priceRoute(address _in, address _out, uint256 amountIn, bytes memory routeData)
+        internal returns (uint256)
+    {
+        (address[] memory path, uint24[] memory fees, FeeSlice[] memory slices) =
+            abi.decode(routeData, (address[], uint24[], FeeSlice[]));
+        if (path.length < 2 || path[0] != _in || path[path.length - 1] != _out) return 0;
+
+        if (slices.length > 1) {
+            if (path.length != 2) return 0;
+            uint256 remaining = amountIn;
+            uint256 total;
+            for (uint256 i = 0; i < slices.length; i++) {
+                uint256 sliceIn = i == slices.length - 1
+                    ? remaining
+                    : amountIn * slices[i].bps / 10000;
+                remaining -= sliceIn;
+                uint256 o = _quoteExactInputSingle(path[0], path[1], slices[i].fee, sliceIn);
+                if (o == 0) return 0;
+                total += o;
+            }
+            return total;
+        }
+
+        if (fees.length != path.length - 1) return 0;
+        return _quoteExactInput(_pack(path, fees), amountIn);
     }
 
     function _bestDirectRoute(address _in, address _out, uint256 amountIn)
@@ -159,29 +243,147 @@ contract AchV3Adapter is IAdapter {
         if (oSingle > 0) return (oSingle, _encodeSingle(_in, _out, bestFee));
     }
 
-    function _bestTwoHopRoute(address _in, address _out, uint256 amountIn)
+    /// @dev Everything the hop search derives once and both passes reuse. Grouped
+    ///      into a struct because the three-pool pass otherwise carries more live
+    ///      values than the EVM stack has room for.
+    struct HopSearch {
+        address tin;
+        address tout;
+        uint256 amountIn;
+        address[] hops;
+        bool[] linkIn;
+        bool[] linkOut;
+        uint256[] outA;  // output of leg one into hops[i]
+        uint24[] feeA;   // fee tier chosen for leg one
+    }
+
+    /**
+     * @dev Best route through one or two intermediates.
+     *
+     *      Every quote here is a simulated swap, so the search spends its budget on
+     *      connectivity before it spends it on simulation: an intermediate with no
+     *      pool on one side is dropped after a handful of `getPool` reads, where the
+     *      previous version would first simulate the whole leg into it and only then
+     *      discover the other side was dead.
+     *
+     *      Fees are chosen leg by leg on the amount that leg actually receives — the
+     *      first leg on `amountIn`, the second on what the first returns — and then
+     *      the assembled path is priced end to end, so the figure returned is the
+     *      real one rather than a sum of independently optimistic legs.
+     */
+    function _bestHopRoute(address _in, address _out, uint256 amountIn)
         internal returns (uint256 bestOut, bytes memory routeData)
     {
-        // Two-hop
-        address[] memory hops = _buildHops(_in, _out);
-        for (uint256 h = 0; h < hops.length; h++) {
-            address hop = hops[h];
-            (, uint24 fA) = _bestFee(_in, hop, amountIn);
-            if (fA == 0) continue;
+        if (maxHops < 2) return (bestOut, routeData);
+
+        HopSearch memory c;
+        c.tin = _in;
+        c.tout = _out;
+        c.amountIn = amountIn;
+        c.hops = _buildHops(_in, _out);
+        uint256 h = c.hops.length;
+        if (h == 0) return (bestOut, routeData);
+
+        c.linkIn = new bool[](h);
+        c.linkOut = new bool[](h);
+        c.outA = new uint256[](h);
+        c.feeA = new uint24[](h);
+
+        bool threeHop = maxHops >= 3;
+        for (uint256 i = 0; i < h; i++) {
+            c.linkIn[i] = _poolExists(_in, c.hops[i]);
+            c.linkOut[i] = _poolExists(c.hops[i], _out);
+        }
+
+        // Leg one is shared by every route through a given intermediate, so it is
+        // priced once here rather than once per candidate route.
+        for (uint256 i = 0; i < h; i++) {
+            if (!c.linkIn[i]) continue;
+            if (!c.linkOut[i] && !threeHop) continue;
+            (c.outA[i], c.feeA[i]) = _bestFee(_in, c.hops[i], amountIn);
+        }
+
+        (bestOut, routeData) = _twoHopSearch(c, bestOut, routeData);
+        if (threeHop) (bestOut, routeData) = _threeHopSearch(c, bestOut, routeData);
+    }
+
+    function _twoHopSearch(HopSearch memory c, uint256 bestOut, bytes memory routeData)
+        internal returns (uint256, bytes memory)
+    {
+        for (uint256 i = 0; i < c.hops.length; i++) {
+            if (!c.linkIn[i] || !c.linkOut[i] || c.feeA[i] == 0) continue;
             for (uint256 j = 0; j < feeTiers.length; j++) {
                 uint24 fB = feeTiers[j];
-                if (IV3Factory(factory).getPool(hop, _out, fB) == address(0)) continue;
-                bytes memory packed = _pack(_arr3(_in, hop, _out), _fees2(fA, fB));
-                try IQuoterV2(quoter).quoteExactInput(packed, amountIn)
-                    returns (uint256 o, uint160[] memory, uint32[] memory, uint256)
-                {
-                    if (o > bestOut) {
-                        bestOut   = o;
-                        routeData = abi.encode(_arr3(_in, hop, _out), _fees2(fA, fB), new FeeSlice[](0));
-                    }
-                } catch {}
+                if (IV3Factory(factory).getPool(c.hops[i], c.tout, fB) == address(0)) continue;
+                (bestOut, routeData) = _priceHopPath(
+                    _arr3(c.tin, c.hops[i], c.tout),
+                    _fees2(c.feeA[i], fB),
+                    c.amountIn,
+                    bestOut,
+                    routeData
+                );
             }
         }
+        return (bestOut, routeData);
+    }
+
+    function _threeHopSearch(HopSearch memory c, uint256 bestOut, bytes memory routeData)
+        internal returns (uint256, bytes memory)
+    {
+        uint256 h = c.hops.length;
+        for (uint256 i = 0; i < h; i++) {
+            if (!c.linkIn[i] || c.feeA[i] == 0 || c.outA[i] == 0) continue;
+            for (uint256 j = 0; j < h; j++) {
+                if (i == j || !c.linkOut[j] || !_poolExists(c.hops[i], c.hops[j])) continue;
+                // Leg two is priced on what leg one actually returns, so the middle
+                // fee tier is chosen against the right amount rather than the size of
+                // the original trade in a different token.
+                (uint256 midOut, uint24 fB) = _bestFee(c.hops[i], c.hops[j], c.outA[i]);
+                if (fB == 0 || midOut == 0) continue;
+                (bestOut, routeData) = _threeHopTiers(
+                    c, _arr4(c.tin, c.hops[i], c.hops[j], c.tout), c.feeA[i], fB, bestOut, routeData
+                );
+            }
+        }
+        return (bestOut, routeData);
+    }
+
+    function _threeHopTiers(
+        HopSearch memory c,
+        address[] memory path,
+        uint24 fA,
+        uint24 fB,
+        uint256 bestOut,
+        bytes memory routeData
+    ) internal returns (uint256, bytes memory) {
+        for (uint256 t = 0; t < feeTiers.length; t++) {
+            uint24 fC = feeTiers[t];
+            if (IV3Factory(factory).getPool(path[2], path[3], fC) == address(0)) continue;
+            (bestOut, routeData) =
+                _priceHopPath(path, _fees3(fA, fB, fC), c.amountIn, bestOut, routeData);
+        }
+        return (bestOut, routeData);
+    }
+
+    function _priceHopPath(
+        address[] memory path,
+        uint24[] memory fees,
+        uint256 amountIn,
+        uint256 bestOut,
+        bytes memory routeData
+    ) internal returns (uint256, bytes memory) {
+        uint256 o = _quoteExactInput(_pack(path, fees), amountIn);
+        if (o > bestOut) return (o, abi.encode(path, fees, new FeeSlice[](0)));
+        return (bestOut, routeData);
+    }
+
+    /// @dev Whether any configured fee tier has a pool for this pair. Cheap enough
+    ///      to run before deciding whether a simulation is worth paying for.
+    function _poolExists(address a, address b) internal view returns (bool) {
+        for (uint256 i = 0; i < feeTiers.length; i++) {
+            if (IV3Factory(factory).getPool(a, b, feeTiers[i]) != address(0)) return true;
+        }
+        return false;
     }
 
     /* ── IAdapter: execute ─────────────────────────────────────────── */
@@ -202,7 +404,11 @@ contract AchV3Adapter is IAdapter {
 
         address _in = nativeIn ? wusdc : tokenIn;
         address _out = nativeOut ? wusdc : tokenOut;
-        require(path.length >= 2 && path[0] == _in && path[path.length - 1] == _out, "tokens");
+        require(
+            path.length >= 2 && path.length <= uint256(MAX_HOPS_LIMIT) + 1,
+            "path"
+        );
+        require(path[0] == _in && path[path.length - 1] == _out, "tokens");
 
         uint256 sellAmount;
         if (nativeIn) {
@@ -221,34 +427,28 @@ contract AchV3Adapter is IAdapter {
         // Fee spread: multiple exactInputSingle on same pair
         if (slices.length > 1) {
             require(path.length == 2, "spread path");
+            // One allowance covers every slice. The loop used to approve and reset per
+            // slice — up to sixteen approve/reset pairs in a single swap — for the same
+            // spender and the same token.
+            _in.ensureAllowance(router, sellAmount);
             uint256 rem = sellAmount;
             for (uint256 i = 0; i < slices.length; i++) {
                 uint256 sIn = (i == slices.length - 1) ? rem : sellAmount * slices[i].bps / 10000;
                 rem -= sIn;
-                _in.forceApprove(router, sIn);
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[path.length-1], slices[i].fee, dexRecipient,
-                    block.timestamp, sIn, 0, 0
-                ));
-                _in.safeApprove(router, 0);
+                _routerExactInputSingle(
+                    path[0], path[path.length - 1], slices[i].fee, dexRecipient, sIn
+                );
             }
         } else {
-            _in.forceApprove(router, sellAmount);
+            _in.ensureAllowance(router, sellAmount);
 
             if (path.length == 2) {
                 require(fees.length == 1, "fees");
-                IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
-                    path[0], path[1], fees[0], dexRecipient,
-                    block.timestamp, sellAmount, 0, 0
-                ));
+                _routerExactInputSingle(path[0], path[1], fees[0], dexRecipient, sellAmount);
             } else {
                 require(fees.length == path.length - 1, "fees");
-                IV3Router(router).exactInput(IV3Router.ExactInputParams(
-                    _pack(path, fees), dexRecipient, block.timestamp, sellAmount, 0
-                ));
+                _routerExactInput(_pack(path, fees), dexRecipient, sellAmount);
             }
-
-            _in.safeApprove(router, 0);
         }
 
         uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;
@@ -261,6 +461,26 @@ contract AchV3Adapter is IAdapter {
         require(sent, "native out");
     }
 
+    function _routerExactInputSingle(
+        address tokenIn,
+        address tokenOut,
+        uint24 fee,
+        address recipient,
+        uint256 amountIn
+    ) internal virtual returns (uint256 amountOut) {
+        amountOut = IV3Router(router).exactInputSingle(IV3Router.ExactInputSingleParams(
+            tokenIn, tokenOut, fee, recipient, block.timestamp, amountIn, 0, 0
+        ));
+    }
+
+    function _routerExactInput(bytes memory path, address recipient, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        amountOut = IV3Router(router).exactInput(IV3Router.ExactInputParams(
+            path, recipient, block.timestamp, amountIn, 0
+        ));
+    }
+
     /* ── Internal quoting helpers ──────────────────────────────────── */
 
     function _bestFee(address tin, address tout, uint256 ain)
@@ -269,11 +489,8 @@ contract AchV3Adapter is IAdapter {
         for (uint256 i = 0; i < feeTiers.length; i++) {
             uint24 fee = feeTiers[i];
             if (IV3Factory(factory).getPool(tin, tout, fee) == address(0)) continue;
-            try IQuoterV2(quoter).quoteExactInputSingle(
-                IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain, fee, 0)
-            ) returns (uint256 o, uint160, uint32, uint256) {
-                if (o > bestO) { bestO = o; bestF = fee; }
-            } catch {}
+            uint256 o = _quoteExactInputSingle(tin, tout, fee, ain);
+            if (o > bestO) { bestO = o; bestF = fee; }
         }
     }
 
@@ -291,12 +508,8 @@ contract AchV3Adapter is IAdapter {
                     uint16 bA = feeSplitBps[k];
                     uint256 inA = ain * bA / 10000;
                     uint256 oA; uint256 oB;
-                    try IQuoterV2(quoter).quoteExactInputSingle(
-                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, inA, fA, 0)
-                    ) returns (uint256 o, uint160, uint32, uint256) { oA = o; } catch {}
-                    try IQuoterV2(quoter).quoteExactInputSingle(
-                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain - inA, fB, 0)
-                    ) returns (uint256 o, uint160, uint32, uint256) { oB = o; } catch {}
+                    oA = _quoteExactInputSingle(tin, tout, fA, inA);
+                    oB = _quoteExactInputSingle(tin, tout, fB, ain - inA);
                     uint256 c = oA + oB;
                     if (c > bestO && c >= threshold) {
                         bestO = c;
@@ -307,6 +520,25 @@ contract AchV3Adapter is IAdapter {
                 }
             }
         }
+    }
+
+    /// @dev QuoterV2 is the default. Deployments with the original Quoter
+    ///      override these two helpers without duplicating route search logic.
+    function _quoteExactInputSingle(address tin, address tout, uint24 fee, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        try IQuoterV2(quoter).quoteExactInputSingle(
+            IQuoterV2.QuoteExactInputSingleParams(tin, tout, amountIn, fee, 0)
+        ) returns (uint256 o, uint160, uint32, uint256) { return o; }
+        catch { return 0; }
+    }
+
+    function _quoteExactInput(bytes memory path, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        try IQuoterV2(quoter).quoteExactInput(path, amountIn)
+            returns (uint256 o, uint160[] memory, uint32[] memory, uint256) { return o; }
+        catch { return 0; }
     }
 
     /* ── Internal encode helpers ───────────────────────────────────── */
@@ -350,6 +582,12 @@ contract AchV3Adapter is IAdapter {
 
     function _fees2(uint24 a, uint24 b) internal pure returns (uint24[] memory arr)
         { arr = new uint24[](2); arr[0] = a; arr[1] = b; }
+
+    function _fees3(uint24 a, uint24 b, uint24 c) internal pure returns (uint24[] memory arr)
+        { arr = new uint24[](3); arr[0] = a; arr[1] = b; arr[2] = c; }
+
+    function _arr4(address a, address b, address c, address d) internal pure returns (address[] memory p)
+        { p = new address[](4); p[0] = a; p[1] = b; p[2] = c; p[3] = d; }
 
     receive() external payable {}
 }

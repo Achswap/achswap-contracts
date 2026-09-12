@@ -1,5 +1,31 @@
 # AchSwap — Pre-Audit Security Review
 
+## 2026-07-28 aggregator-v3 superseding addendum
+
+The detailed finding narratives below are retained as historical audit evidence and include old addresses, constructor arities, line numbers, fixed-fee assumptions, and test totals. For current integration state, read [`CONTEXT.md`](CONTEXT.md) and `achswap-agg/deployments/arcTestnet-aggregator-v3.json`.
+
+Current internal hardening status:
+
+- 37 aggregator/gasless tests pass.
+- Shared fee governance starts at 5 bps, is capped permanently at 15 bps, and timelocks increases for two days.
+- Gasless direct V2/V3/V4 routes no longer bypass fees; direct output is measured and settled through the vault.
+- Gasless EIP-712 version 2 binds `maxFeeBps`; execution rechecks the cap after external calls.
+- Normal execution adds max-fee entry points.
+- Every adapter registration requires an immutable liquidity domain; duplicate-domain split quotes and executions are rejected.
+- V2 standard/FOT and V3 legacy/Router02 models have separate adapter behavior and gasless model configuration.
+- Adapter/intermediate/fee-tier/pool counts are bounded.
+- V4 nonzero hooks require explicit allowlisting and registered pools can be deactivated.
+- Deployment records contain creation receipts and runtime code hashes; Arc smoke verification passed.
+- A live gasless native-USDC-to-ACHS transaction passed: `0x03a7b1eb3a2913e7c512a222fb6e260c41708f3538fa00d3e1ec867ff166b026`.
+
+Remaining release risks:
+
+- Testnet ownership and fee receipt are still controlled by the deployer EOA; production should use reviewed multisig/timelock accounts.
+- Tax rates cannot be universally discovered from a quote; unknown tokens still require simulation/conservative minimums.
+- The current V4 adapter has no registered/liquid pools.
+- `AchSwapGasless` runtime is 24,396 bytes, only 180 bytes below the EIP-170 limit.
+- This internal pass is not a substitute for an independent external audit.
+
 **Reviewer:** Internal pass (Claude) before external audit
 **Date:** 2026-06-24
 **Goal:** Find and explain every correctness / safety issue in the *custom* Solidity so they can be fixed before the formal audit, maximizing the audit score.
@@ -105,11 +131,11 @@
 
 **RWA files renamed** `Rwa+ADPOTOR/*.sol.txt` → `*.sol` (real, compilable Solidity; 4/4 compile). Frontend impact of all changes is documented in `INTEGRATION.md`.
 
-**Current regression totals:** aggregator/gasless **28** tests + RWA **15** tests + direct V4 router **5** integration tests = **48** passing.
+**Historical regression totals at the time of this section:** aggregator/gasless **28** tests + RWA **15** tests + direct V4 router **5** integration tests. The superseding aggregator-v3 suite now has **37** passing aggregator/gasless tests.
 
 **Previous testnet deployment (chainId 5042002):** vault `0x392B052A29fE895C35739DbcC7Ac442DEFDF1255`, v2Adapter `0x2E48b6C9357e62951E9d99a0D2Ba32C97AFFacc6`, v3Adapter `0x598D1dc441F9A1B6Afcaf8A87654e2c122680671`, v4Adapter `0x9aF1140Fd19C0243db4A693ab4c65cb38A88bAFA`, quoteEngine `0x8A7149e0D1A0ddBDa0a5Fb28302ce720615c80F5`, executionRouter `0x7fC867fe811Dc438Eea1b9c64B04A4cbCE536F68`, gasless `0x781ace93f8EE4C7B0BC9792303CA27F25E6DC87F`. These addresses predate the July 2026 changes below and do not contain the current code.
 
-**Current July 2026 testnet deployment (chainId 5042002):** vault `0xF70021f72A45D0E0BD0dBDF4ce611439BF33DaCa`, wrapped V2/V3 adapters `0x1cA8aA96364dF3922227D470b798e5d1286817E9` / `0xc7888F419dd41d46D992d2E4e4AE290c59B4339b`, V4 adapter `0x1dB9e4259564eDCE3a3128cEC71f1cBdc3775fF4`, Arc-native V2/V3 adapters `0xb600da321f46a0747009b6270DfE04bdB411b754` / `0x2662ac2FA2021bdFBcbF33c55b600f8E1E6f2e49`, quote engine `0x116DaeA2811cA5a0fBFD473d554db5b411C2Ebea`, execution router `0x72951F6Fd254D58803261D031F94efE55965e950`, and gasless `0x2DF5bB891211B3Eb039416b9e41eb9f1020b5dbB`. The new V4 manager/router are `0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619` / `0x80E9cB575Ceb00081af61cCe40f09B8063f187f9`. Deployment and immutable-wiring smoke checks pass; the new V4 manager has no initialized/funded liquidity yet.
+**Current aggregator-v3 testnet deployment (chainId 5042002):** fee controller `0x83A818d52239F035fE1A0654b76440d74607227d`, vault `0x77F9f4aa5F3A5DC13e995C6cdB5ee77fedD11A19`, V2/V3/V4 adapters `0xE7f8FB2A0A41b13d5e5D7358a5Ba9aC3B1064f64` / `0xAe58Fd3e5aC653d3634B961B8281144EB22FB40c` / `0xD1dd4311893e3477F0A2e72FdB123BBDbB586d77`, quote engine `0x8446370Edc5605E2B52Bd99A751cdC13440BbCf6`, execution router `0xB7C10E6C9995021D5BEbd589d75BBa74f5f89977`, and gasless `0xe08A2c51a29E199923b5aaC975d9E45e9a6DE9F0`. The V4 manager/router are `0xa45Cfe5eAc143De3Df3f028AA3799C2f24420619` / `0x80E9cB575Ceb00081af61cCe40f09B8063f187f9`. Creation-receipt, runtime-code-hash, immutable-wiring, quote, static execution, and live gasless checks pass. The V4 adapter currently has no registered pools.
 
 ## 2.6 July 2026 native-adapter and transfer-tax audit addendum
 
@@ -126,7 +152,7 @@ This addendum records a new internal pass over the aggregator changes. The older
 | J-07 | Informational | ✅ Clarified | Arc `0xfffffffffffffffffffffffffffffffffffffffe` is a native-transfer system event-emitter, not a Uniswap token sentinel. No adapter treats it as a token. V4 uses `address(0)`; the no-wrapper V2/V3 profile uses Arc's canonical `0x3600...` USDC interface with exact `1e12` scaling. |
 | J-08 | Medium | ✅ Fixed | Mutation scripts could trust the historical deployment JSON or auto-register permissionless subgraph pools. New deployment records are schema/release tagged; configure/add-source/V4-sync validate chain, code, router/executor wiring, and reject old records. V4 sync additionally requires token/hook allowlists, minimum liquidity, a 32-pool default cap, and explicit confirmation. |
 
-New deployment profiles are `wrapped` (`AchV2Adapter`/`AchV3Adapter`, custom wrapper per source) and `arc-native` (`AchV2NativeTokenAdapter`/`AchV3NativeTokenAdapter`, canonical dual interface). The current constructors are `AchExecutionRouter(quoteEngine,vault)` and `AchV4Adapter(poolManager)`. All aggregator tests pass locally, and the July 2026 Arc Testnet deployments above were completed and smoke-tested on 2026-07-18. The RWA oracle/vault/standalone adapter were also deployed at `0xF7cbaB15393a6fBe98fb262549142162A17B1562`, `0x062cf7234D067Ff613Dd874755a359Da95c9A0BD`, and `0x90e7aD49314e5dcF3529502FbDd0C4746c1B8DB3`; deployment does not resolve the accepted economic risks in §3.
+New deployment profiles are `wrapped` (custom wrapper per source) and `arc-native` (canonical dual interface). The current constructors are `AchFeeController(initialFeeRecipient)`, `AchQuoteEngine(feeController)`, `AchExecutionRouter(quoteEngine,vault,feeController)`, and `AchV4Adapter(poolManager)`. Router-specific variants cover V2 standard/FOT and V3 legacy/Router02 calldata. The RWA oracle/vault/standalone adapter remain separate; their deployment does not resolve the accepted economic risks in §3.
 
 ---
 
@@ -371,7 +397,7 @@ Either enforce per-pair solvency (`require(netOut <= pairReserve[pairId])`) so p
 `achswap-agg/src/mocks/*` (`MockPermit2`, `MockPoolManager`, `MockDexRouters`, `MockERC20`, …) are test doubles but live under `src/`. **Confirmed not imported by production contracts**, but they will be compiled and could be deployed by a careless script. Move them to `test/` (or a `mocks/` excluded from the deploy pipeline) so they cannot be shipped.
 
 ### L-03 — Foundry `Deploy.s.sol` profile limitations (historical finding)
-Historical note: this finding described an older constructor. The current router correctly takes `(quoteEngine, vault)` and V4 adapter takes `(poolManager)`. `Deploy.s.sol` now sets metadata and adapter executors, but intentionally supports only one shared 1:1 WUSDC and omits gasless. Use `scripts/deploy.js` for `arc-native`, different per-router wrappers, dependency validation, schema-versioned deployment records, and optional gasless.
+Historical note: this finding described an older constructor. The current router takes `(quoteEngine, vault, feeController)` and the V4 adapter takes `(poolManager)`. `Deploy.s.sol` sets the fee controller, liquidity domains, metadata, and adapter executors, but intentionally supports only one shared 1:1 WUSDC and omits gasless. Use `scripts/deploy.js` for model-specific adapters, `arc-native`, different per-router wrappers, deployment proofs, and gasless.
 
 ### L-04 — Two independent V4 integrations
 The aggregator swaps V4 through `AchV4Adapter` (its own `IUnlockCallback`, talking to `PoolManager` directly), while `AchSwapGasless` swaps V4 through `v4/src/AchSwapV4Router`. Two separate codepaths implementing the same primitive doubles the audit surface and the chance of divergent bugs (e.g. the quote-decode robustness difference in M-03). Consider consolidating on one.

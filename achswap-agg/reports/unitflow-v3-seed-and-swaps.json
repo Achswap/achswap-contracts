@@ -1,0 +1,99 @@
+{
+  "chainId": 5042,
+  "wallet": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "factory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+  "router": "0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6",
+  "quoter": "0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08",
+  "positionManager": "0x771AB382ca3770416D2C71E076fc6C3760Bb0ccf",
+  "transactions": {
+    "approveSeedUsdc": {
+      "hash": "0xa968a01aa885d83806a28b3e019a8f6eb7390175e0f06ca531bffcdafc58373f",
+      "status": 1,
+      "blockNumber": 20521320,
+      "gasUsed": "55426",
+      "gasCostNative": "0.00110852"
+    },
+    "approveSeedKtest": {
+      "hash": "0x5f1d5bfb2ee1d06ef412d07d61a889b9965dfd6faf41eea8f487ce67afcef329",
+      "status": 1,
+      "blockNumber": 20521326,
+      "gasUsed": "46273",
+      "gasCostNative": "0.00092546"
+    },
+    "seed": {
+      "hash": "0x341eeb911068fcc2ff658639c154d1c37ed39bbbe01569d9606a9b9d7fb683c9",
+      "status": 1,
+      "blockNumber": 20521330,
+      "gasUsed": "5229401",
+      "gasCostNative": "0.10458802"
+    },
+    "clearSeedKtest": {
+      "hash": "0x8837d7e64c8c1c264e48a6046463c5badbb494ea21b245546f5a7a5ad70f95db",
+      "status": 1,
+      "blockNumber": 20521335,
+      "gasUsed": "24313",
+      "gasCostNative": "0.00048626"
+    },
+    "approveAtomicKtest": {
+      "hash": "0xbf9bd8831de2566578c1ced7f3eea6e87155256869fef80b923ace784d2e27d0",
+      "status": 1,
+      "blockNumber": 20521344,
+      "gasUsed": "46261",
+      "gasCostNative": "0.00092522"
+    },
+    "approveAtomicUsdc": {
+      "hash": "0xb863fc72366fac4404fcb0a0dee54e418ce4a1aa9db8cd25882183cb821d96cd",
+      "status": 1,
+      "blockNumber": 20521350,
+      "gasUsed": "55414",
+      "gasCostNative": "0.00110828"
+    },
+    "atomicSwap": {
+      "hash": "0xc69ba1b1e30a5b98814d6e843d233fa81312b1c461aea23cbadcaeca79dec090",
+      "status": 1,
+      "blockNumber": 20521470,
+      "gasUsed": "254812",
+      "gasCostNative": "0.00509624"
+    }
+  },
+  "seedPlan": {
+    "token0": "0x3600000000000000000000000000000000000000",
+    "token1": "0x7555A09d2a6798fd863C014d54226E15b45B5085",
+    "fee": 3000,
+    "sqrtPriceX96": "3169126500570573503741758013440000",
+    "tickLower": 201900,
+    "tickUpper": 222000,
+    "amount0Desired": "25000",
+    "amount1Desired": "40000000000000",
+    "amount0Min": "24500",
+    "amount1Min": "39200000000000",
+    "recipient": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "preflight": {
+    "usdcBalance": "3979295",
+    "ktestBalance": "61043049567118",
+    "usdcCap": "25000"
+  },
+  "seed": {
+    "pool": "0x725e369fB581EaCcFe684F6Dd8BB95C0AF665040",
+    "tokenId": "1",
+    "liquidity": "2530546973",
+    "usdcAmount": "25000",
+    "ktestAmount": "39958915242966"
+  },
+  "atomicSwap": {
+    "ktestIn": "10000000000",
+    "usdcIn": "5",
+    "quoterSellOut": "6",
+    "quoterBuyOut": "6399595369",
+    "simulatedSellOut": "6",
+    "simulatedBuyOut": "6400856067",
+    "sellMin": "5",
+    "buyMin": "6271603461",
+    "actualUsdcOut": "6",
+    "actualKtestOut": "6400856067",
+    "transactionHash": "0xc69ba1b1e30a5b98814d6e843d233fa81312b1c461aea23cbadcaeca79dec090"
+  },
+  "status": "pool-funded-legacy-quoter-and-router-round-trip-passed",
+  "completedAt": "2026-09-12T18:24:35.216Z"
+}

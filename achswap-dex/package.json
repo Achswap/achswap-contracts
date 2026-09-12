@@ -1,0 +1,25 @@
+{
+  "name": "achswap-dex",
+  "version": "1.0.0",
+  "description": "Build and deployment harness for the AchSwap V2/V3 forks (canonical Uniswap logic, unmodified)",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "init-hash": "hardhat run scripts/init-code-hash.js",
+    "deploy:v2:arcmain": "hardhat run scripts/deploy-v2.js --network arcMainnet",
+    "deploy:v3:arcmain": "hardhat run scripts/deploy-v3.js --network arcMainnet",
+    "set-v2-fees:arcmain": "hardhat run scripts/set-v2-fees.js --network arcMainnet"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "3.4.2-solc-0.7",
+    "@uniswap/lib": "4.0.1-alpha",
+    "base64-sol": "1.0.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "ethers": "^6.13.5",
+    "hardhat": "^2.22.19"
+  }
+}

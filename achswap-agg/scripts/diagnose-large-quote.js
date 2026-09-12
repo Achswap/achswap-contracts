@@ -19,7 +19,8 @@ const V3_QUOTER_ABI = [
 ];
 
 function readDeployment() {
-  const deploymentPath = process.env.DEPLOYMENT_FILE || path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
+  const deploymentPath = process.env.DEPLOYMENT_FILE
+    || path.join(__dirname, "..", "deployments", `${hre.network.name}-aggregator-v3.json`);
   if (!fs.existsSync(deploymentPath)) throw new Error(`Deployment file not found: ${deploymentPath}`);
   return JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
 }

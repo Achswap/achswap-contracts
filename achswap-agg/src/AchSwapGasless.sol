@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0
 pragma solidity 0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -99,7 +99,41 @@ interface IUniswapV3Router {
     function exactInput(ExactInputParams calldata params) external payable returns (uint256 amountOut);
 }
 
+interface IUniswapV3Router02 {
+    struct ExactInputSingleParams {
+        address tokenIn;
+        address tokenOut;
+        uint24 fee;
+        address recipient;
+        uint256 amountIn;
+        uint256 amountOutMinimum;
+        uint160 sqrtPriceLimitX96;
+    }
+
+    struct ExactInputParams {
+        bytes path;
+        address recipient;
+        uint256 amountIn;
+        uint256 amountOutMinimum;
+    }
+
+    function exactInputSingle(ExactInputSingleParams calldata params) external payable returns (uint256 amountOut);
+    function exactInput(ExactInputParams calldata params) external payable returns (uint256 amountOut);
+}
+
+interface IAchFeeControllerGasless {
+    function feeBps() external view returns (uint16);
+    function feeRecipient() external view returns (address);
+}
+
+interface IAchVaultGasless {
+    function credit(address token, address account, uint256 amount) external payable;
+}
+
 interface IAchExecutionRouter {
+    function feeController() external view returns (address);
+    function vault() external view returns (address);
+
     function swap(
         address tokenIn,
         address tokenOut,
@@ -151,6 +185,8 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
     using SafeERC20 for IERC20;
 
     enum ExecutionKind { Aggregator, V2, V3Single, V3Multi, V4 }
+    enum V2RouterModel { FeeOnTransfer, Standard }
+    enum V3RouterModel { Legacy, Router02 }
 
     struct PermitData {
         uint256 nonce;
@@ -164,6 +200,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address tokenOut;
         uint256 amountIn;
         uint256 amountOutMin;
+        uint16 maxFeeBps;
         address recipient;
         address referrer;
         uint256 deadline;
@@ -174,6 +211,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
     struct V4Request {
         address user;
         uint256 nonce;
+        uint16 maxFeeBps;
         IAchV4Router.ExactInputSingleParams params;
     }
 
@@ -184,6 +222,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address tokenOut;
         uint256 amountIn;
         uint256 amountOutMin;
+        uint16 maxFeeBps;
         address recipient;
         address referrer;
         uint256 deadline;
@@ -197,25 +236,33 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
     IUniswapV3Router public immutable V3_ROUTER;
     IAchExecutionRouter public immutable AGGREGATOR;
     IAchV4Router public immutable V4_ROUTER;
+    IAchFeeControllerGasless public immutable FEE_CONTROLLER;
+    IAchVaultGasless public immutable VAULT;
     address public immutable WUSDC;
+    V2RouterModel public immutable V2_ROUTER_MODEL;
+    V3RouterModel public immutable V3_ROUTER_MODEL;
 
     // ARC native USDC ERC20 marker retained for ABI compatibility with older clients.
     address public constant USDC_NATIVE = 0x3600000000000000000000000000000000000000;
     uint256 public constant USDC_SCALE = 1e12;
+    /// @notice Mirrors AchFeeController.MAX_FEE_BPS (1%). The constructor rejects a
+    ///         controller already charging more than this, so it must track the
+    ///         controller's ceiling or a valid deployment fails to construct.
+    uint16 public constant MAX_PROTOCOL_FEE_BPS = 100;
 
     mapping(address => mapping(uint256 => bool)) public usedNonces;
 
     bytes32 private constant AGGREGATOR_REQUEST_TYPEHASH = keccak256(
-        "AggregatorRequest(address user,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOutMin,address recipient,address referrer,uint256 deadline,uint256 nonce,bytes32 routeHash,uint256 permitNonce,uint256 permitDeadline)"
+        "AggregatorRequest(address user,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOutMin,uint16 maxFeeBps,address recipient,address referrer,uint256 deadline,uint256 nonce,bytes32 routeHash,uint256 permitNonce,uint256 permitDeadline)"
     );
     bytes32 private constant V4_POOL_KEY_TYPEHASH = keccak256(
         "V4PoolKey(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)"
     );
     bytes32 private constant V4_REQUEST_TYPEHASH = keccak256(
-        "V4Request(address user,uint256 nonce,bytes32 poolKeyHash,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,uint160 sqrtPriceLimitX96,address recipient,uint256 deadline,bytes32 hookDataHash,uint256 permitNonce,uint256 permitDeadline)"
+        "V4Request(address user,uint256 nonce,uint16 maxFeeBps,bytes32 poolKeyHash,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,uint160 sqrtPriceLimitX96,address recipient,uint256 deadline,bytes32 hookDataHash,uint256 permitNonce,uint256 permitDeadline)"
     );
     bytes32 private constant SIGNED_EXECUTION_TYPEHASH = keccak256(
-        "SignedExecution(uint8 kind,address user,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOutMin,address recipient,address referrer,uint256 deadline,uint256 nonce,uint256 sourceMask,bytes32 dataHash,uint256 permitNonce,uint256 permitDeadline)"
+        "SignedExecution(uint8 kind,address user,address tokenIn,address tokenOut,uint256 amountIn,uint256 amountOutMin,uint16 maxFeeBps,address recipient,address referrer,uint256 deadline,uint256 nonce,uint256 sourceMask,bytes32 dataHash,uint256 permitNonce,uint256 permitDeadline)"
     );
 
     event AggregatorSwapExecuted(
@@ -235,6 +282,14 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address recipient
     );
     event SignedExecutionExecuted(ExecutionKind indexed kind, address indexed user, address indexed tokenOut, uint256 amountIn, uint256 amountOut, address recipient);
+    event DirectOutputSettled(
+        address indexed tokenOut,
+        address indexed recipient,
+        uint256 grossOut,
+        uint256 nominalFee,
+        uint256 actualFeeCredited,
+        uint256 netOut
+    );
 
     error ZeroAmount();
     error InvalidPath();
@@ -249,6 +304,10 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
     error NonceUsed();
     error BadValue();
     error TaxedInputUnsupported();
+    error FeeAboveSignedMaximum();
+    error InvalidDependency();
+    error SignedDataMismatch();
+    error MinimumOutputNotMet();
 
     constructor(
         address _v2Router,
@@ -256,17 +315,34 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address _wusdc,
         address _permit2,
         address _aggregator,
-        address _v4Router
-    ) Ownable(msg.sender) EIP712("AchSwapGasless", "1") {
-        require(
-            _v2Router != address(0) &&
-            _v3Router != address(0) &&
-            _wusdc != address(0) &&
-            _permit2 != address(0) &&
-            _aggregator != address(0) &&
-            _v4Router != address(0),
-            "zero address"
-        );
+        address _v4Router,
+        V2RouterModel _v2RouterModel,
+        V3RouterModel _v3RouterModel
+    ) Ownable(msg.sender) EIP712("AchSwapGasless", "2") {
+        if (
+            _v2Router == address(0) ||
+            _v3Router == address(0) ||
+            _wusdc == address(0) ||
+            _permit2 == address(0) ||
+            _aggregator == address(0) ||
+            _v4Router == address(0)
+        ) revert InvalidDependency();
+        if (
+            _v2Router.code.length == 0 ||
+            _v3Router.code.length == 0 ||
+            _wusdc.code.length == 0 ||
+            _permit2.code.length == 0 ||
+            _aggregator.code.length == 0 ||
+            _v4Router.code.length == 0
+        ) revert InvalidDependency();
+
+        address feeController_ = IAchExecutionRouter(_aggregator).feeController();
+        address vault_ = IAchExecutionRouter(_aggregator).vault();
+        if (feeController_.code.length == 0 || vault_.code.length == 0) revert InvalidDependency();
+        IAchFeeControllerGasless controller = IAchFeeControllerGasless(feeController_);
+        if (controller.feeBps() > MAX_PROTOCOL_FEE_BPS || controller.feeRecipient() == address(0)) {
+            revert InvalidDependency();
+        }
 
         V2_ROUTER = IUniswapV2Router(_v2Router);
         V3_ROUTER = IUniswapV3Router(_v3Router);
@@ -274,6 +350,10 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         PERMIT2 = IPermit2(_permit2);
         AGGREGATOR = IAchExecutionRouter(_aggregator);
         V4_ROUTER = IAchV4Router(_v4Router);
+        FEE_CONTROLLER = controller;
+        VAULT = IAchVaultGasless(vault_);
+        V2_ROUTER_MODEL = _v2RouterModel;
+        V3_ROUTER_MODEL = _v3RouterModel;
     }
 
     function executeSigned(
@@ -371,6 +451,10 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             IERC20(request.tokenIn).forceApprove(address(AGGREGATOR), 0);
         }
 
+        // A matured increase can be executed permissionlessly from a token/router
+        // callback during the swap. Re-check after execution so the signed cap is strict.
+        _validateSignedFee(request.maxFeeBps);
+
         emit AggregatorSwapExecuted(
             request.user,
             request.tokenIn,
@@ -393,10 +477,11 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address tokenOut = request.params.zeroForOne ? request.params.key.currency1 : request.params.key.currency0;
         bool nativeOutput = tokenOut == address(0);
         IAchV4Router.ExactInputSingleParams memory executionParams = request.params;
-        if (nativeOutput) executionParams.recipient = address(this);
-        uint256 beforeRecipient = nativeOutput
+        executionParams.recipient = address(this);
+        executionParams.amountOutMinimum = 0;
+        uint256 beforeOutput = nativeOutput
             ? address(this).balance
-            : IERC20(tokenOut).balanceOf(request.params.recipient);
+            : IERC20(tokenOut).balanceOf(address(this));
 
         if (tokenIn == address(0)) {
             if (msg.value != request.params.amountIn) revert BadValue();
@@ -419,11 +504,16 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             if (unusedInput > 0) IERC20(tokenIn).safeTransfer(request.user, unusedInput);
         }
 
-        amountOut = nativeOutput
-            ? address(this).balance - beforeRecipient
-            : IERC20(tokenOut).balanceOf(request.params.recipient) - beforeRecipient;
-        require(amountOut >= request.params.amountOutMinimum, "min out");
-        if (nativeOutput) _refundNativeTo(request.params.recipient, amountOut);
+        uint256 grossOut = nativeOutput
+            ? address(this).balance - beforeOutput
+            : IERC20(tokenOut).balanceOf(address(this)) - beforeOutput;
+        amountOut = _settleDirectOutput(
+            tokenOut,
+            grossOut,
+            request.params.recipient,
+            request.params.amountOutMinimum,
+            request.maxFeeBps
+        );
 
         emit V4SwapExecuted(
             request.user,
@@ -463,6 +553,11 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         uint256 permitDeadline
     ) external view returns (bytes32) {
         return _hashSignedExecution(request, permitNonce, permitDeadline);
+    }
+
+    function protocolFeeBps() public view returns (uint16 currentFee) {
+        currentFee = FEE_CONTROLLER.feeBps();
+        if (currentFee > MAX_PROTOCOL_FEE_BPS) revert InvalidFeeTier();
     }
 
     function pause() external onlyOwner { _pause(); }
@@ -512,7 +607,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
                 request.amountIn,
                 permit.signature
             );
-            return AGGREGATOR.swapWithSourceMask{value: nativeAmount}(
+            netOut = AGGREGATOR.swapWithSourceMask{value: nativeAmount}(
                 address(0),
                 request.tokenOut,
                 nativeAmount,
@@ -523,11 +618,9 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
                 request.sourceMask,
                 request.deadline
             );
-        }
-
-        if (request.tokenIn == address(0)) {
+        } else if (request.tokenIn == address(0)) {
             if (msg.value != request.amountIn) revert BadValue();
-            return AGGREGATOR.swapWithSourceMask{value: request.amountIn}(
+            netOut = AGGREGATOR.swapWithSourceMask{value: request.amountIn}(
                 request.tokenIn,
                 request.tokenOut,
                 request.amountIn,
@@ -538,50 +631,55 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
                 request.sourceMask,
                 request.deadline
             );
+        } else {
+            if (msg.value != 0) revert BadValue();
+            uint256 actualAmountIn = _pullViaPermit2(
+                request.tokenIn,
+                request.amountIn,
+                permit.nonce,
+                permit.deadline,
+                request.user,
+                permit.signature
+            );
+            IERC20(request.tokenIn).forceApprove(address(AGGREGATOR), actualAmountIn);
+            netOut = AGGREGATOR.swapWithSourceMask(
+                request.tokenIn,
+                request.tokenOut,
+                actualAmountIn,
+                request.amountOutMin,
+                request.recipient,
+                request.referrer,
+                request.data,
+                request.sourceMask,
+                request.deadline
+            );
+            IERC20(request.tokenIn).forceApprove(address(AGGREGATOR), 0);
         }
 
-        if (msg.value != 0) revert BadValue();
-        uint256 actualAmountIn = _pullViaPermit2(
-            request.tokenIn,
-            request.amountIn,
-            permit.nonce,
-            permit.deadline,
-            request.user,
-            permit.signature
-        );
-        IERC20(request.tokenIn).forceApprove(address(AGGREGATOR), actualAmountIn);
-        netOut = AGGREGATOR.swapWithSourceMask(
-            request.tokenIn,
-            request.tokenOut,
-            actualAmountIn,
-            request.amountOutMin,
-            request.recipient,
-            request.referrer,
-            request.data,
-            request.sourceMask,
-            request.deadline
-        );
-        IERC20(request.tokenIn).forceApprove(address(AGGREGATOR), 0);
+        _validateSignedFee(request.maxFeeBps);
     }
 
     function _executeSignedV2(SignedExecution calldata request, PermitData calldata permit)
         internal returns (uint256 amountOut)
     {
-        (address actualTokenIn, uint256 actualAmountIn) = _prepareDirectInput(request, permit);
+        (address actualTokenIn, uint256 actualAmountIn, bool taxedInput) = _prepareDirectInput(request, permit);
+        if (taxedInput && V2_ROUTER_MODEL == V2RouterModel.Standard) revert TaxedInputUnsupported();
         amountOut = _swapV2Signed(request, actualTokenIn, actualAmountIn);
     }
 
     function _executeSignedV3Single(SignedExecution calldata request, PermitData calldata permit)
         internal returns (uint256 amountOut)
     {
-        (address actualTokenIn, uint256 actualAmountIn) = _prepareDirectInput(request, permit);
+        (address actualTokenIn, uint256 actualAmountIn, bool taxedInput) = _prepareDirectInput(request, permit);
+        if (taxedInput) revert TaxedInputUnsupported();
         amountOut = _swapV3SingleSigned(request, actualTokenIn, actualAmountIn);
     }
 
     function _executeSignedV3Multi(SignedExecution calldata request, PermitData calldata permit)
         internal returns (uint256 amountOut)
     {
-        (address actualTokenIn, uint256 actualAmountIn) = _prepareDirectInput(request, permit);
+        (address actualTokenIn, uint256 actualAmountIn, bool taxedInput) = _prepareDirectInput(request, permit);
+        if (taxedInput) revert TaxedInputUnsupported();
         amountOut = _swapV3MultiSigned(request, actualTokenIn, actualAmountIn);
     }
 
@@ -593,16 +691,24 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         address tokenOut = params.zeroForOne ? params.key.currency1 : params.key.currency0;
         bool nativeUsdcInput = request.tokenIn == USDC_NATIVE && (tokenIn == address(0) || tokenIn == WUSDC);
         bool nativeOutput = tokenOut == address(0);
-        require(params.key.currency0 < params.key.currency1, "pool order");
-        require((tokenIn == request.tokenIn || nativeUsdcInput) && tokenOut == request.tokenOut, "tokens");
-        require(params.amountIn == (nativeUsdcInput ? _scaleNativeUsdc(request.amountIn) : request.amountIn), "amount");
-        require(params.recipient == request.recipient, "recipient");
-        require(params.deadline == request.deadline, "deadline");
+        if (params.key.currency0 >= params.key.currency1) revert SignedDataMismatch();
+        if (!(tokenIn == request.tokenIn || nativeUsdcInput) || tokenOut != request.tokenOut) {
+            revert SignedDataMismatch();
+        }
+        if (params.amountIn != (nativeUsdcInput ? _scaleNativeUsdc(request.amountIn) : request.amountIn)) {
+            revert SignedDataMismatch();
+        }
+        if (
+            params.amountOutMinimum != request.amountOutMin ||
+            params.recipient != request.recipient ||
+            params.deadline != request.deadline
+        ) revert SignedDataMismatch();
 
-        if (nativeOutput) params.recipient = address(this);
-        uint256 beforeRecipient = nativeOutput
+        params.recipient = address(this);
+        params.amountOutMinimum = 0;
+        uint256 beforeOutput = nativeOutput
             ? address(this).balance
-            : IERC20(tokenOut).balanceOf(request.recipient);
+            : IERC20(tokenOut).balanceOf(address(this));
 
         if (tokenIn == address(0)) {
             uint256 baseline = address(this).balance - msg.value;
@@ -635,27 +741,28 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             if (unusedInput > 0) IERC20(tokenIn).safeTransfer(request.user, unusedInput);
         }
 
-        amountOut = nativeOutput
-            ? address(this).balance - beforeRecipient
-            : IERC20(tokenOut).balanceOf(request.recipient) - beforeRecipient;
-        require(amountOut >= request.amountOutMin, "min out");
-        if (nativeOutput) _refundNativeTo(request.recipient, amountOut);
+        uint256 grossOut = nativeOutput
+            ? address(this).balance - beforeOutput
+            : IERC20(tokenOut).balanceOf(address(this)) - beforeOutput;
+        amountOut = _settleDirectOutput(
+            tokenOut, grossOut, request.recipient, request.amountOutMin, request.maxFeeBps
+        );
     }
 
     function _prepareDirectInput(SignedExecution calldata request, PermitData calldata permit)
-        internal returns (address actualTokenIn, uint256 actualAmountIn)
+        internal returns (address actualTokenIn, uint256 actualAmountIn, bool taxedInput)
     {
         if (request.tokenIn == address(0)) {
             if (msg.value != request.amountIn) revert BadValue();
             uint256 beforeWrapped = IERC20(WUSDC).balanceOf(address(this));
             IWrappedNative(WUSDC).deposit{value: request.amountIn}();
-            return (WUSDC, IERC20(WUSDC).balanceOf(address(this)) - beforeWrapped);
+            return (WUSDC, IERC20(WUSDC).balanceOf(address(this)) - beforeWrapped, false);
         }
 
         if (request.tokenIn == USDC_NATIVE) {
             if (msg.value != 0) revert BadValue();
             uint256 nativeAmount = _pullNativeUsdc(permit.nonce, permit.deadline, request.user, request.amountIn, permit.signature);
-            return (WUSDC, _wrapNativeUsdc(nativeAmount));
+            return (WUSDC, _wrapNativeUsdc(nativeAmount), false);
         }
 
         if (msg.value != 0) revert BadValue();
@@ -667,7 +774,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             request.user,
             permit.signature
         );
-        return (request.tokenIn, receivedAmountIn);
+        return (request.tokenIn, receivedAmountIn, receivedAmountIn < request.amountIn);
     }
 
     function _directOutputToken(address tokenOut) internal view returns (address) {
@@ -687,32 +794,33 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         uint256 beforeOut;
         if (request.tokenOut == address(0)) {
             beforeOut = address(this).balance;
-            V2_ROUTER.swapExactTokensForETHSupportingFeeOnTransferTokens(
-                actualAmountIn,
-                request.amountOutMin,
-                path,
-                address(this),
-                request.deadline
-            );
+            if (V2_ROUTER_MODEL == V2RouterModel.FeeOnTransfer) {
+                V2_ROUTER.swapExactTokensForETHSupportingFeeOnTransferTokens(
+                    actualAmountIn, 0, path, address(this), request.deadline
+                );
+            } else {
+                V2_ROUTER.swapExactTokensForETH(actualAmountIn, 0, path, address(this), request.deadline);
+            }
             IERC20(actualTokenIn).forceApprove(address(V2_ROUTER), 0);
-            uint256 actualOut = address(this).balance - beforeOut;
-            require(actualOut >= request.amountOutMin, "min out");
-            _refundNativeTo(request.recipient, actualOut);
-            return actualOut;
+            uint256 grossOut = address(this).balance - beforeOut;
+            return _settleDirectOutput(
+                address(0), grossOut, request.recipient, request.amountOutMin, request.maxFeeBps
+            );
         } else {
             address tokenOut = _directOutputToken(request.tokenOut);
-            beforeOut = IERC20(tokenOut).balanceOf(request.recipient);
-            V2_ROUTER.swapExactTokensForTokensSupportingFeeOnTransferTokens(
-                actualAmountIn,
-                request.amountOutMin,
-                path,
-                request.recipient,
-                request.deadline
-            );
+            beforeOut = IERC20(tokenOut).balanceOf(address(this));
+            if (V2_ROUTER_MODEL == V2RouterModel.FeeOnTransfer) {
+                V2_ROUTER.swapExactTokensForTokensSupportingFeeOnTransferTokens(
+                    actualAmountIn, 0, path, address(this), request.deadline
+                );
+            } else {
+                V2_ROUTER.swapExactTokensForTokens(actualAmountIn, 0, path, address(this), request.deadline);
+            }
             IERC20(actualTokenIn).forceApprove(address(V2_ROUTER), 0);
-            uint256 actualOut = IERC20(tokenOut).balanceOf(request.recipient) - beforeOut;
-            require(actualOut >= request.amountOutMin, "min out");
-            return actualOut;
+            uint256 grossOut = IERC20(tokenOut).balanceOf(address(this)) - beforeOut;
+            return _settleDirectOutput(
+                tokenOut, grossOut, request.recipient, request.amountOutMin, request.maxFeeBps
+            );
         }
     }
 
@@ -725,25 +833,42 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (fee == 0) revert InvalidFeeTier();
 
         bool nativeOut = request.tokenOut == address(0);
-        address dexRecipient = nativeOut ? address(this) : request.recipient;
-        uint256 beforeOut = IERC20(tokenOut).balanceOf(dexRecipient);
+        uint256 beforeOut = IERC20(tokenOut).balanceOf(address(this));
 
         IERC20(actualTokenIn).forceApprove(address(V3_ROUTER), actualAmountIn);
-        V3_ROUTER.exactInputSingle(IUniswapV3Router.ExactInputSingleParams({
-            tokenIn: actualTokenIn,
-            tokenOut: tokenOut,
-            fee: fee,
-            recipient: dexRecipient,
-            deadline: request.deadline,
-            amountIn: actualAmountIn,
-            amountOutMinimum: 0,
-            sqrtPriceLimitX96: 0
-        }));
+        if (V3_ROUTER_MODEL == V3RouterModel.Legacy) {
+            V3_ROUTER.exactInputSingle(IUniswapV3Router.ExactInputSingleParams({
+                tokenIn: actualTokenIn,
+                tokenOut: tokenOut,
+                fee: fee,
+                recipient: address(this),
+                deadline: request.deadline,
+                amountIn: actualAmountIn,
+                amountOutMinimum: 0,
+                sqrtPriceLimitX96: 0
+            }));
+        } else {
+            IUniswapV3Router02(address(V3_ROUTER)).exactInputSingle(IUniswapV3Router02.ExactInputSingleParams({
+                tokenIn: actualTokenIn,
+                tokenOut: tokenOut,
+                fee: fee,
+                recipient: address(this),
+                amountIn: actualAmountIn,
+                amountOutMinimum: 0,
+                sqrtPriceLimitX96: 0
+            }));
+        }
         IERC20(actualTokenIn).forceApprove(address(V3_ROUTER), 0);
 
-        uint256 receivedOut = IERC20(tokenOut).balanceOf(dexRecipient) - beforeOut;
-        amountOut = nativeOut ? _sendNativeOut(receivedOut, request.recipient) : receivedOut;
-        require(amountOut >= request.amountOutMin, "min out");
+        uint256 grossOut = IERC20(tokenOut).balanceOf(address(this)) - beforeOut;
+        if (nativeOut) grossOut = _unwrapNativeOutput(grossOut);
+        amountOut = _settleDirectOutput(
+            nativeOut ? address(0) : tokenOut,
+            grossOut,
+            request.recipient,
+            request.amountOutMin,
+            request.maxFeeBps
+        );
     }
 
     function _swapV3MultiSigned(SignedExecution calldata request, address actualTokenIn, uint256 actualAmountIn)
@@ -753,30 +878,44 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (path.length < 43) revert InvalidPath();
 
         address pathTokenIn;
-        assembly { pathTokenIn := shr(96, mload(add(path, 32))) }
+        assembly ("memory-safe") { pathTokenIn := shr(96, mload(add(path, 32))) }
         if (pathTokenIn != actualTokenIn) revert TokenInMismatch();
 
         address tokenOut;
-        assembly { tokenOut := shr(96, mload(add(add(path, 32), sub(mload(path), 20)))) }
+        assembly ("memory-safe") { tokenOut := shr(96, mload(add(add(path, 32), sub(mload(path), 20)))) }
         if (tokenOut != _directOutputToken(request.tokenOut)) revert OutputTokenMismatch();
 
         bool nativeOut = request.tokenOut == address(0);
-        address dexRecipient = nativeOut ? address(this) : request.recipient;
-        uint256 beforeOut = IERC20(tokenOut).balanceOf(dexRecipient);
+        uint256 beforeOut = IERC20(tokenOut).balanceOf(address(this));
 
         IERC20(actualTokenIn).forceApprove(address(V3_ROUTER), actualAmountIn);
-        V3_ROUTER.exactInput(IUniswapV3Router.ExactInputParams({
-            path: path,
-            recipient: dexRecipient,
-            deadline: request.deadline,
-            amountIn: actualAmountIn,
-            amountOutMinimum: 0
-        }));
+        if (V3_ROUTER_MODEL == V3RouterModel.Legacy) {
+            V3_ROUTER.exactInput(IUniswapV3Router.ExactInputParams({
+                path: path,
+                recipient: address(this),
+                deadline: request.deadline,
+                amountIn: actualAmountIn,
+                amountOutMinimum: 0
+            }));
+        } else {
+            IUniswapV3Router02(address(V3_ROUTER)).exactInput(IUniswapV3Router02.ExactInputParams({
+                path: path,
+                recipient: address(this),
+                amountIn: actualAmountIn,
+                amountOutMinimum: 0
+            }));
+        }
         IERC20(actualTokenIn).forceApprove(address(V3_ROUTER), 0);
 
-        uint256 receivedOut = IERC20(tokenOut).balanceOf(dexRecipient) - beforeOut;
-        amountOut = nativeOut ? _sendNativeOut(receivedOut, request.recipient) : receivedOut;
-        require(amountOut >= request.amountOutMin, "min out");
+        uint256 grossOut = IERC20(tokenOut).balanceOf(address(this)) - beforeOut;
+        if (nativeOut) grossOut = _unwrapNativeOutput(grossOut);
+        amountOut = _settleDirectOutput(
+            nativeOut ? address(0) : tokenOut,
+            grossOut,
+            request.recipient,
+            request.amountOutMin,
+            request.maxFeeBps
+        );
     }
 
     function _verifyAggregatorRequest(
@@ -788,7 +927,10 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (request.amountIn == 0) revert ZeroAmount();
         if (request.amountOutMin == 0) revert ZeroAmount();
         if (request.deadline < block.timestamp || permitDeadline < block.timestamp) revert DeadlineExpired();
-        if (request.user == address(0) || request.recipient == address(0)) revert InvalidPath();
+        if (request.user == address(0) || request.recipient == address(0) || request.recipient == address(this)) {
+            revert InvalidPath();
+        }
+        _validateSignedFee(request.maxFeeBps);
         if (usedNonces[request.user][request.nonce]) revert NonceUsed();
         if (ECDSA.recover(_hashAggregatorRequest(request, permitNonce, permitDeadline), signature) != request.user) {
             revert BadSignature();
@@ -804,7 +946,12 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (request.params.amountIn == 0) revert ZeroAmount();
         if (request.params.amountOutMinimum == 0) revert ZeroAmount();
         if (request.params.deadline < block.timestamp || permitDeadline < block.timestamp) revert DeadlineExpired();
-        if (request.user == address(0) || request.params.recipient == address(0)) revert InvalidPath();
+        if (
+            request.user == address(0) ||
+            request.params.recipient == address(0) ||
+            request.params.recipient == address(this)
+        ) revert InvalidPath();
+        _validateSignedFee(request.maxFeeBps);
         if (usedNonces[request.user][request.nonce]) revert NonceUsed();
         if (request.params.key.currency0 >= request.params.key.currency1) revert InvalidPath();
         if (ECDSA.recover(_hashV4Request(request, permitNonce, permitDeadline), signature) != request.user) {
@@ -822,10 +969,17 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (request.amountOutMin == 0) revert ZeroAmount();
         if (request.deadline < block.timestamp) revert DeadlineExpired();
         if (request.tokenIn != address(0) && permitDeadline < block.timestamp) revert DeadlineExpired();
-        if (request.user == address(0) || request.recipient == address(0)) revert InvalidPath();
+        if (request.user == address(0) || request.recipient == address(0) || request.recipient == address(this)) {
+            revert InvalidPath();
+        }
         if (request.tokenIn == request.tokenOut) revert InvalidPath();
+        if (request.kind == ExecutionKind.Aggregator) {
+            if (request.sourceMask == 0) revert InvalidPath();
+        } else if (request.sourceMask != 0) {
+            revert InvalidPath();
+        }
+        _validateSignedFee(request.maxFeeBps);
         if (usedNonces[request.user][request.nonce]) revert NonceUsed();
-        if (request.kind == ExecutionKind.Aggregator && request.sourceMask == 0) revert InvalidPath();
         if (ECDSA.recover(_hashSignedExecution(request, permitNonce, permitDeadline), signature) != request.user) {
             revert BadSignature();
         }
@@ -843,6 +997,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             request.tokenOut,
             request.amountIn,
             request.amountOutMin,
+            request.maxFeeBps,
             request.recipient,
             request.referrer,
             request.deadline,
@@ -871,6 +1026,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             V4_REQUEST_TYPEHASH,
             request.user,
             request.nonce,
+            request.maxFeeBps,
             poolKeyHash,
             request.params.zeroForOne,
             request.params.amountIn,
@@ -897,6 +1053,7 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
             request.tokenOut,
             request.amountIn,
             request.amountOutMin,
+            request.maxFeeBps,
             request.recipient,
             request.referrer,
             request.deadline,
@@ -971,13 +1128,60 @@ contract AchSwapGasless is Ownable, ReentrancyGuard, Pausable, EIP712 {
         if (wrappedAmount == 0) revert DepositFailed();
     }
 
-    function _sendNativeOut(uint256 amount, address user) internal returns (uint256 delivered) {
+    function _unwrapNativeOutput(uint256 amount) internal returns (uint256 nativeReceived) {
         uint256 beforeNative = address(this).balance;
         IWrappedNative(WUSDC).withdraw(amount);
-        uint256 nativeReceived = address(this).balance - beforeNative;
+        nativeReceived = address(this).balance - beforeNative;
         if (nativeReceived == 0) revert DepositFailed();
-        _refundNativeTo(user, nativeReceived);
-        delivered = nativeReceived;
+    }
+
+    function _validateSignedFee(uint16 maxFeeBps) internal view {
+        if (maxFeeBps > MAX_PROTOCOL_FEE_BPS || protocolFeeBps() > maxFeeBps) {
+            revert FeeAboveSignedMaximum();
+        }
+    }
+
+    /// @dev Direct DEX paths settle through this contract so the signed minimum
+    ///      applies after the protocol fee and any output-token transfer tax.
+    function _settleDirectOutput(
+        address tokenOut,
+        uint256 grossOut,
+        address recipient,
+        uint256 amountOutMin,
+        uint16 maxFeeBps
+    ) internal returns (uint256 netOut) {
+        _validateSignedFee(maxFeeBps);
+        uint16 currentFeeBps = protocolFeeBps();
+        address feeRecipient = FEE_CONTROLLER.feeRecipient();
+        if (feeRecipient == address(0)) revert InvalidDependency();
+
+        uint256 nominalFee = grossOut * currentFeeBps / 10000;
+        uint256 nominalNetOut = grossOut - nominalFee;
+        uint256 actualFeeCredited;
+
+        if (tokenOut == address(0)) {
+            if (nominalNetOut < amountOutMin) revert MinimumOutputNotMet();
+            if (nominalFee > 0) {
+                VAULT.credit{value: nominalFee}(address(0), feeRecipient, nominalFee);
+                actualFeeCredited = nominalFee;
+            }
+            _refundNativeTo(recipient, nominalNetOut);
+            netOut = nominalNetOut;
+        } else {
+            if (nominalFee > 0) {
+                uint256 beforeVault = IERC20(tokenOut).balanceOf(address(VAULT));
+                IERC20(tokenOut).safeTransfer(address(VAULT), nominalFee);
+                actualFeeCredited = IERC20(tokenOut).balanceOf(address(VAULT)) - beforeVault;
+                if (actualFeeCredited > 0) VAULT.credit(tokenOut, feeRecipient, actualFeeCredited);
+            }
+
+            uint256 beforeRecipient = IERC20(tokenOut).balanceOf(recipient);
+            IERC20(tokenOut).safeTransfer(recipient, nominalNetOut);
+            netOut = IERC20(tokenOut).balanceOf(recipient) - beforeRecipient;
+            if (netOut < amountOutMin) revert MinimumOutputNotMet();
+        }
+
+        emit DirectOutputSettled(tokenOut, recipient, grossOut, nominalFee, actualFeeCredited, netOut);
     }
 
     /// @dev Forward leftover native (e.g. a V4 partial-fill refund) to the user.

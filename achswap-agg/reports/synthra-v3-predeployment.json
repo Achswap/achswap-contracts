@@ -1,0 +1,53 @@
+{
+  "checkedAt": "2026-09-09T08:23:10.736Z",
+  "chainId": 5042,
+  "sourceId": "SYNTHRA_V3",
+  "status": "not-deployed-no-pools",
+  "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+  "router": "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+  "quoter": "0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7",
+  "positionManager": "0x2743b771659fD9CE13970d7367e7e84AF6a31049",
+  "proposedAdapterContract": "AchV3Router02NativeTokenAdapter",
+  "nativeAsset": "0x3600000000000000000000000000000000000000",
+  "nativeScale": "1000000000000",
+  "scan": {
+    "rpc": "https://rpc.arc-scan.org",
+    "fromBlock": 12953009,
+    "toBlock": 19938533,
+    "maxBlockRange": 10000,
+    "event": "PoolCreated(address,address,uint24,int24,address)",
+    "complete": true,
+    "pools": [],
+    "failedRanges": []
+  },
+  "verification": {
+    "deploymentBlockConfirmedByHistoricalCode": true,
+    "deploymentLogsMatchAcrossTwoRpcs": true,
+    "factoryDeploymentTransaction": "0xf82670967e3e55673ee4b3ac168bd457a98c01e90e2b6602c8ffd43e711e1432",
+    "positiveEventControl": {
+      "factory": "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba",
+      "pool": "0xDd58C894E2a0239A8Aea88a9ebBcfE69fB23d43b",
+      "creationBlock": 12928618,
+      "pairCreatedEventCount": 1
+    },
+    "positionQueries": [
+      {
+        "tokenId": 1,
+        "result": "positions() reverted: Invalid token ID"
+      },
+      {
+        "tokenId": 2,
+        "result": "positions() reverted: Invalid token ID"
+      },
+      {
+        "tokenId": 10,
+        "result": "positions() reverted: Invalid token ID"
+      }
+    ],
+    "poolDiscovery": "No pools created by this factory in the scanned range",
+    "swapTest": "Not executable: no Synthra pool found"
+  },
+  "transactionsSent": [],
+  "frontendChanged": false,
+  "nextStep": "Require a funded Synthra V3 pool and successful quote/swap validation before deploying and registering one adapter. Frontend integration remains deferred."
+}

@@ -1,0 +1,156 @@
+{
+  "chainId": 5042,
+  "adapter": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+  "sourceId": "SYNTHRA_V3",
+  "sourceIndex": 5,
+  "sourceMask": "32",
+  "verificationBlock": 19940564,
+  "configurationVerified": true,
+  "erc20QuotedOut": "183",
+  "nativeQuotedOut": "183000000000000",
+  "nativeScaleVerified": true,
+  "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+  "quoteEngine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+  "approvalHash": "0x547afe7322953d4c9e7eb904e039c832b16a7e0510753ef926962ec6a70b69e1",
+  "swap": {
+    "hash": "0x489ecabbffb5e7956cf40dfdb04fa13766c27f4fd7a125fb8410e5a08f35c6a8",
+    "amountIn": "100",
+    "tokenIn": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+    "tokenOut": "0x0000000000000000000000000000000000000000",
+    "grossQuoted": "183000000000000",
+    "netQuoted": "182451000000000",
+    "minimum": "178801980000000",
+    "simulated": "182451000000000",
+    "status": 1,
+    "blockNumber": 19940574,
+    "actualGrossOut": "183000000000000",
+    "actualNetOut": "182451000000000",
+    "gasUsed": "291762",
+    "gasCostNative": "0.00583524"
+  },
+  "verifiedAt": "2026-09-09T08:38:56.287Z",
+  "existingContractsUnchanged": true,
+  "transactions": [
+    {
+      "hash": "0xe7a72591241ea4e77ce592c1a3ab79341b3149d4f1c362e2676b2860b3ca78fe",
+      "block": 19939648,
+      "status": 1,
+      "gasUsed": "55426",
+      "gasCostUsdc": "0.00110852"
+    },
+    {
+      "hash": "0x56d70b501b38a2857107969e286d6849ab96b862fc9fb8c06b545f7e2e001cf6",
+      "block": 19939737,
+      "status": 1,
+      "gasUsed": "55425",
+      "gasCostUsdc": "0.0011085"
+    },
+    {
+      "hash": "0x9d2491c13a74ce7e69e7890a17181838195d2ceed609fdbf100df68dffad743f",
+      "block": 19939741,
+      "status": 1,
+      "gasUsed": "5162868",
+      "gasCostUsdc": "0.10325736"
+    },
+    {
+      "hash": "0x382f20c4d55400ef45c453acf6bcb01e5cbb7bf8551b0d80ec945645ccd5c850",
+      "block": 19939748,
+      "status": 1,
+      "gasUsed": "33502",
+      "gasCostUsdc": "0.00067004"
+    },
+    {
+      "hash": "0xe30c4b48fb446b5d0e5dc271bfedb583ba66b8f073f83f292163d2b5efccea99",
+      "block": 19939756,
+      "status": 1,
+      "gasUsed": "33501",
+      "gasCostUsdc": "0.00067002"
+    },
+    {
+      "hash": "0x7092f97df92afca70c325b15bb5188d850d57afbc48ca04b2d11196e1cfa371b",
+      "block": 19940080,
+      "status": 1,
+      "gasUsed": "55413",
+      "gasCostUsdc": "0.00110826"
+    },
+    {
+      "hash": "0xa47af4d95f4b961bc00a80bc8b2a3d95cc885abbd175a285c2dd1cc95b13e34a",
+      "block": 19940085,
+      "status": 1,
+      "gasUsed": "55414",
+      "gasCostUsdc": "0.00110828"
+    },
+    {
+      "hash": "0xacf87305d123b282fc4b44c1dd22d84a4c50a17a770ea1eb558cbf1ef756fed2",
+      "block": 19940094,
+      "status": 1,
+      "gasUsed": "649853",
+      "gasCostUsdc": "0.01299706"
+    },
+    {
+      "hash": "0x96f2482b9325996970fd68509c95dcc0a09e439c13e2b9070a849fc37cab0794",
+      "block": 19940191,
+      "status": 1,
+      "gasUsed": "3703364",
+      "gasCostUsdc": "0.07406728"
+    },
+    {
+      "hash": "0xe50920c4d4b8d709a3e878c777ac21a8d67c42fbfeff2b3551ee0d0cdea115ef",
+      "block": 19940197,
+      "status": 1,
+      "gasUsed": "41667",
+      "gasCostUsdc": "0.00083334"
+    },
+    {
+      "hash": "0xa5ee554a57e7ced86ea2393c4808564e6bd7fd7547987ccb0543fa341d1eab43",
+      "block": 19940201,
+      "status": 1,
+      "gasUsed": "39158",
+      "gasCostUsdc": "0.00078316"
+    },
+    {
+      "hash": "0x594e13a88fcabe0f09045b27f744fb0c6ee2a1ba1771891ad02fcf239514dcb9",
+      "block": 19940206,
+      "status": 1,
+      "gasUsed": "91412",
+      "gasCostUsdc": "0.00182824"
+    },
+    {
+      "hash": "0x281d5da53fabf773c8060985e029adc2fa177f25f406a2d3ffe37d381aa6ad5e",
+      "block": 19940210,
+      "status": 1,
+      "gasUsed": "47205",
+      "gasCostUsdc": "0.0009441"
+    },
+    {
+      "hash": "0x454c62c98efa79691b54dc7e9980aa3c643a713942305602d8d4111edbae1429",
+      "block": 19940214,
+      "status": 1,
+      "gasUsed": "241449",
+      "gasCostUsdc": "0.00482898"
+    },
+    {
+      "hash": "0x547afe7322953d4c9e7eb904e039c832b16a7e0510753ef926962ec6a70b69e1",
+      "block": 19940442,
+      "status": 1,
+      "gasUsed": "55413",
+      "gasCostUsdc": "0.00110826"
+    },
+    {
+      "hash": "0x489ecabbffb5e7956cf40dfdb04fa13766c27f4fd7a125fb8410e5a08f35c6a8",
+      "block": 19940574,
+      "status": 1,
+      "gasUsed": "291762",
+      "gasCostUsdc": "0.00583524"
+    }
+  ],
+  "totalGasCostUsdc": "0.21225664",
+  "nativeInputSimulation": {
+    "amountIn": "100000000000000",
+    "quotedGross": "53",
+    "quotedNet": "53",
+    "actualNet": "53",
+    "success": true
+  },
+  "finalWalletNativeUsdc": "4.856608005495310097"
+}

@@ -1,0 +1,155 @@
+{
+  "chainId": 5042,
+  "inspectedAtBlock": 20521596,
+  "factoryDeploymentBlock": 20275647,
+  "contracts": {
+    "factory": {
+      "address": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+      "hasCode": true,
+      "runtimeCodeBytes": 24535,
+      "runtimeCodeHash": "0x8a5d2b428f2554de2a06708366752b1d7b15ce8b9d045a800fbb8f4a7fdff8a1"
+    },
+    "multicall": {
+      "address": "0xD4BB7b3b1e4563480cEd52Bf5Ff0b8d0B5012FE9",
+      "hasCode": true,
+      "runtimeCodeBytes": 1416,
+      "runtimeCodeHash": "0xba5c840b85a3a7885d37b8f54728be43408cbc57d23f0d84511144d255a3ef29"
+    },
+    "tickLens": {
+      "address": "0x1c2eC90a61b238Dc5e0D79F1D737d735E795Df66",
+      "hasCode": true,
+      "runtimeCodeBytes": 1308,
+      "runtimeCodeHash": "0xad3ae3c09bc8d3ce5addcde01835b128336a0ba2fee71842c93a14de85f06225"
+    },
+    "nftDescriptor": {
+      "address": "0xd84Ce312Dc2C1C7bf447ED6ABc38558D7B90BD6b",
+      "hasCode": true,
+      "runtimeCodeBytes": 24539,
+      "runtimeCodeHash": "0xb959428042572c512a809c2a0b22263a6e6d9a4706de869bbc0b1022e73cbcb9"
+    },
+    "positionDescriptor": {
+      "address": "0xbD9B978993c4F48bdc49708e0bf1bAe12999aF06",
+      "hasCode": true,
+      "runtimeCodeBytes": 5310,
+      "runtimeCodeHash": "0xa63298c2d1c4eb8cf29fcce7e0221f3ff62eedce1f933996303d7e645f427401"
+    },
+    "positionManager": {
+      "address": "0x771AB382ca3770416D2C71E076fc6C3760Bb0ccf",
+      "hasCode": true,
+      "runtimeCodeBytes": 23282,
+      "runtimeCodeHash": "0x52d3807ad87a01ee5d90f3520b43ca8c449120d2fe9969080ba6d1e7cf29c5b2"
+    },
+    "router": {
+      "address": "0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6",
+      "hasCode": true,
+      "runtimeCodeBytes": 10809,
+      "runtimeCodeHash": "0x0c0e1aea01189209b5a9e51426bafc29d594be72d02f0a7b0e62f8214c8d874d"
+    },
+    "quoter": {
+      "address": "0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08",
+      "hasCode": true,
+      "runtimeCodeBytes": 3847,
+      "runtimeCodeHash": "0x256802a6b227510e71b412d46922ed91b35bdeb3429aacdb0855085c80154642"
+    },
+    "migrator": {
+      "address": "0xdd3b7F43b1281A3CFea726C0F7F0051467b51A33",
+      "hasCode": true,
+      "runtimeCodeBytes": 6581,
+      "runtimeCodeHash": "0x5b691c4ba6b45ecdce02833873cd2f2224a71a3860757d181c0997141aab8149"
+    },
+    "nativeUsdc": {
+      "address": "0x3600000000000000000000000000000000000000",
+      "hasCode": true,
+      "runtimeCodeBytes": 1798,
+      "runtimeCodeHash": "0xc9987bd3af6b26a030951faa7eacc017b68343aeedf3ce5fe68f821c4b93939d"
+    }
+  },
+  "wiring": {
+    "factoryOwner": "0x2AD26cFc4741A633a42f9Eb615334C1a46C2d8Ed",
+    "routerFactory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+    "quoterFactory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+    "quoterWETH9": null,
+    "positionManagerFactory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+    "positionManagerTokenDescriptor": null,
+    "positionCount": "1"
+  },
+  "selectorEvidence": {
+    "router": {
+      "legacySingle": {
+        "selector": "0x414bf389",
+        "foundInRuntime": true
+      },
+      "legacyMulti": {
+        "selector": "0xc04b8d59",
+        "foundInRuntime": true
+      },
+      "router02Single": {
+        "selector": "0x04e45aaf",
+        "foundInRuntime": false
+      },
+      "router02Multi": {
+        "selector": "0xb858183f",
+        "foundInRuntime": false
+      }
+    },
+    "quoter": {
+      "legacySingle": {
+        "selector": "0xf7729d43",
+        "foundInRuntime": true
+      },
+      "exactInput": {
+        "selector": "0xcdca1753",
+        "foundInRuntime": true
+      },
+      "v2Single": {
+        "selector": "0xc6a5026a",
+        "foundInRuntime": false
+      }
+    }
+  },
+  "supportedFees": [
+    {
+      "fee": 100,
+      "tickSpacing": 1
+    },
+    {
+      "fee": 500,
+      "tickSpacing": 10
+    },
+    {
+      "fee": 3000,
+      "tickSpacing": 60
+    },
+    {
+      "fee": 10000,
+      "tickSpacing": 200
+    }
+  ],
+  "targetedPoolChecks": 40,
+  "targetedPools": [
+    {
+      "tokenA": "USDC",
+      "tokenAAddress": "0x3600000000000000000000000000000000000000",
+      "tokenB": "KTEST",
+      "tokenBAddress": "0x7555A09d2a6798fd863C014d54226E15b45B5085",
+      "fee": 3000,
+      "address": "0x725e369fB581EaCcFe684F6Dd8BB95C0AF665040",
+      "liquidity": "2530546973",
+      "sqrtPriceX96": "3169238245864587017776461551467847",
+      "tick": 211943,
+      "initialized": true
+    }
+  ],
+  "wallet": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "walletBalances": {
+    "USDC": "3840058",
+    "EURC": "1",
+    "KTEST": "21080535180219",
+    "401K": "94485716926895",
+    "pUSDC": "12469666509690"
+  },
+  "poolLogScanComplete": false,
+  "factoryEventPoolCount": 0,
+  "pools": [],
+  "generatedAt": "2026-09-12T18:26:12.257Z"
+}

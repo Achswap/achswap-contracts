@@ -1,7 +1,8 @@
 # Environment files (private keys, secrets)
 .env
 .env.*
-!.env.example
+# Keep every committed template, e.g. .env.arcmainnet.example
+!.env*.example
 
 # Dependencies
 node_modules/
@@ -20,6 +21,10 @@ achswap-agg/artifacts-rwa/
 achswap-agg/cache-rwa/
 achswap-agg/rwa-contracts/
 achswap-agg/rwa-contracts-current/
+
+# achswap-dex/contracts holds directory junctions to ../v2 and ../v3.
+# Git follows them and would commit those sources a second time.
+achswap-dex/contracts/
 
 # IDE
 .vscode/

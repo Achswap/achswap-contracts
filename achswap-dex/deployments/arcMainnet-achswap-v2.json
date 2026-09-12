@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "project": "achswap-v2",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contracts": {
+    "factory": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+    "router02": "0x52FE40c00530db2e43d01652f903870571A14AFD"
+  },
+  "dependencies": {
+    "weth": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f",
+    "feeToSetter": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "pairInitCodeHash": "0x52bc3a9ede21654ca0b4595b6a2a4d0a825464a29dd5ec4a065bed4d6a82a5b0",
+  "build": {
+    "sourceRevision": {
+      "commit": "6e6c7d614da2949ceec36924b4a098502cd6a40e",
+      "dirty": true
+    },
+    "solc": {
+      "core": "0.5.16",
+      "periphery": "0.6.6"
+    },
+    "optimizer": {
+      "enabled": true,
+      "runs": 999999
+    },
+    "evmVersion": "istanbul"
+  },
+  "deploymentProofs": [
+    {
+      "contractName": "AchSwapV2Factory",
+      "address": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+      "constructorArgs": [
+        "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+      ],
+      "transactionHash": "0x4fc486a3c79b8c787b9ce8fe5759e076fd04e898d9d8aca8ca0bd83e7a47c5e2",
+      "blockNumber": 18669693,
+      "gasUsed": "3051499",
+      "creationBytecodeHash": "0x91322be2c4a2ea90f9243a2781f52e86a3109e1a09312e7aa91399823cb68b19",
+      "runtimeCodeHash": "0x1ddfcc983aa0352881453c26a0ac0d66c8aea2c127a8f406a239594cacbaf568",
+      "runtimeCodeBytes": 13859
+    },
+    {
+      "contractName": "AchSwapV2Router02",
+      "address": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "constructorArgs": [
+        "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+      ],
+      "transactionHash": "0x20fbd300d947fc67dcfce1acf3b697cf42fe44780f375e26d47798429ebec972",
+      "blockNumber": 18669701,
+      "gasUsed": "4769222",
+      "creationBytecodeHash": "0xbf86f9fe72e49392fcf98a137592d0540092ffbff860aab4961114dffb8ac565",
+      "runtimeCodeHash": "0xda57db42ecdb97ab218ce26760c1d2f7844f598ebb945b006808d63aad1022a1",
+      "runtimeCodeBytes": 21996
+    }
+  ],
+  "configurationTransactions": [],
+  "gas": {
+    "deploymentGas": "7820721",
+    "configurationGas": "0",
+    "totalGas": "7820721",
+    "gasPriceWei": "20000000000",
+    "totalCostNative": "0.15641442"
+  },
+  "timestamp": "2026-09-01T21:20:03.700Z"
+}

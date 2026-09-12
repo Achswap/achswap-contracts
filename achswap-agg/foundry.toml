@@ -5,10 +5,10 @@ libs           = ["lib"]
 optimizer      = true
 optimizer_runs = 200
 evm_version    = "cancun"
-via_ir         = false
+via_ir         = true
 
 [rpc_endpoints]
-arc = "https://rpc.arc-testnet.io"   # replace with Arc RPC
+arc = "https://rpc.testnet.arc.network"
 
 [etherscan]
 arc = { key = "placeholder", url = "https://arcscan.io/api" }

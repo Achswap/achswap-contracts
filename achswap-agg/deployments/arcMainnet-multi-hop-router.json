@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "project": "achswap-multi-hop-router",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contracts": {
+    "multiHopRouter": "0xbc66DbbD4f0753850f5401C3ca12B7AE021A17E6"
+  },
+  "dependencies": {
+    "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA"
+  },
+  "maxLegs": 3,
+  "feeModel": "one protocol fee per leg",
+  "build": {
+    "sourceRevision": {
+      "commit": "3c4ba7d1b50e4138d1222b7fcad950050ca9d89e",
+      "dirty": false
+    },
+    "solc": "0.8.24",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "viaIR": true
+  },
+  "deploymentProof": {
+    "transactionHash": "0xe8a6e45a4a61e062b021d74beced1535e26bac64a11dc9e280129563cf61fef7",
+    "blockNumber": 20133017,
+    "gasUsed": "695022",
+    "gasPriceWei": "20000000000",
+    "costNative": "0.01390044",
+    "creationBytecodeHash": "0x7ddaa5fc5ac36d2613324c622f73cce7bcb7fe2261578e946a1490dac95c5182",
+    "runtimeCodeHash": "0x8d1dd1febbcb51e2f01d221c42b624e8d5dceb7c0dced56677efe355f71a47e4",
+    "runtimeCodeBytes": 2958
+  },
+  "verification": {
+    "checkedAt": "2026-09-10T11:43:20.121Z",
+    "receiptSuccess": true,
+    "creationCalldataMatchesArtifact": true,
+    "runtimeMatchesCompiledArtifactWithImmutables": true,
+    "executionRouterBindingVerified": true,
+    "maxLegsVerified": 3
+  }
+}

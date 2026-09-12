@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "project": "achswap-v3",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contracts": {
+    "factory": "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+    "router": "0x7c439b8Cc0C63b28Ab42DcA3c7899c004Ff5BC7f",
+    "quoterV2": "0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9",
+    "positionManager": "0x91C1F5b362B52352ef720F74a3CD21A4dff70a28",
+    "tokenDescriptor": null,
+    "tickLens": "0x8FAEc1AAD68Ca936855bbdF396001Ffdbc4177D8",
+    "migrator": "0x25fe75d4B9C3c2983F03c5B9Fb2e6017c9a6b322"
+  },
+  "dependencies": {
+    "weth": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+  },
+  "poolInitCodeHash": "0x86a79abdb3735ffdb1ded2e8eb23e704e9d72d535c11d5462cafaa7cb269cc85",
+  "feeAmountTickSpacing": {
+    "100": 1,
+    "500": 10,
+    "3000": 60,
+    "10000": 200
+  },
+  "routerModel": "legacy",
+  "build": {
+    "sourceRevision": {
+      "commit": "d1d1c8e7469ce23fd423bd9de71b22b62dd6717d",
+      "dirty": true
+    },
+    "solc": {
+      "core": "0.7.6",
+      "periphery": "0.7.6"
+    },
+    "optimizer": {
+      "core": {
+        "enabled": true,
+        "runs": 800
+      },
+      "periphery": {
+        "enabled": true,
+        "runs": 1000000
+      }
+    },
+    "evmVersion": "istanbul"
+  },
+  "deploymentProofs": [
+    {
+      "contractName": "AchSwapV3Factory",
+      "address": "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+      "constructorArgs": [],
+      "transactionHash": "0xcf9d2dba0c7979fba5511fc057ad78d5f172ffbb2e5f9cd9709c0869b3bf4d8e",
+      "blockNumber": 18506660,
+      "gasUsed": "5440656",
+      "creationBytecodeHash": "0xbc4b324aa21adb4f39908651856d5d7ce511d4e8e5d809b0cc78637d211b1ab9",
+      "runtimeCodeHash": "0x50897deaaf47ba0df5d66be1e387ba4fdd8f59e696bd4244e0c4f532f60c3368",
+      "runtimeCodeBytes": 24535
+    },
+    {
+      "contractName": "AchSwapV3Router",
+      "address": "0x7c439b8Cc0C63b28Ab42DcA3c7899c004Ff5BC7f",
+      "constructorArgs": [
+        "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+      ],
+      "transactionHash": "0xa5c1d3750d4b27787bc114cc13fe8cfd943d4b939fdcbfb01f48917fc35a7c88",
+      "blockNumber": 18506672,
+      "gasUsed": "2667884",
+      "creationBytecodeHash": "0x17401e8fb97277fa10ad220d05d702a2e14545567eefb2357b50d379bc69e7df",
+      "runtimeCodeHash": "0xa385c1fb9e9dba84c2b1602ef853816de943d75d5be33c1026cc7867ef164348",
+      "runtimeCodeBytes": 12070
+    },
+    {
+      "contractName": "AchSwapV3QuoterV2",
+      "address": "0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9",
+      "constructorArgs": [
+        "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+      ],
+      "transactionHash": "0x0f638f5e4458244bc8a3d452faf5fda2373e5ec9e287cd44a0a20933aa01febb",
+      "blockNumber": 18506677,
+      "gasUsed": "1836889",
+      "creationBytecodeHash": "0x4fd8cf31470bfb40617601b19a9808160868c67ac7f5c7602e050eeea6a13227",
+      "runtimeCodeHash": "0x3ea5568e97ecf60adac4c0a1bea298c1211fe8e027aafdf8b1b1cb9bdf09cee3",
+      "runtimeCodeBytes": 8273
+    },
+    {
+      "contractName": "NonfungiblePositionManager",
+      "address": "0x91C1F5b362B52352ef720F74a3CD21A4dff70a28",
+      "constructorArgs": [
+        "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f",
+        "0x0000000000000000000000000000000000000000"
+      ],
+      "transactionHash": "0xb63f7d5d9373bef56b798efb96287950c9db1f4730fb74b4096362c93ecad602",
+      "blockNumber": 18506682,
+      "gasUsed": "5472892",
+      "creationBytecodeHash": "0xe50b1baeaf89b2518c6c9383bdb04a85cac62029f6a2a414d205abb53412aed3",
+      "runtimeCodeHash": "0x64ac867c91b9d2a2821adec4f05ef76fbda3211e22504e6f7df0fe6ea0ef53c8",
+      "runtimeCodeBytes": 24384
+    },
+    {
+      "contractName": "TickLens",
+      "address": "0x8FAEc1AAD68Ca936855bbdF396001Ffdbc4177D8",
+      "constructorArgs": [],
+      "transactionHash": "0x38f7e7ac7671cb089e80c515474601ad9e7d1c793c9e0816cc876c3b581b850c",
+      "blockNumber": 18511136,
+      "gasUsed": "352108",
+      "creationBytecodeHash": "0x5aa22b1e9d3b0b48f5b5c7d92204903de53b1820bae045c6b55f2c31cf3e558c",
+      "runtimeCodeHash": "0xbf1bb07babb013f146395ed6e1127f8f48d598f1765bc660a91d7b164cf93ff8",
+      "runtimeCodeBytes": 1385
+    },
+    {
+      "contractName": "V3Migrator",
+      "address": "0x25fe75d4B9C3c2983F03c5B9Fb2e6017c9a6b322",
+      "constructorArgs": [
+        "0xc8a9285dcFfe2f2f9F29a1cEDC3DCc15091f9B60",
+        "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f",
+        "0x91C1F5b362B52352ef720F74a3CD21A4dff70a28"
+      ],
+      "transactionHash": "0xdd8261bb405026457cda45c4a5ce8a978474114ee687a11a6110aad7a4b67f45",
+      "blockNumber": 18511141,
+      "gasUsed": "1710426",
+      "creationBytecodeHash": "0x7e8afe065de6924eb01a115a45181e10cb6f257f0c4683cd2dac8a8ae8daca35",
+      "runtimeCodeHash": "0x34a57188ce731bc2ff08fe5236aecc92a5b9a230314e8ddd78ba1a55bd77d730",
+      "runtimeCodeBytes": 7700
+    }
+  ],
+  "configurationTransactions": [
+    {
+      "label": "Factory.enableFeeAmount(100, 1)",
+      "transactionHash": "0x978bc3ba88a4e63bbd02145757a70cea2a77e204d4d595e9847c9a3cab1c9d25",
+      "blockNumber": 18506667,
+      "gasUsed": "47778"
+    }
+  ],
+  "gas": {
+    "deploymentGas": "17480855",
+    "configurationGas": "47778",
+    "totalGas": "17528633",
+    "gasPriceWei": "20000000000",
+    "totalCostNative": "0.35057266"
+  },
+  "timestamp": "2026-08-31T23:02:06.618Z",
+  "staleSource": {
+    "reason": "Position NFT symbol was UNI-V3-POS at deploy time and is now ACH-V3-POS.",
+    "effect": "Only NonfungiblePositionManager is affected. The symbol lives in that contract alone, so POOL_INIT_CODE_HASH is unchanged and the factory, router, quoter and tick lens all stay valid.",
+    "toAdopt": "Redeploy NonfungiblePositionManager and update its address in the frontend. Zero positions had been minted when this was checked, so nothing needs migrating."
+  }
+}

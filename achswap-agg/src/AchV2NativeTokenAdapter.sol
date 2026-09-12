@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0
 pragma solidity 0.8.24;
 
 import "./AchV2Adapter.sol";
@@ -49,6 +49,34 @@ contract AchV2NativeTokenAdapter is AchV2Adapter {
         if (tokenOut == address(0)) bestOut *= nativeScale;
     }
 
+    /// @notice Same path pricing as the base adapter, through this deployment's
+    ///         native-unit conversion. Without the override the engine would size
+    ///         splits against unscaled figures on native legs, so this mirrors the
+    ///         exact rounding `quote` applies rather than approximating it.
+    function quoteOnPath(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        bytes calldata routeData
+    ) external view override returns (uint256 amountOut) {
+        if (amountIn == 0) return 0;
+        if (tokenIn == address(0)) {
+            if (amountIn % nativeScale != 0) return 0;
+            amountIn /= nativeScale;
+        }
+
+        address _in = tokenIn == address(0) ? wusdc : tokenIn;
+        address _out = tokenOut == address(0) ? wusdc : tokenOut;
+        if (_in == _out) return 0;
+
+        address[] memory path = abi.decode(routeData, (address[]));
+        if (path.length < 2 || path.length > uint256(MAX_HOPS_LIMIT) + 1) return 0;
+        if (path[0] != _in || path[path.length - 1] != _out) return 0;
+
+        amountOut = _quotePath(path, amountIn);
+        if (tokenOut == address(0)) amountOut *= nativeScale;
+    }
+
     function execute(
         address tokenIn,
         address tokenOut,
@@ -76,11 +104,8 @@ contract AchV2NativeTokenAdapter is AchV2Adapter {
 
         address dexRecipient = nativeOut ? address(this) : recipient;
         uint256 beforeOut = IERC20(_out).balanceOf(dexRecipient);
-        _in.forceApprove(router, sellAmount);
-        IV2Router(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(
-            sellAmount, 0, path, dexRecipient, block.timestamp
-        );
-        _in.safeApprove(router, 0);
+        _in.ensureAllowance(router, sellAmount);
+        _swapTokens(sellAmount, path, dexRecipient);
 
         uint256 receivedOut = IERC20(_out).balanceOf(dexRecipient) - beforeOut;
         if (!nativeOut) return receivedOut;
