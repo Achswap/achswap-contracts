@@ -181,8 +181,20 @@ async function main() {
   const deployment = readDeployment();
   await validateDeployment(deployment);
   const quoteEngine = await hre.ethers.getContractAt("AchQuoteEngine", deployment.contracts.quoteEngine);
+  const [deployer] = await hre.ethers.getSigners();
+  if (!deployer) throw new Error("No deployment signer configured");
+  if ((await quoteEngine.owner()).toLowerCase() !== deployer.address.toLowerCase()) {
+    throw new Error(`Deployment signer ${deployer.address} is not QuoteEngine owner`);
+  }
   if (await quoteEngine.adapterCount() >= 32n) {
     throw new Error("QuoteEngine already has the maximum 32 adapters");
+  }
+  const requestedSourceId = sourceId();
+  for (let i = 0n; i < await quoteEngine.adapterCount(); i++) {
+    const metadata = await quoteEngine.adapterMetadata(i);
+    if (metadata.sourceId === requestedSourceId) {
+      throw new Error(`Source ID already registered at adapter index ${i}`);
+    }
   }
   const kind = String(process.env.SOURCE_KIND || "").toLowerCase();
   const nativeProfile = String(
@@ -205,6 +217,7 @@ async function main() {
   let v3FeeTiers = [];
   let v3FeeSplits = [];
   let routerModel = "";
+  let quoterModel = "";
   let adapterContract = "";
   let domainAnchor = hre.ethers.ZeroAddress;
   const intermediates = addressListEnv("INTERMEDIATE_TOKENS");
@@ -241,11 +254,17 @@ async function main() {
     await requireCode(quoter, "V3_QUOTER");
     await requireCode(nativeAsset, "NATIVE_ASSET");
     routerModel = enumEnv("V3_ROUTER_MODEL", ["legacy", "router02"], "legacy");
+    quoterModel = enumEnv("V3_QUOTER_MODEL", ["legacy", "v2"], "v2");
     nativeScale = Number(process.env.NATIVE_SCALE || deployment.dependencies.nativeScale || "1000000000000");
     if (!Number.isSafeInteger(nativeScale) || nativeScale <= 0) throw new Error("NATIVE_SCALE invalid");
-    adapterContract = routerModel === "router02"
-      ? (nativeProfile === "wrapped" ? "AchV3Router02Adapter" : "AchV3Router02NativeTokenAdapter")
-      : (nativeProfile === "wrapped" ? "AchV3Adapter" : "AchV3NativeTokenAdapter");
+    if (quoterModel === "legacy" && routerModel !== "legacy") {
+      throw new Error("legacy V3 quoter currently requires the legacy V3 router model");
+    }
+    adapterContract = quoterModel === "legacy"
+      ? (nativeProfile === "wrapped" ? "AchV3LegacyQuoterAdapter" : "AchV3LegacyQuoterNativeTokenAdapter")
+      : routerModel === "router02"
+        ? (nativeProfile === "wrapped" ? "AchV3Router02Adapter" : "AchV3Router02NativeTokenAdapter")
+        : (nativeProfile === "wrapped" ? "AchV3Adapter" : "AchV3NativeTokenAdapter");
     const args = nativeProfile === "wrapped"
       ? [router, factory, quoter, nativeAsset]
       : [router, factory, quoter, nativeAsset, nativeScale];
@@ -276,7 +295,7 @@ async function main() {
   }
 
   const adapterAddress = await adapter.getAddress();
-  const sourceIdBytes32 = sourceId();
+  const sourceIdBytes32 = requestedSourceId;
   const domain = liquidityDomain(deployment.chainId, protocol, domainAnchor);
   await waitTx(adapter.setExecutor(deployment.contracts.executionRouter), "Adapter.setExecutor");
   await waitTx(
@@ -304,6 +323,7 @@ async function main() {
     poolManager,
     nativeProfile,
     routerModel,
+    quoterModel,
     adapterContract,
     nativeAsset,
     nativeScale,

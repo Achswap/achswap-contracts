@@ -276,3 +276,21 @@ contract MockQuoterV2 {
         return (out, new uint160[](0), new uint32[](0), 150000);
     }
 }
+
+contract MockQuoterV1 {
+    uint256 public rateBps = 20000;
+
+    function setRateBps(uint256 _rateBps) external { rateBps = _rateBps; }
+
+    function quoteExactInputSingle(address, address, uint24, uint256 amountIn, uint160)
+        external view returns (uint256 amountOut)
+    {
+        return amountIn * rateBps / 10000;
+    }
+
+    function quoteExactInput(bytes memory, uint256 amountIn)
+        external view returns (uint256 amountOut)
+    {
+        return amountIn * rateBps / 10000;
+    }
+}

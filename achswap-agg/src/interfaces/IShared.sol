@@ -109,6 +109,21 @@ interface IQuoterV2 {
         external returns (uint256, uint160[] memory, uint32[] memory, uint256);
 }
 
+/// @notice Original Uniswap V3 Quoter interface. Some V3 deployments retain
+///         the deadline-bearing SwapRouter and this five-argument quoter.
+interface IQuoterV1 {
+    function quoteExactInputSingle(
+        address tokenIn,
+        address tokenOut,
+        uint24 fee,
+        uint256 amountIn,
+        uint160 sqrtPriceLimitX96
+    ) external returns (uint256 amountOut);
+
+    function quoteExactInput(bytes memory path, uint256 amountIn)
+        external returns (uint256 amountOut);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    V4
 ═══════════════════════════════════════════════════════════════════ */

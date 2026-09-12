@@ -100,11 +100,15 @@ const CONTRACTS = [
 ];
 for (const s of (agg.extraSources || [])) {
   const v2 = s.kind === "v2";
-  // NOTE: AchV3Router02NativeTokenAdapter is defined in AchV3Router02Adapter.sol.
-  const srcFile = s.adapterContract === "AchV3Router02NativeTokenAdapter"
-    ? "src/AchV3Router02Adapter.sol"
-    : `src/${s.adapterContract}.sol`;
-  CONTRACTS.push([s.sourceId, "agg", "2b151eec3391f098654ecb49657b7176.json",
+  // Some concrete adapter contracts share a source unit with their wrapped variant.
+  const srcFile = {
+    AchV3Router02NativeTokenAdapter: "src/AchV3Router02Adapter.sol",
+    AchV3LegacyQuoterNativeTokenAdapter: "src/AchV3LegacyQuoterAdapter.sol",
+  }[s.adapterContract] || `src/${s.adapterContract}.sol`;
+  const buildFile = s.adapterContract === "AchV3LegacyQuoterNativeTokenAdapter"
+    ? "84671548f0713a081475c60ff0884528.json"
+    : "2b151eec3391f098654ecb49657b7176.json";
+  CONTRACTS.push([s.sourceId, "agg", buildFile,
     `${srcFile}:${s.adapterContract}`, s.adapter, "gnu_gpl_v3",
     v2 ? [A, A, A, U] : [A, A, A, A, U],
     v2 ? [s.router, s.factory, s.nativeAsset, BigInt(s.nativeScale)]

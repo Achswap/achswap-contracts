@@ -386,6 +386,53 @@
         "runtimeCodeHash": "0x23a7c8e4069b7d252d93d5198c9329314203aa4a0877b9a4139b2a1bd73556e3"
       },
       "timestamp": "2026-09-09T08:35:52.349Z"
+    },
+    {
+      "kind": "v3",
+      "adapter": "0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f",
+      "protocol": 2,
+      "sourceId": "UNITFLOW_V3",
+      "sourceIdBytes32": "0x554e4954464c4f575f5633000000000000000000000000000000000000000000",
+      "liquidityDomain": "0x8d5250c80ceee16f610cad134082a31e754383c0cbf25b70083a83066915a9bf",
+      "adapterIndex": 6,
+      "adapterMask": "64",
+      "router": "0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6",
+      "factory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
+      "quoter": "0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08",
+      "poolManager": "0x0000000000000000000000000000000000000000",
+      "nativeProfile": "arc-native",
+      "routerModel": "legacy",
+      "quoterModel": "legacy",
+      "adapterContract": "AchV3LegacyQuoterNativeTokenAdapter",
+      "nativeAsset": "0x3600000000000000000000000000000000000000",
+      "nativeScale": 1000000000000,
+      "v2MaxHops": null,
+      "v3FeeTiers": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "v3FeeSplits": [
+        2000,
+        3000,
+        5000,
+        7000,
+        8000
+      ],
+      "intermediates": [
+        "0x3600000000000000000000000000000000000000"
+      ],
+      "v4Pools": [],
+      "deploymentProof": {
+        "contractName": "AchV3LegacyQuoterNativeTokenAdapter",
+        "address": "0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f",
+        "transactionHash": "0xc9b624b1b88dbf6fabf21ec931e358093d14f44f1d7e3291f72ae914f61a3885",
+        "blockNumber": 20521812,
+        "creationBytecodeHash": "0xd0ce2baf8b0b2d024398c18e10e8ffcd6858bbb826e5beb6291a20ff67ae4704",
+        "runtimeCodeHash": "0xe16b6fd74f5f8425578de85b659771e3be6758b3c11ce7573071547c27e72d4a"
+      },
+      "timestamp": "2026-09-12T18:27:39.542Z"
     }
   ]
 }

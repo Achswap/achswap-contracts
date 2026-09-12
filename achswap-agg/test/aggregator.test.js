@@ -648,6 +648,49 @@ describe("AchSwap aggregator", function () {
     assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
   });
 
+  it("quotes and executes a deadline-bearing V3 router with the original Quoter ABI", async function () {
+    const [owner, user] = await ethers.getSigners();
+    const tokenIn = await deploy("MockERC20", ["Token A", "A", 18]);
+    const tokenOut = await deploy("MockERC20", ["Token B", "B", 18]);
+    const wrapped = await deploy("MockWUSDC");
+    const dex = await deploy("MockV3Router");
+    const factory = await deploy("MockV3Factory");
+    const quoter = await deploy("MockQuoterV1");
+    const adapter = await deploy("AchV3LegacyQuoterAdapter", [
+      dex.target, factory.target, quoter.target, wrapped.target,
+    ]);
+    const { quoteEngine, router } = await deployCore(owner.address);
+
+    assert.equal(await adapter.routerModel(), 1n);
+    assert.equal(await adapter.quoterModel(), 1n);
+    await (await adapter.setExecutor(router.target)).wait();
+    await registerTestAdapter(quoteEngine, adapter);
+    await (await factory.setPool(
+      tokenIn.target, tokenOut.target, 3000,
+      "0x0000000000000000000000000000000000000001",
+    )).wait();
+    await (await tokenIn.mint(user.address, 10000n)).wait();
+    await (await tokenOut.mint(dex.target, 100000n)).wait();
+
+    const [grossOut, routeData] = await quoteEngine.quoteWithOptions.staticCall(
+      tokenIn.target, tokenOut.target, 10000n, 1n, 1,
+    );
+    assert.equal(grossOut, 20000n);
+    assert.equal(
+      await adapter.quoteOnPath.staticCall(tokenIn.target, tokenOut.target, 5000n,
+        ethers.AbiCoder.defaultAbiCoder().decode(
+          ["tuple(uint8 adapterIdx,uint16 bps,bytes data)[]"], routeData,
+        )[0][0].data),
+      10000n,
+    );
+    await (await tokenIn.connect(user).approve(router.target, 10000n)).wait();
+    await (await router.connect(user).swap(
+      tokenIn.target, tokenOut.target, 10000n, netAfterFee(20000n),
+      user.address, ZERO, routeData, FAR_DEADLINE,
+    )).wait();
+    assert.equal(await tokenOut.balanceOf(user.address), netAfterFee(20000n));
+  });
+
   it("executes V2 aggregator routes with fee-on-transfer input tokens", async function () {
     const [owner, user] = await ethers.getSigners();
     const tokenIn = await deploy("MockFeeOnTransferERC20", ["Tax Token", "TAX", 18, 1000]);

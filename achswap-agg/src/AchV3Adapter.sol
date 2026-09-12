@@ -222,18 +222,15 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
                     ? remaining
                     : amountIn * slices[i].bps / 10000;
                 remaining -= sliceIn;
-                try IQuoterV2(quoter).quoteExactInputSingle(
-                    IQuoterV2.QuoteExactInputSingleParams(path[0], path[1], sliceIn, slices[i].fee, 0)
-                ) returns (uint256 o, uint160, uint32, uint256) { total += o; }
-                catch { return 0; }
+                uint256 o = _quoteExactInputSingle(path[0], path[1], slices[i].fee, sliceIn);
+                if (o == 0) return 0;
+                total += o;
             }
             return total;
         }
 
         if (fees.length != path.length - 1) return 0;
-        try IQuoterV2(quoter).quoteExactInput(_pack(path, fees), amountIn)
-            returns (uint256 o, uint160[] memory, uint32[] memory, uint256) { return o; }
-        catch { return 0; }
+        return _quoteExactInput(_pack(path, fees), amountIn);
     }
 
     function _bestDirectRoute(address _in, address _out, uint256 amountIn)
@@ -375,11 +372,8 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
         uint256 bestOut,
         bytes memory routeData
     ) internal returns (uint256, bytes memory) {
-        try IQuoterV2(quoter).quoteExactInput(_pack(path, fees), amountIn)
-            returns (uint256 o, uint160[] memory, uint32[] memory, uint256)
-        {
-            if (o > bestOut) return (o, abi.encode(path, fees, new FeeSlice[](0)));
-        } catch {}
+        uint256 o = _quoteExactInput(_pack(path, fees), amountIn);
+        if (o > bestOut) return (o, abi.encode(path, fees, new FeeSlice[](0)));
         return (bestOut, routeData);
     }
 
@@ -495,11 +489,8 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
         for (uint256 i = 0; i < feeTiers.length; i++) {
             uint24 fee = feeTiers[i];
             if (IV3Factory(factory).getPool(tin, tout, fee) == address(0)) continue;
-            try IQuoterV2(quoter).quoteExactInputSingle(
-                IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain, fee, 0)
-            ) returns (uint256 o, uint160, uint32, uint256) {
-                if (o > bestO) { bestO = o; bestF = fee; }
-            } catch {}
+            uint256 o = _quoteExactInputSingle(tin, tout, fee, ain);
+            if (o > bestO) { bestO = o; bestF = fee; }
         }
     }
 
@@ -517,12 +508,8 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
                     uint16 bA = feeSplitBps[k];
                     uint256 inA = ain * bA / 10000;
                     uint256 oA; uint256 oB;
-                    try IQuoterV2(quoter).quoteExactInputSingle(
-                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, inA, fA, 0)
-                    ) returns (uint256 o, uint160, uint32, uint256) { oA = o; } catch {}
-                    try IQuoterV2(quoter).quoteExactInputSingle(
-                        IQuoterV2.QuoteExactInputSingleParams(tin, tout, ain - inA, fB, 0)
-                    ) returns (uint256 o, uint160, uint32, uint256) { oB = o; } catch {}
+                    oA = _quoteExactInputSingle(tin, tout, fA, inA);
+                    oB = _quoteExactInputSingle(tin, tout, fB, ain - inA);
                     uint256 c = oA + oB;
                     if (c > bestO && c >= threshold) {
                         bestO = c;
@@ -533,6 +520,25 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
                 }
             }
         }
+    }
+
+    /// @dev QuoterV2 is the default. Deployments with the original Quoter
+    ///      override these two helpers without duplicating route search logic.
+    function _quoteExactInputSingle(address tin, address tout, uint24 fee, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        try IQuoterV2(quoter).quoteExactInputSingle(
+            IQuoterV2.QuoteExactInputSingleParams(tin, tout, amountIn, fee, 0)
+        ) returns (uint256 o, uint160, uint32, uint256) { return o; }
+        catch { return 0; }
+    }
+
+    function _quoteExactInput(bytes memory path, uint256 amountIn)
+        internal virtual returns (uint256 amountOut)
+    {
+        try IQuoterV2(quoter).quoteExactInput(path, amountIn)
+            returns (uint256 o, uint160[] memory, uint32[] memory, uint256) { return o; }
+        catch { return 0; }
     }
 
     /* ── Internal encode helpers ───────────────────────────────────── */

@@ -9,10 +9,11 @@ Deployment records: `achswap-agg/deployments/arcMainnet-aggregator-v3.json`,
 
 Explorer links below point at the official explorer (`explorer.arc.io`).
 
-## Verification status (2026-09-11, native adapter 2026-09-12)
+## Verification status (2026-09-13)
 
-19/19 contracts show source + ABI on the explorer:
-**13 full match**, **6 partial match**.
+The original 19 contracts show source + ABI on the explorer:
+**13 full match**, **6 partial match**. The UnitFlow adapter deployed on
+2026-09-13 is bytecode-hash verified and is awaiting explorer source publication.
 The six partials are exactly the solc-`0.7.6` / `bytecodeHash:none` V3-fork
 contracts (factory, router, quoter, position manager, TickLens, migrator).
 Their submitted Standard JSON inputs reproduce the on-chain creation bytecode
@@ -88,6 +89,7 @@ Fee: 5 bps initial, 15 bps immutable max. `AchSwapGasless` intentionally not dep
 | 3 | 8 | AchSwap V2 | AchV2NativeTokenAdapter | `0x4d6F3B4F9d458D721545b2B870C59A7649304d6b` | https://explorer.arc.io/address/0x4d6F3B4F9d458D721545b2B870C59A7649304d6b |
 | 4 | 16 | AchSwap V3 | AchV3NativeTokenAdapter | `0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5` | https://explorer.arc.io/address/0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5 |
 | 5 | 32 | Synthra V3 | AchV3Router02NativeTokenAdapter | `0x90A2A4fe619aC2aF9440f4566fF4F178e637F139` | https://explorer.arc.io/address/0x90A2A4fe619aC2aF9440f4566fF4F178e637F139 |
+| 6 | 64 | UnitFlow V3 | AchV3LegacyQuoterNativeTokenAdapter | `0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f` | https://explorer.arc.io/address/0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f |
 
 Standalone (separate deployment record `achswap-agg/deployments/arcMainnet-arc-native-adapter.json`,
 `AchArcNativeUsdcAdapter`, full match ✅):
@@ -107,6 +109,7 @@ Constructor args (router, factory, [quoter,] native asset, scale):
 - AchSwap V2: `(0x52FE40c00530db2e43d01652f903870571A14AFD, 0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530, 0x3600...0000, 1000000000000)`, fee-on-transfer model, tx `0x2221f0d8bd17647a79cd407668446b97a9efb7aa40ca494c6b2901044cb50ede` (`18670461`).
 - AchSwap V3: `(0xEA0129203FBB99ebEea3f78B2d05b924f17FB556, 0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC, 0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058, 0x3600...0000, 1000000000000)`, legacy model, tx `0xdffd5ee08b0af9227a9dd8e21005713b796858b94b9c057c14f2def8f613b948` (`18670537`).
 - Synthra V3: `(0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828, 0x6307fc239C7964942c1BfFE51930E55606619c74, 0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7, 0x3600...0000, 1000000000000)`, router02 model, tx `0x96f2482b9325996970fd68509c95dcc0a09e439c13e2b9070a849fc37cab0794` (`19940191`).
+- UnitFlow V3: `(0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6, 0xc9719bF56c4C22BaA1549885B03F38a04897ff10, 0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08, 0x3600...0000, 1000000000000)`, legacy router + legacy quoter model, tx `0xc9b624b1b88dbf6fabf21ec931e358093d14f44f1d7e3291f72ae914f61a3885` (`20521812`), registration tx `0x95833d8b9d013668602afe27ed8e9a98f552847f5432aeb187efe90a5f8d328a`.
 Primary adapter deployment txs: V2 `0x4b1c7eb8b42f85dc97b167b3ca719f169efd3b46542b27b47847f5ab2cd68234` (`18670296`);
 V3 `0x34b0eca6367aa40d750956d3ef7216f118d24b0d9c81e94a0a0233ded6f06083` (`18670301`);
 V4 `0xa5e0ebe0afeadc6bc9a955e586a932c46936b6babb1a9103a58150fb8f3be2da` (`18670308`).
@@ -118,4 +121,5 @@ V3 factory `0xf0db7b58379503491d857dB50AC9ece64c653918`, SwapRouter02 `0x53BF6B0
 QuoterV2 `0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468`;
 V4 PoolManager `0x8366a39CC670B4001A1121B8F6A443A643e40951`;
 Permit2 `0x000000000022D473030F116dDEE9F6B43aC78BA3`;
+UnitFlow V3 factory `0xc9719bF56c4C22BaA1549885B03F38a04897ff10`, legacy router `0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6`, legacy quoter `0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08`, position manager `0x771AB382ca3770416D2C71E076fc6C3760Bb0ccf`;
 WETH9 / UnsupportedProtocol `0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f`.
