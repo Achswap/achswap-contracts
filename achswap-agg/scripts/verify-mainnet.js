@@ -98,6 +98,15 @@ const CONTRACTS = [
      "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556", "0x96366824D9240209cD236F5396054255ad1f5AA2",
      "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA"]],
 ];
+const exactRecord = path.join(AGG, 'deployments/arcMainnet-exact-output-quoter.json');
+if (fs.existsSync(exactRecord)) {
+  const exact = JSON.parse(fs.readFileSync(exactRecord, 'utf8'));
+  const dbgPath = path.join(AGG, 'artifacts/src/AchExactOutputQuoter.sol/AchExactOutputQuoter.dbg.json');
+  const dbg = JSON.parse(fs.readFileSync(dbgPath, 'utf8'));
+  CONTRACTS.push(['ExactOutputQuoter', 'agg', path.basename(dbg.buildInfo),
+    'src/AchExactOutputQuoter.sol:AchExactOutputQuoter', exact.contracts.exactOutputQuoter,
+    'gnu_gpl_v3', [A], [exact.dependencies.quoteEngine]]);
+}
 for (const s of (agg.extraSources || [])) {
   const v2 = s.kind === "v2";
   // Some concrete adapter contracts share a source unit with their wrapped variant.
