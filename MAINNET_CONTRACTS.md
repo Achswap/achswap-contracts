@@ -84,12 +84,12 @@ Fee: 5 bps initial, 15 bps immutable max. `AchSwapGasless` intentionally not dep
 | Idx | Mask | Source | Adapter contract | Address | Explorer |
 |---|---|---|---|---|---|
 | 0 | 1 | Uniswap V2 | AchV2NativeTokenAdapter | `0xe44Af61361C865F57d8dD01e23F4A1345e4D8295` | https://explorer.arc.io/address/0xe44Af61361C865F57d8dD01e23F4A1345e4D8295 |
-| 1 | 2 | Uniswap V3 | AchV3Router02NativeTokenAdapter | `0xD4a72c30cDfae65C24BEE00bcc214b336c538da9` | https://explorer.arc.io/address/0xD4a72c30cDfae65C24BEE00bcc214b336c538da9 |
+| 7 | 128 | Uniswap V3 | AchV3Router02NativeTokenAdapter | `0x0b5e9c5c603b310563AD6f91A2817f49148221fe` | https://explorer.arc.io/address/0x0b5e9c5c603b310563AD6f91A2817f49148221fe |
 | 2 | 4 | Uniswap V4 | AchV4Adapter | `0xB131a72daa17c072Ea7819E60991F22b4B8D7063` | https://explorer.arc.io/address/0xB131a72daa17c072Ea7819E60991F22b4B8D7063 |
 | 3 | 8 | AchSwap V2 | AchV2NativeTokenAdapter | `0x4d6F3B4F9d458D721545b2B870C59A7649304d6b` | https://explorer.arc.io/address/0x4d6F3B4F9d458D721545b2B870C59A7649304d6b |
-| 4 | 16 | AchSwap V3 | AchV3NativeTokenAdapter | `0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5` | https://explorer.arc.io/address/0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5 |
-| 5 | 32 | Synthra V3 | AchV3Router02NativeTokenAdapter | `0x90A2A4fe619aC2aF9440f4566fF4F178e637F139` | https://explorer.arc.io/address/0x90A2A4fe619aC2aF9440f4566fF4F178e637F139 |
-| 6 | 64 | UnitFlow V3 | AchV3LegacyQuoterNativeTokenAdapter | `0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f` | https://explorer.arc.io/address/0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f |
+| 8 | 256 | AchSwap V3 | AchV3NativeTokenAdapter | `0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd` | https://explorer.arc.io/address/0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd |
+| 9 | 512 | Synthra V3 | AchV3Router02NativeTokenAdapter | `0x573d00726A0d1308fEf99d330acC6152a17B1a11` | https://explorer.arc.io/address/0x573d00726A0d1308fEf99d330acC6152a17B1a11 |
+| 10 | 1024 | UnitFlow V3 | AchV3LegacyQuoterNativeTokenAdapter | `0x93379541341480be03aE3E180B33cbF80E3453C3` | https://explorer.arc.io/address/0x93379541341480be03aE3E180B33cbF80E3453C3 |
 
 Standalone (separate deployment record `achswap-agg/deployments/arcMainnet-arc-native-adapter.json`,
 `AchArcNativeUsdcAdapter`, full match ✅):

@@ -84,7 +84,7 @@ const CONTRACTS = [
     "src/AchV2NativeTokenAdapter.sol:AchV2NativeTokenAdapter", agg.contracts.v2Adapter,
     "gnu_gpl_v3", [A, A, A, U],
     [agg.dependencies.v2Router, agg.dependencies.v2Factory, NATIVE, SCALE]],
-  ["UniV3Adapter", "agg", "2b151eec3391f098654ecb49657b7176.json",
+  ["UniV3Adapter", "agg", agg.v3QuoteGasUpgrade ? "6f68aaa99ac75a8c7a24b73e78e00ebd.json" : "2b151eec3391f098654ecb49657b7176.json",
     "src/AchV3Router02Adapter.sol:AchV3Router02NativeTokenAdapter", agg.contracts.v3Adapter,
     "gnu_gpl_v3", [A, A, A, A, U],
     [agg.dependencies.v3Router, agg.dependencies.v3Factory, agg.dependencies.v3Quoter, NATIVE, SCALE]],
@@ -114,9 +114,10 @@ for (const s of (agg.extraSources || [])) {
     AchV3Router02NativeTokenAdapter: "src/AchV3Router02Adapter.sol",
     AchV3LegacyQuoterNativeTokenAdapter: "src/AchV3LegacyQuoterAdapter.sol",
   }[s.adapterContract] || `src/${s.adapterContract}.sol`;
-  const buildFile = s.adapterContract === "AchV3LegacyQuoterNativeTokenAdapter"
-    ? "84671548f0713a081475c60ff0884528.json"
-    : "2b151eec3391f098654ecb49657b7176.json";
+  const buildFile = s.quoteGasUpgrade ? "6f68aaa99ac75a8c7a24b73e78e00ebd.json"
+    : s.adapterContract === "AchV3LegacyQuoterNativeTokenAdapter"
+      ? "84671548f0713a081475c60ff0884528.json"
+      : "2b151eec3391f098654ecb49657b7176.json";
   CONTRACTS.push([s.sourceId, "agg", buildFile,
     `${srcFile}:${s.adapterContract}`, s.adapter, "gnu_gpl_v3",
     v2 ? [A, A, A, U] : [A, A, A, A, U],

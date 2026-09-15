@@ -1,0 +1,42 @@
+{
+  "chainId": 5042,
+  "oldAdapter": "0xD4a72c30cDfae65C24BEE00bcc214b336c538da9",
+  "oldIndex": 1,
+  "newAdapter": "0x0b5e9c5c603b310563AD6f91A2817f49148221fe",
+  "engine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+  "constructorArgs": [
+    "0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77",
+    "0xf0db7b58379503491d857dB50AC9ece64c653918",
+    "0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468",
+    "0x3600000000000000000000000000000000000000",
+    "1000000000000"
+  ],
+  "settings": {
+    "tiers": [
+      "100",
+      "500",
+      "3000",
+      "10000"
+    ],
+    "splits": [
+      "2000",
+      "3000",
+      "5000",
+      "7000",
+      "8000"
+    ],
+    "intermediates": [
+      "0x3600000000000000000000000000000000000000"
+    ],
+    "maxHops": "2"
+  },
+  "transactionHash": "0x3d4658962de2b0f3d8f017ef955717c0a74723a1e6e3c437333c43c862add400",
+  "blockNumber": 20911804,
+  "gasUsed": "3578742",
+  "runtimeCodeHash": "0x77066f3c310dcd3ae6d39edf96f4c4e5ff7d0c403698af3b4d4e0d163bf6ec11",
+  "activated": true,
+  "configured": true,
+  "registrationTx": "0x1743c8d9989187c1dd829f856831f1075d7a31e0955779a28240d9dd887d2865",
+  "newIndex": 7,
+  "deactivationTx": "0x248a137abf002cce0b049fbde6d3ad0936369d029b15fe5996e6232273505d7f"
+}

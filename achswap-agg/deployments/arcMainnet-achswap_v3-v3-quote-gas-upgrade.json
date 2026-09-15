@@ -1,0 +1,44 @@
+{
+  "chainId": 5042,
+  "sourceId": "ACHSWAP_V3",
+  "contractName": "AchV3NativeTokenAdapter",
+  "oldAdapter": "0x733B9e4Bf981F5fC18E6e3bD39903B9C9E91D7B5",
+  "oldIndex": 4,
+  "newAdapter": "0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd",
+  "engine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+  "constructorArgs": [
+    "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+    "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+    "0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058",
+    "0x3600000000000000000000000000000000000000",
+    "1000000000000"
+  ],
+  "settings": {
+    "tiers": [
+      "100",
+      "500",
+      "3000",
+      "10000"
+    ],
+    "splits": [
+      "2000",
+      "3000",
+      "5000",
+      "7000",
+      "8000"
+    ],
+    "intermediates": [
+      "0x3600000000000000000000000000000000000000"
+    ],
+    "maxHops": "2"
+  },
+  "transactionHash": "0x4d5b5826d7ef0b3f8937d27fc89f9b9df57c44f91e2ae44c7ac976e084a2fc5d",
+  "blockNumber": 20912973,
+  "gasUsed": "3572432",
+  "runtimeCodeHash": "0xb19314b0a7834cd9df7183bc94883d24b8227087780ccc15df1546c2a894a30d",
+  "activated": true,
+  "configured": true,
+  "registrationTx": "0x3453bff2580c4347f0a4e58fe9b04162973b4a764092be7335573a2b088ed93e",
+  "newIndex": 8,
+  "deactivationTx": "0x11002f4fcaaae317bf9a41ccbc904f3da86320b6516f083746eddfa9988980ca"
+}

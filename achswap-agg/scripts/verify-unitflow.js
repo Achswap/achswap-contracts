@@ -44,7 +44,7 @@ async function main() {
   );
   assert.equal(e.keccak256(await e.provider.getCode(source.adapter)), source.deploymentProof.runtimeCodeHash);
 
-  assert.equal(await engine.adapterCount(), 7n);
+  assert.equal(await engine.adapterCount(), BigInt(3 + deployment.extraSources.length + (deployment.retiredSources || []).length));
   const info = await engine.adapterExecutionInfo(source.adapterIndex);
   assert.equal(info.adapter, source.adapter);
   assert.equal(info.active, true);

@@ -42,6 +42,10 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
     uint8 public constant MAX_FEE_TIERS = 8;
     uint8 public constant MAX_FEE_SPLITS = 16;
     uint8 public constant MAX_HOPS_LIMIT = 3;
+    // A single empty/pathological pool can make V3's tick scan consume all gas.
+    // Bound each simulation so discovery can continue through the other pools.
+    uint256 public constant SINGLE_QUOTE_GAS = 500_000;
+    uint256 public constant PATH_QUOTE_GAS = 1_500_000;
 
     /// @notice Longest route this adapter will search, counted in pools.
     ///
@@ -509,7 +513,9 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
                     uint256 inA = ain * bA / 10000;
                     uint256 oA; uint256 oB;
                     oA = _quoteExactInputSingle(tin, tout, fA, inA);
+                    if (oA == 0) continue;
                     oB = _quoteExactInputSingle(tin, tout, fB, ain - inA);
+                    if (oB == 0) continue;
                     uint256 c = oA + oB;
                     if (c > bestO && c >= threshold) {
                         bestO = c;
@@ -527,7 +533,7 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
     function _quoteExactInputSingle(address tin, address tout, uint24 fee, uint256 amountIn)
         internal virtual returns (uint256 amountOut)
     {
-        try IQuoterV2(quoter).quoteExactInputSingle(
+        try IQuoterV2(quoter).quoteExactInputSingle{gas: SINGLE_QUOTE_GAS}(
             IQuoterV2.QuoteExactInputSingleParams(tin, tout, amountIn, fee, 0)
         ) returns (uint256 o, uint160, uint32, uint256) { return o; }
         catch { return 0; }
@@ -536,7 +542,7 @@ contract AchV3Adapter is IAdapter, IAdapterPathQuote {
     function _quoteExactInput(bytes memory path, uint256 amountIn)
         internal virtual returns (uint256 amountOut)
     {
-        try IQuoterV2(quoter).quoteExactInput(path, amountIn)
+        try IQuoterV2(quoter).quoteExactInput{gas: PATH_QUOTE_GAS}(path, amountIn)
             returns (uint256 o, uint160[] memory, uint32[] memory, uint256) { return o; }
         catch { return 0; }
     }

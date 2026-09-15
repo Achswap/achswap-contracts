@@ -1,5 +1,23 @@
 # AchSwap Contracts Context
 
+## All V3 variants upgraded — 2026-09-15
+
+AchSwap V3, Synthra V3 and UnitFlow V3 shared the unbounded quoter-call vulnerability, including UnitFlow's legacy-quoter overrides. All three are now replaced on Arc Mainnet (5042): slots 8/9/10 respectively; old slots 4/5/6 are inactive alongside old Uniswap slot 1. Active addresses are recorded in `MAINNET_CONTRACTS.md` and `achswap-agg/deployments/arcMainnet-aggregator-v3.json`. Per-source `*-v3-quote-gas-upgrade.json` files contain deployment, registration and deactivation transaction hashes. Existing engine/router/fees and distinct router/quoter models are preserved. Frontend `mainnet-test` uses the new slots, while old receipt decoding uses a history-only source catalog. Historical tables below describe earlier states, not the current active registry.
+
+## V3 quote gas repair — 2026-09-15
+
+Uniswap V3 source 1 was replaced by source 7 (`0x0b5e9c5c603b310563AD6f91A2817f49148221fe`, mask 128) after reproducing USDC -> TOLLY gas exhaustion inside the previous adapter's pool simulations. The new adapter bounds individual quoter calls and rejects partial fee spreads with a failed slice. It preserves the old source's settings and liquidity domain. Core engine/router/fees remain unchanged. Frontend `mainnet-test` now selects slot 7 through its public manifest; no token-specific workaround or new env variable. See `achswap-agg/README.md` and the V3 quote-gas upgrade deployment record for evidence and reproduction commands.
+
+## Latest addendum — exact-output quoting, 2026-09-15
+
+On `codex/aggregator-v3`, deployed the additive `AchExactOutputQuoter` on Arc Mainnet (5042): `0x099163157daFdC4a7819F04442A5Ae686801214d`. Transaction `0x0ed58be434b0d244a5e14366ce0f6b5d08c3bcd77fc3bb2ac7ed6aebe8abd1ff`, block 20877098. It is bound to the existing engine `0x07A2583092711D15dd9C854C7ec21f8fD5819285`; existing router/vault/fees were not changed.
+
+Unlike the historical scope statements below, this update also modifies sibling `achswapv3` on `mainnet-test`: public manifest/ABI integration, real exact-output input refinement, validated final routes and consistent price-impact math. No chart, liquidity, RWA, bridge or Heroku changes. No new frontend environment variable.
+
+See `achswap-agg/README.md` and `deployments/arcMainnet-exact-output-quoter.json` for deployment evidence, commands and limitations. The result is an exact-input route meeting a net-output minimum, not an exact-output refund primitive. Current V4 lacks fixed-path quoting, so the frontend uses its revalidated engine fallback. Source verification still needs explorer Cloudflare authentication; no independent audit is claimed.
+
+## Earlier workspace context
+
 Last updated: 2026-09-01
 Current working branch: `codex/aggregator-v3`
 
