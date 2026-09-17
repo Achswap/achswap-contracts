@@ -326,7 +326,8 @@
         100,
         500,
         3000,
-        10000
+        10000,
+        100000
       ],
       "v3FeeSplits": [
         2000,
@@ -407,16 +408,16 @@
     },
     {
       "kind": "v3",
-      "adapter": "0x93379541341480be03aE3E180B33cbF80E3453C3",
+      "adapter": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
       "protocol": 2,
       "sourceId": "UNITFLOW_V3",
       "sourceIdBytes32": "0x554e4954464c4f575f5633000000000000000000000000000000000000000000",
-      "liquidityDomain": "0x8d5250c80ceee16f610cad134082a31e754383c0cbf25b70083a83066915a9bf",
-      "adapterIndex": 10,
-      "adapterMask": "1024",
-      "router": "0xc53D630e43d565DA0D84b8D637982cA61dC3f4B6",
-      "factory": "0xc9719bF56c4C22BaA1549885B03F38a04897ff10",
-      "quoter": "0x73D01db0dfA3C7E31F97cDDB73F8Bbf21cAFcB08",
+      "liquidityDomain": "0x8915df6322d3ffec91fe1a05d152dfbf0b9989750638cca098de8b131961c131",
+      "adapterIndex": 11,
+      "adapterMask": "2048",
+      "router": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "factory": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "quoter": "0x5AF6E89F0960Ff375AF84d9911D8153ef6240E34",
       "poolManager": "0x0000000000000000000000000000000000000000",
       "nativeProfile": "arc-native",
       "routerModel": "legacy",
@@ -444,17 +445,22 @@
       "v4Pools": [],
       "deploymentProof": {
         "contractName": "AchV3LegacyQuoterNativeTokenAdapter",
-        "address": "0x93379541341480be03aE3E180B33cbF80E3453C3",
-        "transactionHash": "0x557de7e6537d994601607e5a7dfbf226a2d98e0eecc3112fdb53e68e3abef225",
-        "blockNumber": 20913066,
+        "address": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
+        "transactionHash": "0xcba7f1c1174e1ca48a2a6cb765a906f7723419af98d1bedcb366b70520ffb3ea",
+        "blockNumber": 21331568,
         "gasUsed": "3508622",
-        "runtimeCodeHash": "0x55f36949c358331e2a364b3770b4fef3f749cc53db2a694d99aa6a3b6873cd30"
+        "runtimeCodeHash": "0x637461ccfbd8a6ff03be47525aa5c5b11b5c2789a02a23b258068bc365cc77e1"
       },
-      "timestamp": "2026-09-12T18:27:39.542Z",
+      "timestamp": "2026-09-17T13:02:03.751Z",
       "quoteGasUpgrade": {
         "record": "arcMainnet-unitflow_v3-v3-quote-gas-upgrade.json",
         "index": 10,
         "adapter": "0x93379541341480be03aE3E180B33cbF80E3453C3"
+      },
+      "factoryMigration": {
+        "record": "arcMainnet-unitflow_v3-factory-migration.json",
+        "index": 11,
+        "adapter": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391"
       }
     }
   ],
@@ -482,6 +488,12 @@
       "adapter": "0xE9C9f26a11c69f901bEeb37f84d4a4f913314f4f",
       "replacedBy": "0x93379541341480be03aE3E180B33cbF80E3453C3",
       "reason": "Unbounded V3 pool quote gas"
+    },
+    {
+      "index": 10,
+      "adapter": "0x93379541341480be03aE3E180B33cbF80E3453C3",
+      "replacedBy": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
+      "reason": "UnitFlow V3 redeployment: new factory/router/quoter"
     }
   ],
   "v3QuoteGasUpgrade": {
