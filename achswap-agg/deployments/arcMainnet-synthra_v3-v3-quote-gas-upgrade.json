@@ -1,0 +1,44 @@
+{
+  "chainId": 5042,
+  "sourceId": "SYNTHRA_V3",
+  "contractName": "AchV3Router02NativeTokenAdapter",
+  "oldAdapter": "0x90A2A4fe619aC2aF9440f4566fF4F178e637F139",
+  "oldIndex": 5,
+  "newAdapter": "0x573d00726A0d1308fEf99d330acC6152a17B1a11",
+  "engine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+  "constructorArgs": [
+    "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+    "0x6307fc239C7964942c1BfFE51930E55606619c74",
+    "0x9c179A7335B3fc841F59Aa6a62daf6d5c61b65D7",
+    "0x3600000000000000000000000000000000000000",
+    "1000000000000"
+  ],
+  "settings": {
+    "tiers": [
+      "100",
+      "500",
+      "3000",
+      "10000"
+    ],
+    "splits": [
+      "2000",
+      "3000",
+      "5000",
+      "7000",
+      "8000"
+    ],
+    "intermediates": [
+      "0x3600000000000000000000000000000000000000"
+    ],
+    "maxHops": "2"
+  },
+  "transactionHash": "0xa81a3f14d4c16c02123f9024a954db55331a67d15cf930e77b24688c52b1c645",
+  "blockNumber": 20913018,
+  "gasUsed": "3578742",
+  "runtimeCodeHash": "0x0e3c2839b852b35fabfa8de4d3b0af29c1ebf05cc2ff29fecda7aea6655363d5",
+  "activated": true,
+  "configured": true,
+  "registrationTx": "0x46a0c7bc13f15337306d3a4648d56c0e2c00837798572ff640aa5e93639f03d7",
+  "newIndex": 9,
+  "deactivationTx": "0x315d6edceccf2d5db4dbdf97010220ec875e92b73dbf8a449933071292a77b71"
+}

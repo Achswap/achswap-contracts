@@ -76,12 +76,13 @@ async function main() {
   const v4Adapter = await hre.ethers.getContractAt("AchV4Adapter", c.v4Adapter);
 
   const adapterCount = await quoteEngine.adapterCount();
-  const expectedAdapterCount = 3n + BigInt((deployment.extraSources || []).length);
+  const expectedAdapterCount = 3n + BigInt((deployment.extraSources || []).length + (deployment.retiredSources || []).length);
   if (adapterCount !== expectedAdapterCount) {
     throw new Error(`Expected ${expectedAdapterCount} adapters, got ${adapterCount}`);
   }
 
-  for (const [index, expectedAddress] of [c.v2Adapter, c.v3Adapter, c.v4Adapter].entries()) {
+  const v3Index = deployment.v3QuoteGasUpgrade?.index ?? 1;
+  for (const [index, expectedAddress] of [[0,c.v2Adapter],[v3Index,c.v3Adapter],[2,c.v4Adapter]]) {
     const info = await quoteEngine.adapters(index);
     if (!sameAddress(info.adapter, expectedAddress) || !info.active) {
       throw new Error(`Primary adapter ${index} registry mismatch or inactive`);
@@ -89,7 +90,11 @@ async function main() {
   }
 
   const metadata0 = await quoteEngine.adapterMetadata(0);
-  const metadata1 = await quoteEngine.adapterMetadata(1);
+  for (const retired of deployment.retiredSources || []) {
+    const info = await quoteEngine.adapters(retired.index);
+    if (info.active || !sameAddress(info.adapter, retired.adapter)) throw new Error('Retired adapter registry mismatch');
+  }
+  const metadata1 = await quoteEngine.adapterMetadata(v3Index);
   const metadata2 = await quoteEngine.adapterMetadata(2);
   if (metadata0.protocol !== 1n || metadata1.protocol !== 2n || metadata2.protocol !== 3n) {
     throw new Error("Adapter protocols are not V2/V3/V4 in order");

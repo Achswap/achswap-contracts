@@ -71,7 +71,7 @@ contract MockCurveAdapter is IAdapter, IAdapterPathQuote {
 
     function supportsPathQuote() external pure returns (bool) { return true; }
 
-    function amountOut(uint256 amountIn) public view returns (uint256) {
+    function amountOut(uint256 amountIn) public view virtual returns (uint256) {
         if (amountIn == 0 || reserveIn == 0 || reserveOut == 0) return 0;
         if (maxAmountIn != 0 && amountIn > maxAmountIn) return 0;
         uint256 inAfterFee = amountIn * (10000 - poolFeeBps) / 10000;

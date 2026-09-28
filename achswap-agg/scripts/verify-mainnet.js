@@ -84,7 +84,7 @@ const CONTRACTS = [
     "src/AchV2NativeTokenAdapter.sol:AchV2NativeTokenAdapter", agg.contracts.v2Adapter,
     "gnu_gpl_v3", [A, A, A, U],
     [agg.dependencies.v2Router, agg.dependencies.v2Factory, NATIVE, SCALE]],
-  ["UniV3Adapter", "agg", "2b151eec3391f098654ecb49657b7176.json",
+  ["UniV3Adapter", "agg", agg.v3QuoteGasUpgrade ? "6f68aaa99ac75a8c7a24b73e78e00ebd.json" : "2b151eec3391f098654ecb49657b7176.json",
     "src/AchV3Router02Adapter.sol:AchV3Router02NativeTokenAdapter", agg.contracts.v3Adapter,
     "gnu_gpl_v3", [A, A, A, A, U],
     [agg.dependencies.v3Router, agg.dependencies.v3Factory, agg.dependencies.v3Quoter, NATIVE, SCALE]],
@@ -98,6 +98,15 @@ const CONTRACTS = [
      "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556", "0x96366824D9240209cD236F5396054255ad1f5AA2",
      "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA"]],
 ];
+const exactRecord = path.join(AGG, 'deployments/arcMainnet-exact-output-quoter.json');
+if (fs.existsSync(exactRecord)) {
+  const exact = JSON.parse(fs.readFileSync(exactRecord, 'utf8'));
+  const dbgPath = path.join(AGG, 'artifacts/src/AchExactOutputQuoter.sol/AchExactOutputQuoter.dbg.json');
+  const dbg = JSON.parse(fs.readFileSync(dbgPath, 'utf8'));
+  CONTRACTS.push(['ExactOutputQuoter', 'agg', path.basename(dbg.buildInfo),
+    'src/AchExactOutputQuoter.sol:AchExactOutputQuoter', exact.contracts.exactOutputQuoter,
+    'gnu_gpl_v3', [A], [exact.dependencies.quoteEngine]]);
+}
 for (const s of (agg.extraSources || [])) {
   const v2 = s.kind === "v2";
   // Some concrete adapter contracts share a source unit with their wrapped variant.
@@ -105,9 +114,10 @@ for (const s of (agg.extraSources || [])) {
     AchV3Router02NativeTokenAdapter: "src/AchV3Router02Adapter.sol",
     AchV3LegacyQuoterNativeTokenAdapter: "src/AchV3LegacyQuoterAdapter.sol",
   }[s.adapterContract] || `src/${s.adapterContract}.sol`;
-  const buildFile = s.adapterContract === "AchV3LegacyQuoterNativeTokenAdapter"
-    ? "84671548f0713a081475c60ff0884528.json"
-    : "2b151eec3391f098654ecb49657b7176.json";
+  const buildFile = s.quoteGasUpgrade ? "6f68aaa99ac75a8c7a24b73e78e00ebd.json"
+    : s.adapterContract === "AchV3LegacyQuoterNativeTokenAdapter"
+      ? "84671548f0713a081475c60ff0884528.json"
+      : "2b151eec3391f098654ecb49657b7176.json";
   CONTRACTS.push([s.sourceId, "agg", buildFile,
     `${srcFile}:${s.adapterContract}`, s.adapter, "gnu_gpl_v3",
     v2 ? [A, A, A, U] : [A, A, A, A, U],

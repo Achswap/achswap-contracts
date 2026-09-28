@@ -30,9 +30,11 @@
     "route-smoke:arcmain": "hardhat run scripts/route-smoke.js --network arcMainnet",
     "smoke:arcmain": "hardhat run scripts/smoke.js --network arcMainnet",
     "sync-v4-pools:arcmain": "hardhat run scripts/sync-v4-pools.js --network arcMainnet",
+    "migrate-unitflow:arcmain": "hardhat run scripts/migrate-unitflow-v3-factory.js --network arcMainnet",
     "bench:routing": "hardhat run scripts/routing-benchmark.js",
     "bench:gas": "hardhat run scripts/gas-benchmark.js",
-    "bench:gas-adapter": "hardhat run scripts/gas-adapter-benchmark.js"
+    "bench:gas-adapter": "hardhat run scripts/gas-adapter-benchmark.js",
+    "set-achswap-v3-fees:arcmain": "hardhat run scripts/set-achswap-v3-fee-tiers.js --network arcMainnet"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.6.1",

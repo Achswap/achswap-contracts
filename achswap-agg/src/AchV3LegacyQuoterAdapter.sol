@@ -18,7 +18,7 @@ contract AchV3LegacyQuoterAdapter is AchV3Adapter {
     function _quoteExactInputSingle(address tin, address tout, uint24 fee, uint256 amountIn)
         internal override returns (uint256 amountOut)
     {
-        try IQuoterV1(quoter).quoteExactInputSingle(tin, tout, fee, amountIn, 0)
+        try IQuoterV1(quoter).quoteExactInputSingle{gas: SINGLE_QUOTE_GAS}(tin, tout, fee, amountIn, 0)
             returns (uint256 o) { return o; }
         catch { return 0; }
     }
@@ -26,7 +26,7 @@ contract AchV3LegacyQuoterAdapter is AchV3Adapter {
     function _quoteExactInput(bytes memory path, uint256 amountIn)
         internal override returns (uint256 amountOut)
     {
-        try IQuoterV1(quoter).quoteExactInput(path, amountIn) returns (uint256 o) { return o; }
+        try IQuoterV1(quoter).quoteExactInput{gas: PATH_QUOTE_GAS}(path, amountIn) returns (uint256 o) { return o; }
         catch { return 0; }
     }
 }
@@ -48,7 +48,7 @@ contract AchV3LegacyQuoterNativeTokenAdapter is AchV3NativeTokenAdapter {
     function _quoteExactInputSingle(address tin, address tout, uint24 fee, uint256 amountIn)
         internal override returns (uint256 amountOut)
     {
-        try IQuoterV1(quoter).quoteExactInputSingle(tin, tout, fee, amountIn, 0)
+        try IQuoterV1(quoter).quoteExactInputSingle{gas: SINGLE_QUOTE_GAS}(tin, tout, fee, amountIn, 0)
             returns (uint256 o) { return o; }
         catch { return 0; }
     }
@@ -56,7 +56,7 @@ contract AchV3LegacyQuoterNativeTokenAdapter is AchV3NativeTokenAdapter {
     function _quoteExactInput(bytes memory path, uint256 amountIn)
         internal override returns (uint256 amountOut)
     {
-        try IQuoterV1(quoter).quoteExactInput(path, amountIn) returns (uint256 o) { return o; }
+        try IQuoterV1(quoter).quoteExactInput{gas: PATH_QUOTE_GAS}(path, amountIn) returns (uint256 o) { return o; }
         catch { return 0; }
     }
 }

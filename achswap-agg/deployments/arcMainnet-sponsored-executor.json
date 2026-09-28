@@ -1,0 +1,76 @@
+{
+  "network": "arcMainnet",
+  "chainId": "5042",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "executor": "0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "deployTx": "0xecbdb86dcd88967d425c13a472e10900fc75365d6ca51dde81ac4867f192f82e",
+  "deployBlock": 22050907,
+  "configTxs": [
+    {
+      "label": "addGaslessToken(0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1)",
+      "hash": "0xac6745baa0ef942f2dcde56b7d3a2d1b53e306a72c088ee2a6864da3d2a4b684",
+      "block": 22050914
+    },
+    {
+      "label": "addGaslessToken(0x171A4217b86A807A64eB94757Db6849fb4bDbAA0)",
+      "hash": "0xa7f250ee2e557a784be86c41a10f7e014599a3a22af64378968983593c5fe95e",
+      "block": 22050920
+    },
+    {
+      "label": "addGaslessToken(0x3600000000000000000000000000000000000000)",
+      "hash": "0x36e217766a1c19b0e6ace7e4f62fdb80cd21de2947aa4a67e9dfd83acee4f617",
+      "block": 22050926
+    },
+    {
+      "label": "addGaslessToken(0x0000000000000000000000000000000000000000)",
+      "hash": "0x97ba00f2bcf0bb732bc9d7b79616af67ce4f24c126be19891fc6a188852587b0",
+      "block": 22050931
+    },
+    {
+      "label": "addTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0x6976ab4c67597c91b89fc3e40dd9dc88f9ef48a03efc8ade5090f4b72b58faec",
+      "block": 22050936
+    },
+    {
+      "label": "addTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0x2497d4c460b45a0ecc033ad6001ead0be3f4cd509a42c55c40e527a751fa6e18",
+      "block": 22050942
+    },
+    {
+      "label": "addApprovalTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0xa93e7141e285519a46660bc84ec7294aa5c027653c0fe250cadfe3b5ddb2843a",
+      "block": 22050948
+    },
+    {
+      "label": "addApprovalTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0x23d76c8b13c6eafa219d1795b6892f28dd3e725939d37450971fe14c26263895",
+      "block": 22050953
+    },
+    {
+      "label": "addRelayer(0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC)",
+      "hash": "0x0414afaddc99cc6a4b5ae0101a011cb9795fda602e4d7e5724c9dd66e7fa7466",
+      "block": 22050959
+    },
+    {
+      "label": "addTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x8f8c610b1ded1265c96617c791a1846e651d98afe05f465816bc27b409e2e99a",
+      "note": "AchSwap execution router (aggregator) as sponsored target"
+    },
+    {
+      "label": "addApprovalTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x3605bde84868e0ed83a8f23980f08fdb8c129cb80742d51a155054030e56f21c",
+      "note": "router as approval spender"
+    },
+    {
+      "label": "removeGaslessToken(0x0000000000000000000000000000000000000000)",
+      "hash": "0xbd5905b195f73ac59fc1f7848676577aaa1384c33228c9707076c34c67db83ed",
+      "note": "raw native input removed; inputs now USDC/EURC/cirBTC only"
+    },
+    {
+      "label": "addRelayer(0x6e0df2d65d309b55B217B5237657302386E75584)",
+      "hash": "0xd3aaacab4d92bc4d0e83b31a6107dc3e6988facbc8c82597982604cd1e879c02",
+      "note": "pre-existing relay key whitelisted alongside sponsor wallet"
+    }
+  ]
+}

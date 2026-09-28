@@ -1,0 +1,69 @@
+{
+  "network": "arcMainnet",
+  "chainId": "5042",
+  "release": "sponsored-executor-v2-usdc-allowance-mode",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "executor": "0x114FFB915eF00173D1c986c6FF5d445175622442",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "deployTx": "0xc8e4a8613bba0e272cca64eef6bbe9de8bb1ec0e07ff47136e2e95353d88c60c",
+  "deployBlock": 22182917,
+  "change": "Adds the USDC allowance mode: tokenIn 0x3600 with a whitelisted spender pulls by ERC20 allowance with zero call value (Kyber/LI.FI style), instead of rejecting with NativeSpenderForbidden. Native-forward mode (spender zero) unchanged. Supersedes arcMainnet-sponsored-executor.json (v1 at 0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d, retired from use).",
+  "configTxs": [
+    {
+      "label": "addGaslessToken(0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1)",
+      "hash": "0x9a2364e578b9a14301daaae62de25dcd475a7023cae244b18361e2470c2d37f8",
+      "block": 22182925
+    },
+    {
+      "label": "addGaslessToken(0x171A4217b86A807A64eB94757Db6849fb4bDbAA0)",
+      "hash": "0x5031dc08aa75764d878285d49a4749029e27b5eb446cb4b7ce51f3ccc2d7421f",
+      "block": 22182933,
+      "note": "receipt lost to dRPC flake during broadcast; hash recovered by scanning deployer->executor txs and confirmed via on-chain status read"
+    },
+    {
+      "label": "addGaslessToken(0x3600000000000000000000000000000000000000)",
+      "hash": "0x8498dfc56b45ab85c8aa8063b5b8ccac29ed07496d276a1287ab455f99208044",
+      "block": 22183066
+    },
+    {
+      "label": "addTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0x244c46f9678781ae87634a2ca7490dbbc13205ee8e3507b46d76fb97db52503a",
+      "block": 22183080
+    },
+    {
+      "label": "addTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0x3a992c96cc6393e8490158d8135fc102de222234b6617a402ad46e5b67397ad1",
+      "block": 22183094
+    },
+    {
+      "label": "addTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x712094877a2c2582633f0475b9c4c0848503485f87e0285e81624bc02093cc23",
+      "block": 22183108
+    },
+    {
+      "label": "addApprovalTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0x9634ed7370eed144a52b89e774344cf761194360a39ce5bdb1edc0f4b937939f",
+      "block": 22183146
+    },
+    {
+      "label": "addApprovalTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0x36f7c2b530b8ec50b4eb27cde3bac45f55229e6ccad1f0e7e1e347d452ba944a",
+      "block": 22183159
+    },
+    {
+      "label": "addApprovalTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x8fc79249ec2322cbfa7fe159651c3de71a39a67439b341a848314eace6b22867",
+      "block": 22183173
+    },
+    {
+      "label": "addRelayer(0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC)",
+      "hash": "0x26bf4e1a63885c3b1e5b70cc716823bcbbefd335ad81d56050cbb770b23d16bb",
+      "block": 22183186
+    },
+    {
+      "label": "addRelayer(0x6e0df2d65d309b55B217B5237657302386E75584)",
+      "hash": "0x27df2c7158ca8da313a8b64172bd32622a0f240e72c0807b9763484d1d2484cc",
+      "block": 22183200
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "contracts": {
+    "exactOutputQuoter": "0x099163157daFdC4a7819F04442A5Ae686801214d"
+  },
+  "dependencies": {
+    "quoteEngine": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+    "executionRouter": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+    "feeController": "0x98a90461f0D4E442914A0848faC7c1fd1630D189"
+  },
+  "deploymentProof": {
+    "transactionHash": "0x0ed58be434b0d244a5e14366ce0f6b5d08c3bcd77fc3bb2ac7ed6aebe8abd1ff",
+    "blockNumber": 20877098,
+    "gasUsed": "974238",
+    "runtimeCodeHash": "0xe9938d44d37c68d3c317368c31d8298757072a7ef63a7695d8d06edd52a9fcaa"
+  },
+  "compiler": {
+    "version": "0.8.24",
+    "optimizerRuns": 200,
+    "viaIR": true,
+    "evmVersion": "cancun"
+  },
+  "creationBytecodeHash": "0xbc0db6b3ba917afa30d2d19c56fd56c5f8e9d8380dccb1f7cc37bba69d789b20",
+  "deployedAt": "2026-09-14T20:43:10.056Z"
+}
