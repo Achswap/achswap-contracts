@@ -9,9 +9,8 @@
 //               verified, then poll until each reports fully verified.
 //               Requires SUBMIT_CONFIRM=VERIFY_MAINNET.
 //
-// Auth: Cloudflare Access fronts the whole explorer domain, API included.
-//   CF_ACCESS_TOKEN=<token>   sent as `cf-access-token` on every request.
-// The token is only read from the environment; it is never written anywhere.
+// Public Blockscout verification requires no API key or network argument.
+// CF_ACCESS_TOKEN is optional for private explorer installations only.
 const fs = require("fs");
 const path = require("path");
 const { AbiCoder } = require("ethers");
@@ -22,7 +21,6 @@ const MODE = String(process.env.MODE || "status").trim().toLowerCase();
 const ONLY = String(process.env.ONLY_CONTRACT || "").trim().toLowerCase();
 const CONFIRMATION = "VERIFY_MAINNET";
 
-if (!TOKEN) throw new Error("Set CF_ACCESS_TOKEN in the environment (never commit it).");
 if (!["status", "submit"].includes(MODE)) throw new Error("MODE must be status or submit");
 if (MODE === "submit" && process.env.SUBMIT_CONFIRM !== CONFIRMATION) {
   throw new Error(`Set SUBMIT_CONFIRM=${CONFIRMATION} after reviewing the submission list`);
@@ -125,11 +123,25 @@ for (const s of (agg.extraSources || [])) {
        : [s.router, s.factory, s.quoter, s.nativeAsset, BigInt(s.nativeScale)]]);
 }
 
+const routeDeployment = JSON.parse(fs.readFileSync(path.join(AGG,
+  "deployments/arcMainnet-route-executor-v1.json"), "utf8"));
+for (const [key, deployed] of Object.entries(routeDeployment.contracts)) {
+  const source = deployed.contractName === "AchRouteExecutor"
+    ? "src/AchRouteExecutor.sol" : `src/execution/${deployed.contractName}.sol`;
+  const artifactPath = path.join(AGG, "artifacts", source, `${deployed.contractName}.json`);
+  const artifact = JSON.parse(fs.readFileSync(artifactPath, "utf8"));
+  const debug = JSON.parse(fs.readFileSync(artifactPath.replace(/\.json$/, ".dbg.json"), "utf8"));
+  const ctor = artifact.abi.find((item) => item.type === "constructor");
+  CONTRACTS.push([`Route_${key}`, "agg", path.basename(debug.buildInfo),
+    `${source}:${deployed.contractName}`, deployed.address, "gnu_gpl_v3",
+    (ctor?.inputs || []).map((item) => item.type), deployed.args]);
+}
+
 function api(pathname, init = {}) {
   return fetch(`${API}${pathname}`, {
     ...init,
     signal: AbortSignal.timeout(30000),
-    headers: { "cf-access-token": TOKEN, ...(init.headers || {}) },
+    headers: { ...(TOKEN ? { "cf-access-token": TOKEN } : {}), ...(init.headers || {}) },
   });
 }
 
@@ -264,4 +276,5 @@ async function main() {
   else console.log("All mainnet CAs report fully verified.");
 }
 
-main().catch((e) => { console.error(e); process.exitCode = 1; });
+module.exports = { CONTRACTS, AGG, DEX, closureSources };
+if (require.main === module) main().catch((e) => { console.error(e); process.exitCode = 1; });

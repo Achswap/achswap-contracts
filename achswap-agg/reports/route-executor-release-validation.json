@@ -1,0 +1,34 @@
+{
+  "chainId": 5042,
+  "executor": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+  "activated": true,
+  "protocolFeeBps": 25,
+  "protocolFeeRecipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "admin": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contractTests": {
+    "passed": 149,
+    "pending": 3
+  },
+  "applicationTests": {
+    "passed": 430,
+    "failed": 0
+  },
+  "applicationBuild": "passed",
+  "typeCheck": {
+    "status": "blocked by pre-existing errors",
+    "file": "client/src/lib/dex-chart-points.ts",
+    "errors": 3
+  },
+  "liveValidation": {
+    "blockNumber": 21912726,
+    "successful": 10,
+    "failed": 0,
+    "broadcastSwaps": false
+  },
+  "remaining": [
+    "Application hosting deployment not performed",
+    "Persistent pool indexer and graph optimizer remain planned",
+    "Aerodrome live integration requires verified addresses and permission",
+    "Legacy fallback paths retain old fee/vault behavior"
+  ]
+}

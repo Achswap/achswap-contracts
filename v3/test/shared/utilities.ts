@@ -22,12 +22,14 @@ export enum FeeAmount {
   LOW = 500,
   MEDIUM = 3000,
   HIGH = 10000,
+  ULTRA_HIGH = 100000,
 }
 
 export const TICK_SPACINGS: { [amount in FeeAmount]: number } = {
   [FeeAmount.LOW]: 10,
   [FeeAmount.MEDIUM]: 60,
   [FeeAmount.HIGH]: 200,
+  [FeeAmount.ULTRA_HIGH]: 2000,
 }
 
 export function expandTo18Decimals(n: number): BigNumber {

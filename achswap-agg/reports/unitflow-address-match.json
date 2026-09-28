@@ -1,0 +1,157 @@
+{
+  "chainId": 5042,
+  "blockNumber": 21913875,
+  "blockHash": "0x76fca2ad142cb21f69e590566fd83a27200a0d0ae64500c5a72ef6d1d21d67fb",
+  "addresses": [
+    {
+      "role": "factory",
+      "address": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "hasCode": true,
+      "codeBytes": 24535,
+      "codeHash": "0x66694752376985fd2ca9689f86d2a736ca8a6e0cd7cf84c93463d2e3e21fa389"
+    },
+    {
+      "role": "interfaceMulticall",
+      "address": "0xc9E1780bA34698C1067EA6B2fcF78f111a5F110b",
+      "hasCode": true,
+      "codeBytes": 1416,
+      "codeHash": "0xba5c840b85a3a7885d37b8f54728be43408cbc57d23f0d84511144d255a3ef29"
+    },
+    {
+      "role": "tickLens",
+      "address": "0x20Df732207340234E490a1e686A3A8055AF59b4e",
+      "hasCode": true,
+      "codeBytes": 1308,
+      "codeHash": "0xad3ae3c09bc8d3ce5addcde01835b128336a0ba2fee71842c93a14de85f06225"
+    },
+    {
+      "role": "nftDescriptor",
+      "address": "0x9Ca8e324380Aa2E80011A16C4d684366E47d4Ab4",
+      "hasCode": true,
+      "codeBytes": 24539,
+      "codeHash": "0x7c9e2cfa14fa692cb03c8e427cbc697e92a370709fc95b6f3a195884f199845d"
+    },
+    {
+      "role": "positionDescriptor",
+      "address": "0x5Bc0735F5D806C184EDE0A7731632F7c491B3B02",
+      "hasCode": true,
+      "codeBytes": 5067,
+      "codeHash": "0x872762cc19b00d3952e6a5102f069908951866a95f0bc0e8d5b738f34714115f"
+    },
+    {
+      "role": "positionManager",
+      "address": "0x300F5f2861eF0d9D3c6B812797C0A4c8b15C86a8",
+      "hasCode": true,
+      "codeBytes": 22235,
+      "codeHash": "0x92ce14d97f3ceb27689aea7428760ce28c457a636500a78ea7995b521da66ac7"
+    },
+    {
+      "role": "router",
+      "address": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "hasCode": true,
+      "codeBytes": 9074,
+      "codeHash": "0xd30a662f6c404c6ec6f7a0804a92ce08de6a685df13cd3c2809493015a57813c"
+    },
+    {
+      "role": "quoter",
+      "address": "0x5AF6E89F0960Ff375AF84d9911D8153ef6240E34",
+      "hasCode": true,
+      "codeBytes": 3847,
+      "codeHash": "0x04efc49c1a082a6216a215e43cb7151ccf6c8cf1b01520d1440327eb9d403636"
+    },
+    {
+      "role": "migrator",
+      "address": "0x36E9b24b9CF39c4C7069B75f01FA0419547F977a",
+      "hasCode": true,
+      "codeBytes": 5674,
+      "codeHash": "0xfc14ee532c2eda01c406f7ec412f552f8a1da64504bd71b2047b882b0ae2209b"
+    }
+  ],
+  "checks": [
+    {
+      "name": "router.factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "quoter.factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "positionManager.factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "migrator.factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "migrator.nonfungiblePositionManager",
+      "actual": "0x300F5f2861eF0d9D3c6B812797C0A4c8b15C86a8",
+      "expected": "0x300F5f2861eF0d9D3c6B812797C0A4c8b15C86a8",
+      "match": true
+    },
+    {
+      "name": "new deployment factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "new deployment router",
+      "actual": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "expected": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "match": true
+    },
+    {
+      "name": "new adapter factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "new adapter router",
+      "actual": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "expected": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "match": true
+    },
+    {
+      "name": "new adapter routerModel",
+      "actual": "1",
+      "expected": "1",
+      "match": true
+    },
+    {
+      "name": "new adapter executor",
+      "actual": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "expected": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "match": true
+    },
+    {
+      "name": "quote adapter factory",
+      "actual": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "expected": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "match": true
+    },
+    {
+      "name": "quote adapter router",
+      "actual": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "expected": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "match": true
+    },
+    {
+      "name": "quote adapter quoter",
+      "actual": "0x5AF6E89F0960Ff375AF84d9911D8153ef6240E34",
+      "expected": "0x5AF6E89F0960Ff375AF84d9911D8153ef6240E34",
+      "match": true
+    }
+  ],
+  "allMatch": true
+}

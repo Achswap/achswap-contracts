@@ -12,8 +12,10 @@ const {
  *   AchSwapV3QuoterV2(factory, WETH9)        - quoting lens for the aggregator
  *   NonfungiblePositionManager(factory, WETH9, tokenDescriptor)
  *
- * The upstream factory constructor enables 500/3000/10000 only. Uniswap's Arc
- * deployment also has the 100 tier, so it is enabled here to match.
+ * The factory constructor enables 500/3000/10000/100000. Uniswap's Arc
+ * deployment also has the 100 tier, so it is enabled here to match. The live
+ * factory was deployed before 100000 existed in the constructor; enable it
+ * with scripts/enable-v3-fee-tier.js.
  *
  * The position descriptor is opt-in: it only renders tokenURI artwork, costs
  * several million gas (NFTDescriptor is a large linked library), and the Arc
@@ -26,7 +28,7 @@ async function main() {
 
   const weth = addressEnv("ACHSWAP_V3_WETH", UNSUPPORTED_WETH);
   const deployDescriptor = boolEnv("DEPLOY_POSITION_DESCRIPTOR", false);
-  const extraFeeTiers = (process.env.ACHSWAP_V3_EXTRA_FEE_TIERS || "100:1")
+  const extraFeeTiers = (process.env.ACHSWAP_V3_EXTRA_FEE_TIERS || "100:1,100000:2000")
     .split(",").map((s) => s.trim()).filter(Boolean)
     .map((entry) => {
       const [fee, tickSpacing] = entry.split(":").map(Number);
@@ -83,7 +85,7 @@ async function main() {
   );
 
   const enabledTiers = {};
-  for (const fee of [100, 500, 3000, 10000]) {
+  for (const fee of [100, 500, 3000, 10000, 100000]) {
     enabledTiers[fee] = Number(await factory.feeAmountTickSpacing(fee));
   }
 

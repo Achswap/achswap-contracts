@@ -1,0 +1,198 @@
+{
+  "chainId": 5042,
+  "explorer": "https://arc.etherscan.io",
+  "checkedAt": "2026-09-21T13:01:26.847Z",
+  "contracts": [
+    {
+      "label": "V2Factory",
+      "address": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+      "status": "verified",
+      "name": "AchSwapV2Factory"
+    },
+    {
+      "label": "V2Router02",
+      "address": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "status": "verified",
+      "name": "AchSwapV2Router02"
+    },
+    {
+      "label": "V3Factory",
+      "address": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+      "status": "verified",
+      "buildFile": "v3-factory-verification-build.json",
+      "submission": {
+        "status": "1",
+        "message": "OK",
+        "result": "anmybl8bkvhpgcywyzc5fzembeupaxwfrz9yaeh4kjjarwyymd"
+      },
+      "guid": "anmybl8bkvhpgcywyzc5fzembeupaxwfrz9yaeh4kjjarwyymd",
+      "verification": {
+        "status": "1",
+        "message": "OK",
+        "result": "Pass - Verified"
+      }
+    },
+    {
+      "label": "V3Router",
+      "address": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+      "status": "verified",
+      "name": "AchSwapV3Router"
+    },
+    {
+      "label": "V3QuoterV2",
+      "address": "0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058",
+      "status": "verified",
+      "name": "AchSwapV3QuoterV2"
+    },
+    {
+      "label": "V3PositionManager",
+      "address": "0x96366824D9240209cD236F5396054255ad1f5AA2",
+      "status": "verified",
+      "name": "NonfungiblePositionManager"
+    },
+    {
+      "label": "V3TickLens",
+      "address": "0x0e981987Aca4ed06A256F1fC7A2c98DDAcc52E69",
+      "status": "verified",
+      "name": "TickLens"
+    },
+    {
+      "label": "V3Migrator",
+      "address": "0xE6395F899564D7D39Fe81D1EDa8b1680E5E396fa",
+      "status": "verified",
+      "name": "V3Migrator"
+    },
+    {
+      "label": "FeeController",
+      "address": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+      "status": "verified",
+      "name": "AchFeeController"
+    },
+    {
+      "label": "Vault",
+      "address": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+      "status": "verified",
+      "name": "AchVault"
+    },
+    {
+      "label": "QuoteEngine",
+      "address": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+      "status": "verified",
+      "name": "AchQuoteEngine"
+    },
+    {
+      "label": "ExecRouter",
+      "address": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+      "status": "verified",
+      "name": "AchExecutionRouter"
+    },
+    {
+      "label": "UniV2Adapter",
+      "address": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+      "status": "verified",
+      "name": "AchV2NativeTokenAdapter"
+    },
+    {
+      "label": "UniV3Adapter",
+      "address": "0x0b5e9c5c603b310563AD6f91A2817f49148221fe",
+      "status": "verified",
+      "name": "AchV3Router02NativeTokenAdapter"
+    },
+    {
+      "label": "UniV4Adapter",
+      "address": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+      "status": "verified",
+      "name": "AchV4Adapter"
+    },
+    {
+      "label": "NativeUsdcAdapter",
+      "address": "0x097d6546db9fba2F908A88eE30FC870eb55fde90",
+      "status": "verified",
+      "name": "AchArcNativeUsdcAdapter"
+    },
+    {
+      "label": "ExactOutputQuoter",
+      "address": "0x099163157daFdC4a7819F04442A5Ae686801214d",
+      "status": "verified",
+      "name": "AchExactOutputQuoter"
+    },
+    {
+      "label": "ACHSWAP_V2",
+      "address": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+      "status": "verified",
+      "name": "AchV2NativeTokenAdapter"
+    },
+    {
+      "label": "ACHSWAP_V3",
+      "address": "0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd",
+      "status": "verified",
+      "name": "AchV3NativeTokenAdapter"
+    },
+    {
+      "label": "SYNTHRA_V3",
+      "address": "0x573d00726A0d1308fEf99d330acC6152a17B1a11",
+      "status": "verified",
+      "name": "AchV3Router02NativeTokenAdapter"
+    },
+    {
+      "label": "UNITFLOW_V3",
+      "address": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
+      "status": "verified",
+      "name": "AchV3LegacyQuoterNativeTokenAdapter"
+    },
+    {
+      "label": "Route_executor",
+      "address": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "status": "verified",
+      "name": "AchRouteExecutor"
+    },
+    {
+      "label": "Route_UNISWAP_V2",
+      "address": "0x6E09bA0f592B5b5FCf68345543fC14493D248006",
+      "status": "verified",
+      "name": "AchV2ExecutionAdapter"
+    },
+    {
+      "label": "Route_UNISWAP_V4",
+      "address": "0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5",
+      "status": "verified",
+      "name": "AchV4ExecutionAdapter"
+    },
+    {
+      "label": "Route_ACHSWAP_V2",
+      "address": "0x50aE6e6D358167b252186d400f0449f6823A7144",
+      "status": "verified",
+      "name": "AchV2ExecutionAdapter"
+    },
+    {
+      "label": "Route_UNISWAP_V3",
+      "address": "0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35",
+      "status": "verified",
+      "name": "AchV3ExecutionAdapter"
+    },
+    {
+      "label": "Route_ACHSWAP_V3",
+      "address": "0x536598BA24D45597c36E0D93D37E3220258fe1BB",
+      "status": "verified",
+      "name": "AchV3ExecutionAdapter"
+    },
+    {
+      "label": "Route_SYNTHRA_V3",
+      "address": "0x377e0233C3279812C29eDCef086664cc210269B5",
+      "status": "verified",
+      "name": "AchV3ExecutionAdapter"
+    },
+    {
+      "label": "Route_UNITFLOW_V3",
+      "address": "0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D",
+      "status": "verified",
+      "name": "AchV3ExecutionAdapter"
+    },
+    {
+      "label": "Route_NATIVE_ALIAS",
+      "address": "0x4c736E45d92b49Bc998D5407B63F4cd818809460",
+      "status": "verified",
+      "name": "AchNativeAliasAdapter"
+    }
+  ]
+}

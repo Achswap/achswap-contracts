@@ -1,0 +1,193 @@
+{
+  "chainId": 5042,
+  "executor": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+  "blockNumber": 21912726,
+  "blockHash": "0xcaa565abb474628b3380463770f44a0adec7119f95e427ea598ddc815e6abb83",
+  "timestamp": 1789944851,
+  "feeConfigVersion": "1",
+  "sender": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "nativeAmountWei": "10000000000000000",
+  "note": "Only eth_call and eth_estimateGas; estimates use latest state and quotes/calls use the recorded block.",
+  "results": [
+    {
+      "label": "NATIVE_ALIAS conversion + partner rebate",
+      "tokenOut": "0x3600000000000000000000000000000000000000",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "10000",
+      "netQuote": "9960",
+      "minOut": "9760",
+      "actualNetOut": "9960",
+      "estimatedGas": "152701",
+      "partnerBps": 15,
+      "routeHash": "0x2dc410633e126145ab43f579b82df240bb039f218548d0573218cdb0ec83110b",
+      "success": true
+    },
+    {
+      "label": "UNISWAP_V2: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8237",
+      "netQuote": "8217",
+      "minOut": "8052",
+      "actualNetOut": "8217",
+      "estimatedGas": "324584",
+      "partnerBps": 0,
+      "routeHash": "0xd9cb70fc448c5260cfb47092b487012fe4c5b6521d46af111a88d77faa222dc3",
+      "success": true
+    },
+    {
+      "label": "UNISWAP_V4: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8695",
+      "netQuote": "8674",
+      "minOut": "8500",
+      "actualNetOut": "8674",
+      "estimatedGas": "310022",
+      "partnerBps": 0,
+      "routeHash": "0x05184b83df35bd28fc8008b6ad514636d4f21bd3760cd0538ff7560ec5934af3",
+      "success": true
+    },
+    {
+      "label": "ACHSWAP_V2: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8248",
+      "netQuote": "8228",
+      "minOut": "8063",
+      "actualNetOut": "8228",
+      "estimatedGas": "324584",
+      "partnerBps": 0,
+      "routeHash": "0xe95cd14747aa8dd17fa6509423bcd82a68b5c136afa3be3850f73c433db58279",
+      "success": true
+    },
+    {
+      "label": "UNISWAP_V3: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8695",
+      "netQuote": "8674",
+      "minOut": "8500",
+      "actualNetOut": "8674",
+      "estimatedGas": "320938",
+      "partnerBps": 0,
+      "routeHash": "0x11f19f1189736daf9f292d70944b5b8bfa6874bbb84e273b2946bb15a2c03dd0",
+      "success": true
+    },
+    {
+      "label": "ACHSWAP_V3: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8668",
+      "netQuote": "8647",
+      "minOut": "8474",
+      "actualNetOut": "8647",
+      "estimatedGas": "327298",
+      "partnerBps": 0,
+      "routeHash": "0x53491a4bcd0309e204ac964c8f9390fc41c48a80afde6b495e66751b3e10f639",
+      "success": true
+    },
+    {
+      "label": "SYNTHRA_V3: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8679",
+      "netQuote": "8658",
+      "minOut": "8484",
+      "actualNetOut": "8658",
+      "estimatedGas": "338801",
+      "partnerBps": 0,
+      "routeHash": "0xe9084b0c5dfd7fed4baba7c587df97600a5bca66ad2441d174605288ea30df44",
+      "success": true
+    },
+    {
+      "label": "UNITFLOW_V3: native→alias→EURC",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8694",
+      "netQuote": "8673",
+      "minOut": "8499",
+      "actualNetOut": "8673",
+      "estimatedGas": "352340",
+      "partnerBps": 0,
+      "routeHash": "0x4d3a99dc1f4cc3779e05c64d2ad2b56ebaaca3d72430c84d58f40d1883424b37",
+      "success": true
+    },
+    {
+      "label": "60% AchSwap V2 + 40% AchSwap V3; partner 15 BPS",
+      "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "8524",
+      "netQuote": "8491",
+      "minOut": "8321",
+      "actualNetOut": "8491",
+      "estimatedGas": "531169",
+      "partnerBps": 15,
+      "routeHash": "0xa301f883092ac99d511aaba963300c840565addf8aa759ab95b4d3fd66722c12",
+      "success": true
+    },
+    {
+      "label": "V2→V3 mixed hops + both native conversions; partner 15 BPS",
+      "tokenOut": "0x3600000000000000000000000000000000000000",
+      "inputNativeWei": "10000000000000000",
+      "grossQuote": "9452",
+      "netQuote": "9415",
+      "minOut": "9226",
+      "actualNetOut": "9415",
+      "estimatedGas": "591005",
+      "partnerBps": 15,
+      "routeHash": "0xe62cecdbe771e7022cfcc2ded16d2ec5f5e4056eff560342c434f6ae1f4e7765",
+      "success": true
+    }
+  ],
+  "attempts": [
+    {
+      "source": "UNISWAP_V2",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "UNISWAP_V4",
+      "symbol": "EURC",
+      "quoteInput": "0x0000000000000000000000000000000000000000",
+      "status": "no quote"
+    },
+    {
+      "source": "UNISWAP_V4",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "ACHSWAP_V2",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "UNISWAP_V3",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "ACHSWAP_V3",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "SYNTHRA_V3",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    },
+    {
+      "source": "UNITFLOW_V3",
+      "symbol": "EURC",
+      "quoteInput": "0x3600000000000000000000000000000000000000",
+      "status": "covered"
+    }
+  ]
+}
