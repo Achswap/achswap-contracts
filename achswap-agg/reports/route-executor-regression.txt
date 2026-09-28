@@ -1,0 +1,204 @@
+
+
+  AchSwap aggregator
+    √ charges holders a discounted fee and everyone else the base fee (4299ms)
+    √ applies a holder discount to the fee actually charged on a swap (654ms)
+    √ starts at 30 bps, bounds fees to 1-100 bps, and timelocks increases (129ms)
+    √ does not quote or execute splits across the same liquidity domain (537ms)
+    √ quotes best split using split-specific route data (275ms)
+    √ honors adapter masks in quotes (299ms)
+    √ still splits when far more than eight sources are active (967ms)
+    √ lets direct callers bind swaps to a maximum protocol fee (474ms)
+    √ V2 adapter quotes configurable multihop paths (183ms)
+    √ executes routers that only expose the standard V2 swap method (198ms)
+    √ quotes and executes Uniswap SwapRouter02 calldata without deadline fields (326ms)
+    √ quotes and executes a deadline-bearing V3 router with the original Quoter ABI (259ms)
+    √ executes V2 aggregator routes with fee-on-transfer input tokens (381ms)
+    √ enforces minimum output and vault liabilities using actual taxed-token receipts (220ms)
+    √ normalizes native input independently for routers with different wrappers (255ms)
+    √ quotes Arc canonical-native adapters with exact 18-to-6 decimal conversion (73ms)
+    √ does not create optimistic split routes through the same adapter (197ms)
+    √ uses sources in split routes even when they cannot quote the full size (297ms)
+    √ executes the quoted split and accounts fees from actual received output (331ms)
+    √ forwards raw native split inputs so every adapter can normalize its own wrapper (252ms)
+    √ quotes and executes V4 native-input pool keys through the aggregator (226ms)
+    √ executes V4 native-output pool keys through the aggregator (167ms)
+    √ does not quote V4 pools that can only partially fill exact input (47ms)
+    √ rejects execution routes that use disabled source-mask adapters (194ms)
+    √ executes gasless aggregator swaps only with a signed route hash (345ms)
+    √ executes unified signed aggregator swaps with source masks (253ms)
+    √ executes unified signed aggregator swaps with native USDC pulled through Permit2 (225ms)
+    √ executes unified signed direct V2 and V3 swaps (244ms)
+    √ supports standard V2 and Router02 gasless models with strict net minimums and fee consent (249ms)
+    √ charges a timelocked fee increase only when the gasless user authorizes it (211ms)
+    √ forwards measured V3 native output to recipients that immediately spend it (280ms)
+    √ executes direct V4 gasless swaps and blocks replay (170ms)
+    √ measures V4 native output inside gasless before forwarding to a contract recipient (177ms)
+    √ forwards a V4 native partial-fill refund to the user, leaving none stranded (M-02) (181ms)
+    √ executes unified signed direct V4 swaps (169ms)
+    √ routes native input without relying on mutable adapter metadata (H-03) (132ms)
+    √ reverts swaps past their deadline (M-01) (155ms)
+    √ makes the vault router set-once and ownership two-step (M-05) (162ms)
+    √ caps route-search configuration and requires V4 hook allowlisting (167ms)
+    √ binds production adapters to one executor and transfers ownership in two steps (51ms)
+
+  what a fork of Arc can and cannot run
+    - really is a fork: the deployed aggregator's code is here
+    - runs an ordinary Arc ERC20 — the control
+    - cannot run 0x3600 USDC, which is why the aggregator cannot be fork-tested
+
+  AchArcNativeUsdcAdapter
+    decimal conversion
+      √ converts msg.value to whole 6-decimal units (100ms)
+      √ rejects a value carrying sub-unit dust rather than truncating it (108ms)
+      √ rejects a value smaller than one 6-decimal unit (99ms)
+    swaps
+      √ V2: output reaches the named recipient, not the caller (112ms)
+      √ V2: the caller's slippage minimum and deadline reach the router unchanged (150ms)
+      √ V2: refuses a path that does not start at USDC (100ms)
+      √ V3: pays through exactInput with the caller's path and deadline (98ms)
+      √ V3: refuses a path that does not start at USDC, and a truncated one (109ms)
+      √ aggregator: routes as an ERC20 input and passes the fee ceiling through (123ms)
+    liquidity
+      √ V2: LP tokens are minted to the user and both sides are pulled (162ms)
+      √ V2: refuses USDC as the paired token (129ms)
+      √ V3: the position NFT is minted to the caller's recipient (126ms)
+      √ V3: refuses a pair with no USDC side, and one with USDC on both (90ms)
+      √ V3: refuses a USDC-side amount that disagrees with msg.value (95ms)
+    refunds
+      √ returns the unspent part of a swap as native value in the same transaction (101ms)
+      √ returns V2 add-liquidity change on both sides (123ms)
+      √ returns V3 mint change on both sides (121ms)
+      √ reverts when the caller cannot accept the refund (108ms)
+    approvals
+      √ grants exactly the amount needed and clears it afterwards (122ms)
+      √ a router that tries to pull more than it was approved fails (94ms)
+    residual funds
+      √ never spends a balance that was already here (99ms)
+      √ never refunds a balance that was already here (107ms)
+      √ holds nothing after an ordinary swap (110ms)
+    failed downstream calls
+      √ propagates a V2 failure and leaves nothing behind (100ms)
+      √ propagates a V3 failure (90ms)
+      √ propagates an aggregator failure (91ms)
+      √ propagates a mint failure and returns the paired token with it (105ms)
+    allowance ordering
+      √ has no allowance outstanding once caller-supplied code runs (112ms)
+    reentrancy
+      √ blocks a re-entry from the refund callback (107ms)
+    recipients
+      √ refuses the adapter itself and the zero address (91ms)
+    configuration
+      √ refuses a zero address for any target (162ms)
+
+  Exact-output route sizing
+    √ narrows an oversized input, preserves the net target and minimizes within 1 bp
+    √ sizes the split itself and assigns the final segment the remainder
+    √ rejects unreachable output, empty routes, inactive sources and duplicate liquidity
+    √ returned route executes through the existing router and delivers the target (62ms)
+    √ bisects native Arc inputs on valid 18-to-6-decimal slice boundaries
+
+  Minimal execution adapters
+    √ V2 preserves prefunded dust, consumes exact input and clears allowance over a multihop path (82ms)
+    √ V2 rejects nonexistent pools, wrong endpoints, cycles and native value (74ms)
+    √ V3 model 1 rejects partial fills atomically and clears allowance on full fills (81ms)
+    √ V3 model 2 rejects partial fills atomically and clears allowance on full fills (86ms)
+    √ V4 executes an unregistered key, rejects partial fills and applies hook revocation immediately (100ms)
+    √ V4 handles raw native input and output without wrappers (71ms)
+    √ V4 rejects changed, missing and replayed callbacks and an unsettled manager exit (109ms)
+    √ Aerodrome stable/volatile path checks factories, continuity and exact consumption (80ms)
+
+  Mixed V4 -> split V2 route execution
+MIXED_ROUTE_GAS 408000
+    √ executes the better mixed route, charges both leg fees and isolates caller balances (265ms)
+    √ reverts every leg if the split's final minimum fails (293ms)
+    √ refuses duplicate adapters in a split and rolls back the preceding V4 swap (321ms)
+
+  AchMultiHopRouter
+    cross-source routing
+      √ completes a route whose halves live on two different sources (174ms)
+      √ charges the protocol fee once per leg, which is the cost of this design (180ms)
+      √ passes each leg its own source mask, so the legs may use different sources (193ms)
+    amounts are measured, never assumed
+      √ rolls back a taxed intermediate when the next adapter cannot accept transfer taxes (180ms)
+      √ spends what leg one actually delivered, not what it quoted (163ms)
+      √ never spends an intermediate balance left here by someone else (197ms)
+      √ reports what the recipient's balance really grew by (207ms)
+    slippage
+      √ enforces the final floor against the recipient's actual delta (174ms)
+      √ a shortfall on leg one fails the whole route through the final floor (187ms)
+      √ cannot construct a leg with no floor at all (173ms)
+      √ honours a per-leg floor on an intermediate leg (149ms)
+    native currency
+      √ forwards native input to leg one and requires the exact value (163ms)
+      √ refuses native value alongside an ERC20 input (149ms)
+      √ refuses native currency as an intermediate (160ms)
+    failure is total
+      √ a failing second leg reverts the first one with it (190ms)
+      √ refuses a leg that delivers nothing (148ms)
+      √ propagates the fee ceiling to every leg (156ms)
+      √ propagates the deadline to every leg (158ms)
+    approvals
+      √ leaves no allowance to the execution router afterwards (157ms)
+    input validation
+      √ requires between two and three legs (155ms)
+      √ refuses the zero address and itself as recipient (154ms)
+      √ refuses a zero amount and a zero execution router (164ms)
+    reentrancy
+      √ blocks a re-entry from the input token's transferFrom (209ms)
+
+  Route executor administration
+    √ requires delayed acceptance by the new fee recipient and invalidates old quotes (43ms)
+    √ cannot discard ownership and requires two-step admin acceptance
+    √ closes bootstrap permanently and delays fresh adapter IDs (56ms)
+    √ cancels a pending increase when lowering the fee, including lowering to zero
+
+  AchRouteExecutor
+    √ charges two independent output fees once across splits and hops, ignores adapter return (85ms)
+    √ zero protocol and partner fees impose no minimum or recipient call (86ms)
+    √ never counts partner rebates toward user net minimum (110ms)
+    √ enforces fee boundaries, recipients and quote configuration before funding (81ms)
+    √ rolls back earlier hops and fees when any split fails (82ms)
+    √ preserves seeded balances of all route assets and native currency (86ms)
+    √ rejects malformed routes, mismatched input, excess value and disabled adapters (104ms)
+    √ enforces deadline, pause, admin timelocks and zero-fee decrease (93ms)
+    √ blocks execution reentry from adapters (72ms)
+    √ accepts native recipients that immediately forward the payment (89ms)
+    √ atomically rejects a partner that refuses a native fee (93ms)
+    √ fuzzes split remainders and both fee bounds with deterministic cases (467ms)
+    √ rejects taxed root input rather than silently executing a different allocation (102ms)
+
+  Route execution protocol adapters
+    √ executes V3 model 1 and clears approvals (106ms)
+    √ executes V3 model 2 and clears approvals (121ms)
+    √ rejects V3 partial fills even if the output minimum would pass (104ms)
+    √ executes arbitrary V4 keys, enforces hook revocation and rejects partial fills (163ms)
+
+  routing quality
+        old grid 112652  ->  allocator 113191  (optimum 113191)
+    √ finds the best split a fine grid allows, not the best of a few fixed ratios (218ms)
+        8 sources: old 2024 adapter quotes  ->  new 131 (11 discovery + 120 sizing)
+    √ beats the old search on cost as well as on price (431ms)
+    √ declines a split that does not earn back the gas of another segment (177ms)
+    √ routes a four-way split end to end (317ms)
+    √ rejects a fifth segment at execution (254ms)
+    √ sizes a source that cannot fill the whole trade (245ms)
+    √ keeps two adapters over the same pools out of one route (206ms)
+    √ routes adapters that cannot price a known path (250ms)
+    √ never quotes a native split the adapter would refuse to execute (357ms)
+    √ searches three-pool V3 routes only when asked to (228ms)
+    √ survives a discount asset that burns every drop of gas it is given (276ms)
+    √ validates search parameters (121ms)
+    √ finds the same V2 paths after connectivity pruning (143ms)
+
+  V3 pool quote gas isolation
+    √ AchV3Adapter: an exhausted buy-side pool does not hide the healthy pool in either direction (68ms)
+    √ AchV3LegacyQuoterAdapter: an exhausted buy-side pool does not hide the healthy pool in either direction (68ms)
+    √ AchV3NativeTokenAdapter: an exhausted buy-side pool does not hide the healthy pool in either direction (72ms)
+    √ AchV3Router02NativeTokenAdapter: an exhausted buy-side pool does not hide the healthy pool in either direction (64ms)
+    √ AchV3LegacyQuoterNativeTokenAdapter: an exhausted buy-side pool does not hide the healthy pool in either direction (93ms)
+
+
+  149 passing (30s)
+  3 pending
+

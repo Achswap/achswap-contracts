@@ -1,0 +1,2710 @@
+
+> rest-express@1.0.0 test
+> node --import ./tests/helpers/ts-resolve.mjs --test tests/*.test.mjs
+
+✔ batched preload prices the identical winner with one call per wave (8757.6937ms)
+✔ a broken batch falls back to individual quotes without losing the route (3956.1094ms)
+✔ production exact-output routing uses the bound quoter, validated route and one block (321.2028ms)
+✔ wrong deployment binding is rejected before route discovery (15.0553ms)
+✔ adapters without path quoting still get a minimized and replayed engine quote (379.3103ms)
+✔ empty final route data is never returned as an executable exact-output quote (59.3361ms)
+✔ the confirmed Arc smoke transaction decodes as 100% Synthra with one EURC/USDC hop (19.2176ms)
+✔ Synthra and UnitFlow use their deployed slots and source masks (0.9556ms)
+✔ Synthra native output displays the encoded ERC20 USDC path and actual fee (21.4694ms)
+✔ outer splits and V3 fee-tier splits retain their separate percentages (12.1425ms)
+✔ multi-hop V3 retains each pool fee; V2 supports four hops (13.182ms)
+✔ V4 uses encoded direction and never invents a dynamic pool fee (17.3415ms)
+✔ sequential legs each allocate their own input instead of pretending to split the original input (30.3186ms)
+✔ absent or malformed routes cannot manufacture sources or splits (17.766ms)
+✔ unknown sources or invalid payloads retain only known allocation, without guessed hops (58.2276ms)
+✔ LI.FI stays separate even if an aggregator-shaped payload is present (2.9603ms)
+[analytics-snapshot] platform refresh failed: Analytics subgraph returned invalid JSON (HTTP 429)
+✔ cold-start rate limit is remembered so page retries do not hammer the subgraph (416.8757ms)
+✔ analytics platform storage overwrites one row and wallet storage stays bounded (344.2086ms)
+✔ next analytics refresh is aligned to the next UTC hour (0.9529ms)
+✔ analytics handler serves the saved snapshot without an upstream request (40.1566ms)
+✔ the native value is exactly the 6-decimal amount times 1e12 (2.6462ms)
+✔ the conversion is bigint arithmetic, never floating point (0.5751ms)
+✔ only canonical USDC can be paid from the gas balance (0.6521ms)
+✔ the V3 native-USDC adapter is used only for dual-sided existing-pool mints (0.5376ms)
+✔ nothing is offered on a chain the adapter is not deployed to (0.4175ms)
+✔ the ABI covers every entry point the app calls (0.9483ms)
+✔ retention keeps every recent snapshot untouched (8.7032ms)
+✔ retention thins older snapshots to one per UTC day (1.4646ms)
+✔ retention drops snapshots past the 30-day horizon (0.9212ms)
+✔ retention never deletes an unrecognised key (3.1079ms)
+✔ a single old snapshot is kept, never pruned to zero (29.6872ms)
+✔ R2 config reports the first missing piece by name (2.788ms)
+✔ backup is a no-op, not a crash, when R2 is unconfigured (4.5304ms)
+✔ every allowed EVM chain has exactly one wagmi definition (5.0465ms)
+✔ every definition is switch-ready (RPC, currency, explorer, mainnet) (1.4394ms)
+✔ viem built-ins were not silently renamed (0.5786ms)
+✔ Robinhood Chain is fully specified (0.6008ms)
+✔ 0G Mainnet is fully specified (0.5055ms)
+✔ the app RPC layer resolves every registered chain (no getSwapProvider throw) (2.0142ms)
+✔ Arc MAX leaves 0.2 native USDC for gas (4.6405ms)
+✔ Arc MAX is 0 when the wallet only has the gas reserve (1.0515ms)
+✔ non-Arc MAX uses the full USDC balance (0.8073ms)
+✔ typing the full Arc balance is blocked so gas remains (2.5134ms)
+✔ other source chains do not reserve 0.2 USDC (0.6208ms)
+✔ referral payout is capped per week, and the shortfall is paid once a later week opens headroom (270.2872ms)
+✔ V2 USD is share of pool TVL (15.7879ms)
+✔ V3 position value uses current range liquidity and token prices (1.5369ms)
+✔ time boost and daily LP points (0.8973ms)
+✔ snapshot schedule is aligned to the next 00:00 UTC (2.8665ms)
+✔ snapshot catch-up runs only when today's UTC pass is missing (0.6683ms)
+✔ volume points accrue at 1 per dollar, in half-point steps (0.7919ms)
+✔ volume carries a partial half-dollar forward instead of discarding it (0.5413ms)
+✔ volume survives the float noise of a running USD total (1.8444ms)
+✔ the advertised rates match what is paid, and nothing but referrals is capped (1.1096ms)
+✔ direct referral share is one percent with stable micro-point precision (0.7166ms)
+✔ private Points routes and cookies fail closed (4.944ms)
+✔ campaign API requires preview authorization while private (317.3061ms)
+✔ tweet URL parser accepts x.com status ids only (1.4368ms)
+✔ Telegram membership statuses fail closed (0.4287ms)
+✔ Telegram login payload requires a fresh official bot signature (1.9281ms)
+✔ Telegram challenge binds one Telegram account to one signed wallet (37.6617ms)
+✔ referral codes reject junk and keep full-address ownership (0.2844ms)
+✔ referral code is deterministic and self-referral is rejected (9.7648ms)
+✔ legacy referral links work only when their wallet suffix is unique (10.065ms)
+✔ social claims confirm direct referrals and pay one percent, however many there are (200.1212ms)
+✔ unclaimed volume does not confirm or pay a referral (29.7751ms)
+✔ first referral can be locked after a claim and still pays one percent (17.383ms)
+✔ claiming referral rewards does not create multi-level rewards (30.8398ms)
+✔ the same tweet id cannot be claimed twice (4.0777ms)
+✔ signed points actions bind wallet, payload, and one-time nonce (259.4206ms)
+✔ LP drip is once per UTC day (19.0321ms)
+✔ volume points and their completed UTC day commit together (9.0326ms)
+✔ live-day volume reconciliation is idempotent and midnight credits only the remainder (44.1774ms)
+✔ first Goldsky volume sync replaces totals without double-awarding (15.4893ms)
+✔ simultaneous pending claims for one wallet award only once (10.1044ms)
+✔ campaign sqlite path is isolated from the bridge file (0.4282ms)
+✔ post pre-check runs on the free route, with no signature and no X account (1.0516ms)
+✔ a post counts when it tags @AchProtocol or just says AchSwap (1.6732ms)
+✔ a post that never names us is rejected, including near-misses (0.5067ms)
+✔ the author's own name cannot stand in for mentioning us (0.4099ms)
+✔ visible tweet text drops markup and decodes entities (0.4462ms)
+✔ no campaign route can reach the paid X API (66.0651ms)
+✔ the public config exposes no X credential or verification state (27.7543ms)
+✔ GM pays one point once a day, whatever it arrives through (50.4277ms)
+✔ GM refuses an unsigned or someone else's signature (58.7384ms)
+✔ concurrent GMs for one wallet award exactly once (31.0081ms)
+✔ GM opens again on the next UTC day and never touches referrals (48.7137ms)
+✔ a 7-day GM streak pays the weekly bonus, every 7 days, on top of the base point (32.8032ms)
+✔ a 30-day GM streak pays the monthly bonus on top of the weekly one (59.7322ms)
+✔ a broken GM streak reports the missed days instead of silently resetting to zero (30.9092ms)
+✔ usernames are unique regardless of case and keep their display form (66.0257ms)
+✔ username-check reports live availability without claiming anything (32.1706ms)
+✔ username validation rejects what it should (0.4844ms)
+✔ an unreachable X does not pay for a post (32.6559ms)
+✔ a post that X says does not exist does not pay (28.7058ms)
+✔ a readable post that mentions us pays, once, for one X account (72.5551ms)
+✔ the free pre-check reports the same verdict the claim will (1.4343ms)
+✔ admin routes are enforced on the server, not in the page (4.6524ms)
+✔ an unconfigured admin dashboard does not exist (0.6899ms)
+✔ an admin task is stored, priced by the server, and honours its window (66.0749ms)
+✔ admin task input is validated before it can reach a visitor (0.9075ms)
+✔ the update does not reset or reprice points a wallet already earned (88.7777ms)
+✔ a referrer can invite as many people as they like (972.9574ms)
+✔ reconstructs past prices from DexScreener change percentages (6.1902ms)
+✔ skips windows without a usable change and needs two points (1.5069ms)
+✔ returns null without a usable current price (0.5696ms)
+✔ reads the 24h change for the header badge (0.5674ms)
+✔ formats sub-dollar prices with significance, larger ones compactly (0.6086ms)
+✔ prefers a USDC-quoted pair over a higher-liquidity non-stable pair (4.6065ms)
+✔ prefers an EURC-quoted pair when no USDC pair exists (0.7229ms)
+✔ picks the highest USD liquidity among USDC and EURC pairs (0.7843ms)
+✔ falls back to the highest-liquidity pair when no stable quote exists (0.6866ms)
+✔ charting USDC prefers the EURC pair, not a random USDC-quoted market (0.8741ms)
+✔ ignores pairs without a pairAddress and pairs on another chain (1.0423ms)
+✔ returns null for an empty or invalid input (0.6392ms)
+✔ enables embedded pair trades without changing chart settings (1.342ms)
+✔ builds the DEX Screener embed URL (0.5747ms)
+✔ AchSwap contract reverts map to their own explanations (8.1008ms)
+✔ the slippage rule does not shadow a genuine price move (0.6076ms)
+✔ rules added above the deadline and rejection rules do not shadow them (1.0684ms)
+✔ creating an AchSwap V3 pool on a disabled fee tier is not blamed on the wallet RPC (1.0883ms)
+✔ an unreadable eth_call points at the RPC, not only the network (0.6922ms)
+✔ curved exact-output sizing removes the oversized doubled-input estimate (10.6529ms)
+✔ exact-output sizing preserves 6/18 decimal conversion and small integer targets (8.7925ms)
+✔ unreachable liquidity and failed refinement never produce an invented result (3.2579ms)
+✔ cancellation propagates and does not become a no-route result (3.8192ms)
+✔ native refinement stays on the exact decimal-conversion grid (20.9481ms)
+✔ zero-decimal output probes can grow without inventing liquidity or hiding RPC failure (1.1636ms)
+✔ impact uses actual delivered rate and a consistent reference denominator (3.1193ms)
+✔ every flag that gates a contract defaults to off (4.1842ms)
+✔ an empty environment enables nothing that gates a contract (0.6773ms)
+✔ bridgeArc defaults on, and can still be switched off (0.6406ms)
+✔ only the exact string "true" enables a feature (0.8186ms)
+✔ case and surrounding whitespace are tolerated for a deliberate true (0.649ms)
+✔ flags are independent of one another (0.6899ms)
+✔ readFeatureFlags reports every known flag and nothing else (1.0478ms)
+✔ normalizeFeatureFlags only trusts real booleans (4.1037ms)
+✔ normalizeFeatureFlags survives a malformed payload (0.9328ms)
+✔ a config response missing a flag leaves that flag off (1.0339ms)
+✔ Arc pays the floor: the base fee and nothing more (6.5614ms)
+✔ other wallets' overpayment is not treated as evidence (0.7384ms)
+✔ the old 1.5x bump on the node's suggestion is gone (0.9366ms)
+✔ the ceiling is not a payment (0.4198ms)
+✔ a genuinely contested chain does get a tip (0.6417ms)
+✔ even when contested, the tip is capped at a quarter of base (0.6443ms)
+✔ an unreadable fee history falls back well below the node's suggestion (0.5856ms)
+✔ a pre-1559 chain's gas price is passed through unbumped (2.3576ms)
+[sqlite-campaign] backfilled gm_streak for 1 wallet(s) from claim history
+✔ a wallet with GM history from before the streak columns existed gets its streak reconstructed (333.111ms)
+KyberSwap build refused {
+  status: 400,
+  code: 4002,
+  message: 'Request body is malformed',
+  details: undefined,
+  requestId: 'r2'
+}
+KyberSwap build refused {
+  status: 200,
+  code: 0,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+✔ Arc's native coin is translated to the address KyberSwap knows (3.5477ms)
+✔ quotes are offered only on the chain KyberSwap routes (0.49ms)
+✔ a route request charges the 0.25% AchSwap fee and asks our proxy rather than KyberSwap (2.1619ms)
+✔ a request never carries the user's address (2.8125ms)
+✔ a probe uses the same 0.25% fee and is marked only for caching (1.385ms)
+✔ a quote keeps the summary verbatim and parses its amounts (1.5961ms)
+✔ no route is an answer, not a failure (1.0468ms)
+✔ the build posts the quoted summary back untouched (3.0414ms)
+✔ a no-fee extraFee block is posted back unchanged (0.9678ms)
+✔ a build that comes back without calldata is refused (3.1391ms)
+✔ a successful build with empty calldata is refused (1.1001ms)
+✔ the proxy writes the AchSwap fee on GET /routes and ignores caller-supplied fee parameters (4.4503ms)
+✔ the proxy asks KyberSwap to simulate a build before returning calldata (2.1609ms)
+✔ kyber route hops decode into a linked chain (1.0154ms)
+✔ kyber route decoding fails closed on any structural surprise (1.1118ms)
+✔ the fees are the ones we intend to charge (2.8643ms)
+✔ routes are ordered by output (0.466ms)
+✔ Arc's native coin is translated to the address LI.FI knows (0.5598ms)
+✔ swaps are offered only on the chain LI.FI actually routes (0.6835ms)
+✔ a quote request carries the integrator and the fee (2.9517ms)
+✔ a probe carries no fee, so it measures the curve and not our cut (1.482ms)
+✔ a quote is parsed into bigints and keeps LI.FI's own calldata (1.4132ms)
+✔ no route is an answer, not a failure (27.0744ms)
+✔ a response with no estimate is refused (3.3804ms)
+✔ liquidity URLs carry an exact V3 pool selection (77.3575ms)
+✔ invalid combinations are removed instead of opening the wrong flow (1.4553ms)
+✔ back navigation removes one decision and retains reusable pool state (4.1175ms)
+✔ subgraph pools normalize versions, metrics, addresses, and exact fees (73.7372ms)
+✔ V2 pools always expose the protocol's 0.30% fee and invalid rows are dropped (3.3495ms)
+[liquidity-top-pools] retaining last snapshot: Top pools refresh is waiting to retry.
+✔ top pool snapshots share refreshes, persist, and retain stale results with retry backoff (280.3698ms)
+✔ a 0.01 EURC trade beats the available same-DEX path using V4 then a split (3841.3635ms)
+✔ a better end-to-end route still wins after all route families are checked (1402.4146ms)
+✔ partial aggregator quotes never publish a hop-hub amount as the user's output (1202.7967ms)
+✔ fast mode quotes a direct source without split or mixed-hop probing (50.9653ms)
+✔ fast mode still quotes when one source RPCs fail (355.1037ms)
+✔ inactive and duplicate-liquidity sources cannot inflate a split quote (860.836ms)
+✔ a missing second leg preserves the executable end-to-end route (535.2829ms)
+✔ exact-output finalization keeps the core execution shape (108.3668ms)
+✔ four independent sources compete, even when none can fill the whole trade (585.016ms)
+✔ comparison starts every family and prefers cheaper ties after completion (5.9415ms)
+✔ independent quotes reject a pool reused across sequential legs (50.0751ms)
+✔ a timed-out family keeps the completed quote (33.7061ms)
+✔ a rejected family is not treated as proof of no liquidity (5.7031ms)
+✔ refreshes with an RPC outage still return a quote (1405.1843ms)
+✔ user cancellation discards completed results while another family is pending (1.1088ms)
+✔ a flagged taxed output keeps mixed comparison and restricts only the affected leg (590.4573ms)
+✔ slippage is applied to every leg, not only the last (9.1962ms)
+✔ a leg never goes out with a zero minimum (1.161ms)
+✔ route data and source mask pass through untouched (0.7325ms)
+✔ USDC, CRCL and EURC are the Arc intermediates (4.3927ms)
+✔ nothing is offered on a chain the router is not deployed to (0.592ms)
+✔ the ABI carries the payable entry point the app calls (2.673ms)
+✔ existing pair resolves and caches existence (live reserves still re-read) (128.0024ms)
+✔ missing pair resolves null and caches the negative (5.6372ms)
+✔ getPair failure is never cached as missing (53.9547ms)
+✔ a dust V2 pool never qualifies as a price reference (42.3033ms)
+✔ a healthy V2 pool still prices straight from reserves (22.4608ms)
+✔ the cross-source reference is the median, not the max (1.1972ms)
+✔ the deepest pool's price wins, never first-found (2.4299ms)
+✔ a zero or invalid spot is unmeasured, never 100% (0.8192ms)
+✔ a fee-sized shift reads as the fee, not 100% (0.6226ms)
+✔ median reference keeps a healthy trade far from 100% (0.7629ms)
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+[kyber] routes error {
+  status: 200,
+  code: undefined,
+  message: undefined,
+  details: undefined,
+  requestId: undefined
+}
+✔ lifi proxy rewrites caller economics to server identity (7.3168ms)
+✔ lifi proxy sends no fee on probes (1.5351ms)
+✔ lifi proxy rejects malformed quote scalars before touching upstream (12.8787ms)
+✔ proxies refuse foreign origins but allow missing ones (7.4676ms)
+✔ a rotating X-Forwarded-For does not mint fresh rate budget (218.0693ms)
+✔ kyber proxy rejects malformed route scalars (4.4001ms)
+✔ quote cache does not reuse an address-specific LI.FI result across routing contexts (4.1823ms)
+✔ quote cache keys normalize address case and amount shape (0.7767ms)
+✔ quote cache never stores incomplete results (1.1781ms)
+✔ in-flight quotes join on the exact cache key (1.8843ms)
+
+# Concurrency knee (20ms/RPC mock, 5-adapter liquid case)
+| C | wallMs | waves | waveMax | adapterCalls | quoteCalls | maxInflight | winner |
+| 8 | 3498 | 23 | 78 | 285 | 285 | 60 | Aggregator:76806000:9:3000+3:2500+7:2500+8:2000 |
+| 12 | 2841 | 23 | 78 | 285 | 285 | 60 | Aggregator:76806000:9:3000+3:2500+7:2500+8:2000 |
+| 16 | 2224 | 23 | 78 | 285 | 285 | 60 | Aggregator:76806000:9:3000+3:2500+7:2500+8:2000 |
+| 20 | 1620 | 23 | 78 | 285 | 285 | 60 | Aggregator:76806000:9:3000+3:2500+7:2500+8:2000 |
+| 24 | 1453 | 23 | 78 | 285 | 285 | 60 | Aggregator:76806000:9:3000+3:2500+7:2500+8:2000 |
+# knee: smallest C within 10% of best wall = 24 (production default 16)
+✔ preload concurrency knee: one winner, plateau at the default (11642.1079ms)
+
+# Batching ledger (executions counted once; round trips measured)
+| path | httpCalls | executions | winner |
+| control | 293 | 285 | 76806000 |
+| batch | 90 | 285 | 76806000 |
+✔ batching conserves executions while cutting round trips (2360.0651ms)
+✔ pacing records waits, never changes the winner (1481.9505ms)
+✔ throttle signals are never retried; cooler parks the next search (188.8482ms)
+✔ canonical USDC native funding preserves every split and its net quote (108.5661ms)
+✔ legacy split remainder and V3 multi-hop become exact branches and steps (13.1168ms)
+✔ V3 internal fee slices expand without losing remainder (10.2508ms)
+✔ V4 payload matches four-argument Solidity decode (9.5761ms)
+✔ Arc native fee slices allocate canonical units before converting back (13.8856ms)
+✔ plan validation binds target, amount, endpoint and once-only fees (40.3323ms)
+✔ failed repricing leaves the exact legacy quote intact (20.1454ms)
+✔ legacy split-merge routes do not attach a misleading execution plan (37.1149ms)
+✔ server reprices second mixed hop at gross output and charges one fee (26.4822ms)
+✔ zoom keeps the map coordinate beneath the pointer fixed (2.9021ms)
+✔ extreme scroll or pinch stays within usable zoom limits (0.6189ms)
+✔ fit centers a long route in a phone-width map and a tall split route (0.8769ms)
+
+# Routing baseline (mock world, deterministic; walls are structural smoke only)
+| case | kind | winner | mockCalls | quotes | adapterCalls | dedup | cand | vectors |
+| liquid-direct-100 | direct-2seg | Aggregator:29919186:0:4100+3:5900 | 282 | 274 | 274 | 268 | 139 | 129 |
+| liquid-direct-10k | direct-2seg | Aggregator:29924942:0:4000+3:6000 | 282 | 274 | 274 | 268 | 139 | 129 |
+| thin-single-1 | multihop | Aggregator:19939904 | 14 | 6 | 6 | 5 | 5 | 0 |
+| thin-single-5 | multihop | Aggregator:19939984 | 14 | 6 | 6 | 5 | 5 | 0 |
+| split2-500 | direct-2seg | Aggregator:29923836:0:4000+3:6000 | 282 | 274 | 274 | 268 | 139 | 129 |
+| split2-2000 | direct-2seg | Aggregator:29924709:0:4000+3:6000 | 282 | 274 | 274 | 268 | 139 | 129 |
+| split3-500 | direct-3seg | Aggregator:44884848:0:2500+7:3500+3:4000 | 246 | 238 | 238 | 438 | 162 | 179 |
+| split3-2000 | direct-3seg | Aggregator:44886836:0:2500+7:3500+3:4000 | 249 | 241 | 241 | 438 | 162 | 179 |
+| split4-500 | direct-4seg | Aggregator:56853016:0:2000+7:2500+3:3000+8:2500 | 274 | 266 | 266 | 1476 | 373 | 457 |
+| split4-2000 | direct-4seg | Aggregator:56856377:0:2000+7:2500+3:3000+8:2500 | 282 | 274 | 274 | 1476 | 373 | 457 |
+| multihop-10 | multihop | Aggregator:29905544 | 417 | 366 | 366 | 366 | 184 | 176 |
+| multihop-100 | multihop | Aggregator:29905578 | 383 | 374 | 374 | 366 | 184 | 176 |
+| large-500k | direct-4seg | Aggregator:56857495:0:2000+7:2000+3:2500+8:3500 | 342 | 274 | 274 | 1436 | 363 | 447 |
+| large-1m | direct-4seg | Aggregator:56857497:0:2000+7:2000+3:4000+8:2000 | 282 | 274 | 274 | 1436 | 363 | 447 |
+| small-half | multihop | Aggregator:29904829 | 282 | 274 | 274 | 268 | 139 | 129 |
+| dust-1000n | multihop | Aggregator:29607872 | 206 | 198 | 198 | 192 | 101 | 91 |
+| no-pool-10 | none | none | 217 | 206 | 206 | 206 | 90 | 98 |
+| no-pool-100 | none | none | 225 | 214 | 214 | 206 | 90 | 98 |
+| partial-20k | direct-2seg | Aggregator:12634557:0:7500+3:2500 | 128 | 120 | 120 | 114 | 38 | 52 |
+| partial-60k | multihop | Aggregator:9963347 | 44 | 36 | 36 | 34 | 6 | 12 |
+| rankcap-partial-100 | direct-4seg | Aggregator:76777412:9:3000+3:3000+7:2000+8:2000 | 285 | 277 | 277 | 1501 | 354 | 457 |
+✔ Phase 0 baseline: 20 representative quotes, recorded + reconciled (19732.1234ms)
+✔ cross-refresh memo shares same-block legs across searches (606.4024ms)
+✔ route sources are always aggregator, LI.FI, and KyberSwap (3.8367ms)
+✔ deep search is always on (0.7893ms)
+✔ detailed route defaults off and round-trips per browser (1.0188ms)
+✔ a fresh trace is all zeros and complete (4.4306ms)
+✔ first incomplete reason wins; later noise is dropped (0.5911ms)
+✔ fingerprints distinguish winners and handle nulls (0.8013ms)
+✔ rpc accounting sums every issued call class (0.6284ms)
+✔ the summary line carries every required field and no addresses (1.5904ms)
+✔ incomplete summaries name the first recorded cause (2.5237ms)
+✔ publish/subscribe/get round-trips the latest snapshot (1.1437ms)
+✔ concurrent identical reads share one upstream fetch (135.251ms)
+✔ same method with different params is forwarded, never merged (27.4414ms)
+✔ sequential identical reads are not cached (30.8316ms)
+✔ a failed shared fetch rejects every waiter (18.1789ms)
+✔ a healthy ladder always serves its first rung (7.7483ms)
+✔ one failure does not move traffic (0.6256ms)
+✔ the circuit trips only after the threshold and then demotes (0.7993ms)
+✔ a success resets the failure count before the threshold (0.6604ms)
+✔ recovery needs consecutive successes, not just one (0.6701ms)
+✔ a failure while half-open re-opens immediately at the next backoff step (0.5974ms)
+✔ backoff lengthens across repeat trips and caps (0.7799ms)
+✔ traffic does not bounce back the instant the primary recovers (0.6801ms)
+✔ a burst of failures against an already-open endpoint does not inflate its backoff (0.8302ms)
+✔ the active endpoint is kept while it still works (0.9252ms)
+✔ attempt order never drops an endpoint, in any state (2.0237ms)
+✔ with everything open, the endpoint recovering soonest is chosen (0.7185ms)
+✔ trivial inputs are handled (1.0822ms)
+✔ the snapshot exposes ids and never a url (0.5088ms)
+[rpc:gasless] quicknode-primary failed: broadcast timed out
+[rpc:gasless] quicknode-primary failed: broadcast timed out
+✔ the gasless ladder is QuickNode primary, the Alchemy tier, then the public rung (9.2878ms)
+✔ a happy-path broadcast goes out on the primary endpoint (4.2193ms)
+✔ a timeout does NOT resend when the transaction actually landed (11.6664ms)
+✔ a timeout does resend when every endpoint agrees the transaction is absent (5.2954ms)
+✔ 'already known' counts as success once presence is confirmed (3.7119ms)
+✔ presence is proven by any single endpoint that can see the transaction (3.7759ms)
+✔ absence is only conclusive when an endpoint actually answered (3.7951ms)
+✔ a clean 'not found' from a reachable endpoint is conclusive (2.1792ms)
+✔ a non-retryable error is surfaced rather than tried elsewhere (4.9702ms)
+✔ the gasless WebSocket ladder is defined and every rung serves WSS (1.3706ms)
+[rpc:swap] alchemy-primary failed: fetch failed
+[rpc:swap] alchemy-primary failed: fetch failed
+[rpc:swap] alchemy-primary failed: fetch failed
+[rpc:swap] arc-public failed: fetch failed
+[rpc] every swap upstream failed {
+  tier: 'swap',
+  active: 'alchemy-primary',
+  endpoints: {
+    'alchemy-primary': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    'arc-public': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    }
+  }
+}
+[rpc:swap] alchemy-primary failed: fetch failed
+[rpc:swap] arc-public failed: fetch failed
+[rpc] every swap upstream failed {
+  tier: 'swap',
+  active: 'alchemy-primary',
+  endpoints: {
+    'alchemy-primary': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    'arc-public': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    }
+  }
+}
+✔ the swap ladder is QuickNode primary, both Alchemy keys, then the public rung (6.7988ms)
+✔ a missing QuickNode half disables only the QuickNode rung (2.7533ms)
+✔ no rung points at an Arc testnet host (2.1396ms)
+✔ with no credentials the ladder still has the public rung (1.4788ms)
+✔ a dead Alchemy tier falls through to the public rung (7.0112ms)
+✔ ALCHEMY_KEY is still honoured so an un-migrated deploy keeps working (1.3144ms)
+✔ partial batch success is retained while only retryable items fail over (6.7504ms)
+✔ a dead primary fails over to the backup key (3.2391ms)
+✔ every upstream failing produces a 502 that leaks no upstream detail (9.7642ms)
+✔ duplicate JSON-RPC IDs are rejected before reaching an upstream (1.4783ms)
+✔ the browser cannot broadcast a transaction through the proxy (1.0157ms)
+✔ the failover snapshot never contains a credentialed URL (5.5327ms)
+✔ wide eth_getLogs scans are rejected before reaching an upstream (8.221ms)
+✔ oversized payloads are rejected before reaching an upstream (1.4741ms)
+✔ parity: liquid 2-adapter split (4865.1498ms)
+✔ parity: 4-adapter split with fine search (4938.6482ms)
+✔ parity: multihop-forced pair (6640.2091ms)
+✔ parity: partial-fill split (1954.5618ms)
+✔ parity: no-pool pair finds nothing on both (339.589ms)
+✔ fee-on-transfer path uses the FoT engine endpoint (12.2425ms)
+✔ tiny RPC budget degrades to incomplete without throwing (13.8766ms)
+✔ invalid inputs throw fixed messages (2.7849ms)
+✔ mapper: direct envelope becomes an executable Aggregator quote (1.5011ms)
+✔ mapper: multihop envelope resolves the hub and keeps per-leg bytes (0.6458ms)
+✔ mapper: malformed envelopes fail closed to null (0.6688ms)
+✔ mapper: non-numeric priceImpact degrades to undefined (0.2235ms)
+✔ achswap leg: validation rejects before any RPC (2.3929ms)
+✔ achswap leg: full quote returns an executable, mapper-compatible envelope (328.8126ms)
+✔ achswap leg: identical repeat serves from cache (316.6604ms)
+✔ achswap leg: mask joins the cache key (431.9807ms)
+✔ achswap leg: build echoes stored materials without upstream calls (466.3179ms)
+✔ achswap leg: build rejects unknown quoteIds (0.8689ms)
+✔ achswap leg: wallet-bound quotes reject foreign wallets (304.8566ms)
+✔ server batching prices the identical winner with fewer round trips (665.8966ms)
+✔ 50 concurrent identical achswap quotes collapse to one engine execution (376.6301ms)
+[rpc:solana] alchemy-solana failed: fetch failed
+[rpc:solana] alchemy-solana failed: fetch failed
+[rpc:solana] leorpc failed: fetch failed
+[rpc:solana] publicnode-solana failed: fetch failed
+[solana-rpc] every upstream failed {
+  tier: 'solana',
+  active: 'alchemy-solana',
+  endpoints: {
+    'alchemy-solana': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    leorpc: {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    'publicnode-solana': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    }
+  }
+}
+[rpc:solana] alchemy-solana failed: fetch failed
+[rpc:solana] leorpc failed: fetch failed
+[rpc:solana] publicnode-solana failed: fetch failed
+[solana-rpc] every upstream failed {
+  tier: 'solana',
+  active: 'alchemy-solana',
+  endpoints: {
+    'alchemy-solana': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    leorpc: {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    },
+    'publicnode-solana': {
+      circuit: 'closed',
+      consecutiveFailures: 1,
+      trips: 0,
+      openForMs: 0
+    }
+  }
+}
+✔ the Solana ladder is Alchemy first, then the public rungs (8.3031ms)
+✔ with no credentials the ladder still has both public rungs (2.3379ms)
+✔ a dead Alchemy tier falls through to the public rung (7.1601ms)
+✔ sendTransaction and simulateTransaction are allowed, unlike the read-only Arc proxy (1.9743ms)
+✔ an admin/unlisted method is rejected (1.1851ms)
+✔ duplicate JSON-RPC IDs are rejected before reaching an upstream (1.3155ms)
+✔ every upstream failing produces a 502 that leaks no upstream detail (3.9161ms)
+✔ the failover snapshot never contains a credentialed URL (2.7155ms)
+✔ SQLite path uses BRIDGE_SQLITE_PATH (8.2937ms)
+✔ SQLite is healthy after open (236.7725ms)
+✔ upsert + get transfer by burn hash (13.6157ms)
+✔ list wallet hashes returns newest entries (28.8984ms)
+✔ delete transfer removes record (28.1239ms)
+✔ prune expired does not throw (6.4627ms)
+✔ parseSwapParams reads the three supported parameters (7.8909ms)
+✔ parseSwapParams works with or without the leading question mark (0.6284ms)
+✔ parseSwapParams ignores unrelated parameters and trims values (0.6292ms)
+✔ parseSwapParams drops empty and oversized values (1.186ms)
+✔ parseSwapParams answers blanks for an empty or unusable search (1.2056ms)
+✔ normalizeAmountParam accepts plain positive decimals (1.4595ms)
+✔ normalizeAmountParam gives a bare decimal point a leading zero (0.8944ms)
+✔ normalizeAmountParam rejects anything that is not a positive plain decimal (2.955ms)
+✔ normalizeAmountParam refuses an absurdly long number (0.541ms)
+✔ normalizeAddressParam checksums lowercase and uppercase input (1.7449ms)
+✔ normalizeAddressParam tolerates an uppercase 0X prefix (0.6697ms)
+✔ normalizeAddressParam rejects a mixed-case address with a bad checksum (1.6158ms)
+✔ normalizeAddressParam rejects malformed addresses (0.4679ms)
+✔ resolveTokenParam matches a symbol regardless of case (0.798ms)
+✔ resolveTokenParam prefers the verified token when a symbol collides (0.5126ms)
+✔ resolveTokenParam still resolves an unverified symbol nothing else claims (0.4709ms)
+✔ resolveTokenParam matches a listed token by address in any case (0.6265ms)
+✔ resolveTokenParam reports a valid address nobody has listed as unlisted (0.6338ms)
+✔ resolveTokenParam gives up on a malformed address rather than trying it as a symbol (0.7328ms)
+✔ resolveTokenParam answers none for an unknown symbol or a blank (0.3998ms)
+✔ tokenUrlValue writes a verified token as its symbol (0.9921ms)
+✔ tokenUrlValue writes an unverified token as a checksummed address (0.7143ms)
+✔ tokenUrlValue falls back to the address when a symbol would not round-trip (0.9115ms)
+✔ tokenUrlValue falls back to the address for a symbol that is not URL-clean (0.8605ms)
+✔ every token in the list round-trips through the URL (2.184ms)
+✔ buildSwapSearch produces the documented shape, in a stable order (1.7649ms)
+✔ buildSwapSearch uses an address for the side that is not verified (0.9202ms)
+✔ buildSwapSearch omits what is missing rather than writing empty parameters (2.6763ms)
+✔ buildSwapSearch drops an amount with no from token to belong to (0.6806ms)
+✔ buildSwapSearch drops a half-typed amount instead of writing it (1.3282ms)
+✔ buildSwapSearch output needs no escaping (0.8185ms)
+✔ a built search parses back to the same selection (1.101ms)
+✔ buildSwapSearch carries through parameters this page does not own (0.9103ms)
+✔ buildSwapSearch replaces the owned parameters rather than duplicating them (0.8907ms)
+✔ buildSwapSearch is not thrown off by a malformed current search (2.61ms)
+✔ swapUrlFor leaves out the question mark when there is nothing to carry (5.3784ms)
+✔ normalizeDexDiscoveryToken maps a DexScreener entry to a Token (6.5399ms)
+✔ normalizeDexDiscoveryToken keeps small liquidity but drops FDV-style fields (1.1603ms)
+✔ normalizeDexDiscoveryToken rejects unusable entries (0.6199ms)
+✔ normalizeDexDiscoveryToken rejects unusable image URLs (1.0034ms)
+✔ dedupeTokensByAddress keeps the first entry so curated tokens win (1.2982ms)
+✔ top snapshot freshness follows the 5-minute TTL (0.7557ms)
+✔ search rows follow the 15-minute TTL (0.7014ms)
+✔ matchesDiscoveryQuery matches symbol, name, and address (0.9118ms)
+✔ sortDexPairsByActivity prefers volume, then swaps, then liquidity (1.0308ms)
+✔ dexImageForToken trusts the pair image only for the base token (0.986ms)
+✔ deriveTokensFromDexPairs carries volume, market cap and liquidity per token (5.8393ms)
+✔ deriveTokensFromDexPairs dedupes by address and respects the limit (5.3229ms)
+✔ dexPairPriceChangeH24 stays signed and undefined (not 0) when unreported (0.5186ms)
+✔ normalizeDexDiscoveryToken keeps a negative or zero priceChangePct24h but drops a missing one (0.6888ms)
+✔ deriveTokensFromDexPairs carries priceChangePct24h per token, signed (1.1329ms)
+✔ dexPairPriceUsd is undefined for non-positive or missing values (0.6529ms)
+✔ dexPriceForToken only prices the base side, never the quote side (0.5255ms)
+✔ deriveTokensFromDexPairs attaches priceUsd to the base side only (0.9497ms)
+✔ canonical overlay pins known tokens without touching anything else (0.6894ms)
+✔ parser returns pair values verbatim (5.8595ms)
+✔ legacy parser alias still resolves (0.9365ms)
+✔ parser matches the token side case-insensitively (2.5598ms)
+✔ marketCapUsd uses marketCap, never fdv (0.8459ms)
+✔ absent, null, empty, and non-numeric values stay absent, zero is kept (0.9169ms)
+✔ all numeric fields distinguish unknown values from numeric zero (3.4827ms)
+✔ most-liquid market wins for price and stats (0.9915ms)
+✔ malformed payloads return null without throwing (0.6616ms)
+✔ logo URLs restricted to http and https (1.4553ms)
+✔ fetch returns parsed details on success (2.0864ms)
+✔ fetch resolves null without throwing on HTTP error or malformed body (1.6497ms)
+✔ fetch returns null for JSON errors and pairs not involving the token (2.8319ms)
+✔ fetch rejects invalid or empty addresses without calling fetch (0.5816ms)
+✔ already-aborted signal never calls fetch (0.7246ms)
+✔ abort during fetch resolves null promptly (1.3405ms)
+✔ timeout aborts in-flight request and resolves null (1.1449ms)
+✔ response arriving after abort is discarded (1.1017ms)
+[quote] kyber upstream failure { status: 'timeout', code: null }
+[quote] kyber upstream failure { status: 400, code: 4008 }
+[quote] kyber upstream failure { status: 429, code: 429 }
+[quote] lifi upstream failure { status: 500, code: 500 }
+[quote] kyber upstream failure { status: 400, code: 4008 }
+[quote] kyber upstream failure { status: 'timeout', code: null }
+[quote] kyber upstream failure { status: 'timeout', code: null }
+✔ flag off answers 404 and never touches upstreams (5.3791ms)
+✔ best quote wins by net output (lifi beats kyber here) (15.0172ms)
+✔ kyber wins when its output is larger (3.0545ms)
+✔ integrator fees are written server-side and no origin leaks (4.8401ms)
+✔ different amounts do not share cache entries (4.668ms)
+✔ different tokens do not share cache entries (3.2998ms)
+✔ different chains are rejected (1.0022ms)
+✔ identical quotes hit the cache without new upstream calls (2.8379ms)
+✔ one provider failing does not kill routing (kyber timeout, lifi wins) (4.2486ms)
+✔ all providers failing returns no route, not a 500 (3.5458ms)
+✔ provider 429 and 500 are absorbed as no-route with diagnostics (4.4887ms)
+✔ malformed token, zero/huge amount, invalid chain and slippage are 400 (2.0836ms)
+✔ lifi without wallet is rejected rather than inventing an address (0.9508ms)
+✔ kyber build returns unsigned calldata; unknown quoteId is 410 (4.516ms)
+✔ lifi build passes through bound calldata; changed recipient needs re-quote (2.5009ms)
+✔ kyber build replays quoted slippage and wallet (1.9977ms)
+✔ 100 simultaneous identical quotes collapse to one upstream execution per provider (12.6983ms)
+✔ 100 randomized quotes are isolated (no false sharing) (10.553ms)
+✔ stats exposes counters without secrets (4.3956ms)
+✔ rate limiting trips after the per-minute budget (16.6371ms)
+✔ native zero-address inputs are rejected until per-provider rescale lands (0.9414ms)
+✔ lifi build from a different wallet is rejected (no cross-wallet calldata) (1.5748ms)
+✔ cross-origin quote requests are rejected; missing origin needs a key (2.8693ms)
+✔ external callers without a key are rejected (401) and never touch upstreams (1.4452ms)
+✔ wrong key is rejected (401) without touching upstreams (1.8955ms)
+✔ rotation overlap: two configured keys both verify (200), legacy alias works (4.2848ms)
+✔ flag on with no keys configured is a 503, not a 401 (0.7657ms)
+✔ build keeps the same-origin bypass while stats always requires a key (1.1401ms)
+✔ identical no-route quotes share one upstream execution; incomplete results are not cached (5.1083ms)
+✔ exact-output ties prefer KyberSwap (intentional divergence) (1.5755ms)
+✔ lifi approvalAddress falls back to estimate.approvalAddress and validates strings (5.7617ms)
+✔ cache-hit quotes keep a buildable quoteId (no spurious 410) (2.153ms)
+✔ kyber leg is shared across source masks (Tier A walletless reuse) (1.9632ms)
+ℹ tests 430
+ℹ suites 0
+ℹ pass 430
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39714.219

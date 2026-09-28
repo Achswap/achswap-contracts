@@ -1,0 +1,183 @@
+{
+  "chainId": 5042,
+  "blockNumber": 22013516,
+  "blockHash": "0x8abbd58a7b5b7a98ba50bd71029e010b5c9b24441fb2105241bfb0e514fe0c7f",
+  "timestamp": 1789995984,
+  "contracts": [
+    {
+      "label": "executor",
+      "address": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "runtimeCodeHash": "0x1a87dc6d42de22b8d12188f492723d326b2c981cb7251fc6a35abe5a41ccf8d0",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true
+    },
+    {
+      "label": "UNISWAP_V2",
+      "address": "0x6E09bA0f592B5b5FCf68345543fC14493D248006",
+      "runtimeCodeHash": "0x5128b5f8a4729263604d8fef95c6442fa545748331f8ccce663e852cfd8e10f0",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 1,
+      "active": true,
+      "implementation": "0x6E09bA0f592B5b5FCf68345543fC14493D248006",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "UNISWAP_V4",
+      "address": "0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5",
+      "runtimeCodeHash": "0xd7811ab58743d8a2d8426d9fa192b004b7cf37eb65cf2029966413595cc4d72c",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 3,
+      "active": true,
+      "implementation": "0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "ACHSWAP_V2",
+      "address": "0x50aE6e6D358167b252186d400f0449f6823A7144",
+      "runtimeCodeHash": "0xfa0545f7bc4a2e8188426b98c96032a6cec9d06e0f2395c0055fcd7275d9b1fc",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 4,
+      "active": true,
+      "implementation": "0x50aE6e6D358167b252186d400f0449f6823A7144",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "UNISWAP_V3",
+      "address": "0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35",
+      "runtimeCodeHash": "0x3343a882089a6406b024e93a5410a1e19a02bf148ebe156987eaac63cfaff819",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 8,
+      "active": true,
+      "implementation": "0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "ACHSWAP_V3",
+      "address": "0x536598BA24D45597c36E0D93D37E3220258fe1BB",
+      "runtimeCodeHash": "0x95a2313076e50710641cb26659b9f315875b1f1bf012346d6fa66f0e074451d1",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 9,
+      "active": true,
+      "implementation": "0x536598BA24D45597c36E0D93D37E3220258fe1BB",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "SYNTHRA_V3",
+      "address": "0x377e0233C3279812C29eDCef086664cc210269B5",
+      "runtimeCodeHash": "0x80b5611247298188c912db39038e9e2dcd43e353f1dade9c0eca5d700ff5ccfd",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 10,
+      "active": true,
+      "implementation": "0x377e0233C3279812C29eDCef086664cc210269B5",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "UNITFLOW_V3",
+      "address": "0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D",
+      "runtimeCodeHash": "0x93f2ebba344f5e630e349c8f37336bd946cb48a8bccc429a053d843a1cac2a8d",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 12,
+      "active": true,
+      "implementation": "0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    },
+    {
+      "label": "NATIVE_ALIAS",
+      "address": "0x4c736E45d92b49Bc998D5407B63F4cd818809460",
+      "runtimeCodeHash": "0x0dc1b3b73e7b8bdaece4c68dc3f968c6083d3ca89e1dddd1978ccc5a777e9ad2",
+      "runtimeMatchesManifest": true,
+      "creationArtifactMatchesManifest": true,
+      "id": 13,
+      "active": true,
+      "implementation": "0x4c736E45d92b49Bc998D5407B63F4cd818809460",
+      "registryMatchesManifest": true,
+      "pendingImplementation": "0x0000000000000000000000000000000000000000",
+      "pendingValidAt": "0"
+    }
+  ],
+  "sources": [
+    {
+      "path": "src/AchRouteExecutor.sol",
+      "sha256": "737709be60f7a36dd9f8cf3166e0fc753da58e0ba731845545e759fecc2a6394"
+    },
+    {
+      "path": "src/interfaces/IShared.sol",
+      "sha256": "2864d05b2e21ac5f865db5424c5cfe20644c0e68bdb531f5d705c13378682cf7"
+    },
+    {
+      "path": "src/execution/AchAerodromeExecutionAdapter.sol",
+      "sha256": "32346fa9d35a04a14ac13d72bdfa44f6cb781de4707a3bccf1b0804c31b1b6b4"
+    },
+    {
+      "path": "src/execution/AchNativeAliasAdapter.sol",
+      "sha256": "f687c4f5bfe473f8dc93ecf8746f96a188bdb39c32af0617cca801b717cfb954"
+    },
+    {
+      "path": "src/execution/AchV2ExecutionAdapter.sol",
+      "sha256": "0c01a9b6cc62f6418c8cbd92c5de3d16507708222874dd520d2d6422999e4555"
+    },
+    {
+      "path": "src/execution/AchV3ExecutionAdapter.sol",
+      "sha256": "9eefeadb697776e4e763cc3229cb22ec57de46e74792704c756fe9b81da4d134"
+    },
+    {
+      "path": "src/execution/AchV4ExecutionAdapter.sol",
+      "sha256": "a02e8e0ee617becc7a098710b03c167cb7341932c7295ba4fbcebf8b527d32ae"
+    },
+    {
+      "path": "src/execution/ExecutionAdapterBase.sol",
+      "sha256": "d9b0e7a1441c83f8af181856e0f868aa01f18b8ef5818325adc78dff5f0ba426"
+    }
+  ],
+  "limitations": [
+    "Historical hook and pending-adapter event inventory was not completed; no claim is made that no additional hooks or pending IDs exist.",
+    "Runtime hashes are compared to the deployment journal; local creation artifact hashes are also checked."
+  ],
+  "executor": {
+    "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+    "pendingOwner": "0x0000000000000000000000000000000000000000",
+    "paused": false,
+    "initialized": true,
+    "feeRecipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "feeBps": "25",
+    "version": "1",
+    "nativeAlias": "0x3600000000000000000000000000000000000000",
+    "nativeScale": "1000000000000",
+    "pendingFeeBps": "0",
+    "pendingFeeValidAt": "0",
+    "pendingRecipient": "0x0000000000000000000000000000000000000000",
+    "pendingRecipientValidAt": "0",
+    "ownerHasCode": false
+  },
+  "v4": {
+    "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+    "pendingOwner": "0x0000000000000000000000000000000000000000"
+  },
+  "safe": {
+    "address": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "version": "1.4.1",
+    "threshold": "2",
+    "ownerCount": 3
+  }
+}

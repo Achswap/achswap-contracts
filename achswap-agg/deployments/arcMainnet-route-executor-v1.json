@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "release": "route-executor-v1",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "protocolFeeRecipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "initialProtocolFeeBps": 25,
+  "nativeAlias": "0x3600000000000000000000000000000000000000",
+  "nativeScale": "1000000000000",
+  "nativeAdapterId": 13,
+  "sources": [
+    {
+      "adapterIdx": 0,
+      "adapterId": 1,
+      "name": "UNISWAP_V2",
+      "protocol": "V2",
+      "routerModel": 0,
+      "legacyAdapter": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+      "router": "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+      "factory": "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba"
+    },
+    {
+      "adapterIdx": 2,
+      "adapterId": 3,
+      "name": "UNISWAP_V4",
+      "protocol": "V4",
+      "routerModel": 0,
+      "legacyAdapter": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+      "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951"
+    },
+    {
+      "adapterIdx": 3,
+      "adapterId": 4,
+      "name": "ACHSWAP_V2",
+      "protocol": "V2",
+      "routerModel": 0,
+      "legacyAdapter": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+      "router": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "factory": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530"
+    },
+    {
+      "adapterIdx": 7,
+      "adapterId": 8,
+      "name": "UNISWAP_V3",
+      "protocol": "V3",
+      "routerModel": 2,
+      "legacyAdapter": "0x0b5e9c5c603b310563AD6f91A2817f49148221fe",
+      "router": "0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77",
+      "factory": "0xf0db7b58379503491d857dB50AC9ece64c653918"
+    },
+    {
+      "adapterIdx": 8,
+      "adapterId": 9,
+      "name": "ACHSWAP_V3",
+      "protocol": "V3",
+      "routerModel": 1,
+      "legacyAdapter": "0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd",
+      "router": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+      "factory": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC"
+    },
+    {
+      "adapterIdx": 9,
+      "adapterId": 10,
+      "name": "SYNTHRA_V3",
+      "protocol": "V3",
+      "routerModel": 2,
+      "legacyAdapter": "0x573d00726A0d1308fEf99d330acC6152a17B1a11",
+      "router": "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+      "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74"
+    },
+    {
+      "adapterIdx": 11,
+      "adapterId": 12,
+      "name": "UNITFLOW_V3",
+      "protocol": "V3",
+      "routerModel": 1,
+      "legacyAdapter": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
+      "router": "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+      "factory": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d"
+    }
+  ],
+  "contracts": {
+    "executor": {
+      "contractName": "AchRouteExecutor",
+      "address": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "transactionHash": "0xeee58b5bc2d803205384b29ff3f68758c4a3d769a397ae0911f58ff5f88e8cdf",
+      "artifactHash": "0x95fd70335c23a3425ca99f2c33fcb9acb33be1d9b1ac3a7e3fba1a3a66164569",
+      "args": [
+        "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+        "25",
+        "0x3600000000000000000000000000000000000000",
+        "1000000000000"
+      ],
+      "blockNumber": 21872772,
+      "gasUsed": "2346728",
+      "runtimeCodeHash": "0x1a87dc6d42de22b8d12188f492723d326b2c981cb7251fc6a35abe5a41ccf8d0"
+    },
+    "UNISWAP_V2": {
+      "contractName": "AchV2ExecutionAdapter",
+      "address": "0x6E09bA0f592B5b5FCf68345543fC14493D248006",
+      "transactionHash": "0x5fb76227e0690d7d35ab27023f68c6aa87a312c4ada2ab2bc8b8a164f31ed4f3",
+      "artifactHash": "0x682aad723e0c5fc6e9c0dcac6e45dc2dfe96cf4bd9fbab9354d0159b6a8eb1b4",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+        "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba"
+      ],
+      "blockNumber": 21872777,
+      "gasUsed": "866846",
+      "runtimeCodeHash": "0x5128b5f8a4729263604d8fef95c6442fa545748331f8ccce663e852cfd8e10f0"
+    },
+    "UNISWAP_V4": {
+      "contractName": "AchV4ExecutionAdapter",
+      "address": "0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5",
+      "transactionHash": "0x7eae901c9e4c0f6ecfed360c80a6becb5cbbcd214588bd5b89e877df8e9ef5fa",
+      "artifactHash": "0x8710d29c83bb7aaf1a0d17e6d2b4d1425c41106913837d3b66bf0a3598b546cc",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+        "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+      ],
+      "blockNumber": 21872786,
+      "gasUsed": "1424555",
+      "runtimeCodeHash": "0xd7811ab58743d8a2d8426d9fa192b004b7cf37eb65cf2029966413595cc4d72c"
+    },
+    "ACHSWAP_V2": {
+      "contractName": "AchV2ExecutionAdapter",
+      "address": "0x50aE6e6D358167b252186d400f0449f6823A7144",
+      "transactionHash": "0x186f9160a1a5fb0ff0fc15e7c7110d35ac862f7ad9396925352ca6d9e28656c8",
+      "artifactHash": "0x682aad723e0c5fc6e9c0dcac6e45dc2dfe96cf4bd9fbab9354d0159b6a8eb1b4",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x52FE40c00530db2e43d01652f903870571A14AFD",
+        "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530"
+      ],
+      "blockNumber": 21872794,
+      "gasUsed": "866846",
+      "runtimeCodeHash": "0xfa0545f7bc4a2e8188426b98c96032a6cec9d06e0f2395c0055fcd7275d9b1fc"
+    },
+    "UNISWAP_V3": {
+      "contractName": "AchV3ExecutionAdapter",
+      "address": "0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35",
+      "transactionHash": "0x2c69ef6b2df70b1f7b708a6f4f8c3d4f4009791642270bc9acde441402470dd1",
+      "artifactHash": "0x426694668d4eb235becaed6b07d38cb209f2a39b245e3a50ce0479876680f27e",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77",
+        "0xf0db7b58379503491d857dB50AC9ece64c653918",
+        "2"
+      ],
+      "blockNumber": 21872806,
+      "gasUsed": "815502",
+      "runtimeCodeHash": "0x3343a882089a6406b024e93a5410a1e19a02bf148ebe156987eaac63cfaff819"
+    },
+    "ACHSWAP_V3": {
+      "contractName": "AchV3ExecutionAdapter",
+      "address": "0x536598BA24D45597c36E0D93D37E3220258fe1BB",
+      "transactionHash": "0x98d2ae334f4028df36d03dbe2dde94b5d0531ff2a066a3fb821ae584d0954676",
+      "artifactHash": "0x426694668d4eb235becaed6b07d38cb209f2a39b245e3a50ce0479876680f27e",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+        "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+        "1"
+      ],
+      "blockNumber": 21872814,
+      "gasUsed": "815477",
+      "runtimeCodeHash": "0x95a2313076e50710641cb26659b9f315875b1f1bf012346d6fa66f0e074451d1"
+    },
+    "SYNTHRA_V3": {
+      "contractName": "AchV3ExecutionAdapter",
+      "address": "0x377e0233C3279812C29eDCef086664cc210269B5",
+      "transactionHash": "0x3bcd07b12bf403b495deffa08873b591beeb89f886476f7b50e88c2646d9ab73",
+      "artifactHash": "0x426694668d4eb235becaed6b07d38cb209f2a39b245e3a50ce0479876680f27e",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0xa50eDe66a573eE5bB37E28AF5789B76aE5FEb828",
+        "0x6307fc239C7964942c1BfFE51930E55606619c74",
+        "2"
+      ],
+      "blockNumber": 21872825,
+      "gasUsed": "815502",
+      "runtimeCodeHash": "0x80b5611247298188c912db39038e9e2dcd43e353f1dade9c0eca5d700ff5ccfd"
+    },
+    "UNITFLOW_V3": {
+      "contractName": "AchV3ExecutionAdapter",
+      "address": "0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D",
+      "transactionHash": "0x57716657290982ec8cb8578a8e3a7c1db7c50bad24af6a246ea98d3b4928e88a",
+      "artifactHash": "0x426694668d4eb235becaed6b07d38cb209f2a39b245e3a50ce0479876680f27e",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x6fD8351b9596C1F0b2f2479BfA6A171cb3d0f410",
+        "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+        "1"
+      ],
+      "blockNumber": 21872833,
+      "gasUsed": "815477",
+      "runtimeCodeHash": "0x93f2ebba344f5e630e349c8f37336bd946cb48a8bccc429a053d843a1cac2a8d"
+    },
+    "NATIVE_ALIAS": {
+      "contractName": "AchNativeAliasAdapter",
+      "address": "0x4c736E45d92b49Bc998D5407B63F4cd818809460",
+      "transactionHash": "0x6b59e6f2ce9c93fc68948100dbbe2398f07c5456245c8e1ec36da31a6918b9b2",
+      "artifactHash": "0x40b28cdb8ff84c9aacf59078498de57ee7ba8db86fd9b8e777941f0c02c2c59b",
+      "args": [
+        "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+        "0x3600000000000000000000000000000000000000",
+        "1000000000000"
+      ],
+      "blockNumber": 21872842,
+      "gasUsed": "400660",
+      "runtimeCodeHash": "0x0dc1b3b73e7b8bdaece4c68dc3f968c6083d3ca89e1dddd1978ccc5a777e9ad2"
+    }
+  },
+  "transactions": [
+    {
+      "label": "register UNISWAP_V2",
+      "hash": "0xbd8e1de9e0d5f74fe3ed46c7238ea3356ba99ffd2cf666b5cbae2f44ea88a9bc",
+      "blockNumber": 21872782,
+      "gasUsed": "79328"
+    },
+    {
+      "label": "register UNISWAP_V4",
+      "hash": "0x701bc01a7fef54d6ddc98c97c573f20a5a8f8d953aaf1c5a30300f92e2173624",
+      "blockNumber": 21872791,
+      "gasUsed": "79458"
+    },
+    {
+      "label": "register ACHSWAP_V2",
+      "hash": "0x743c49c4abf77649240df10adea0bc8918c30615feca192b7a282664dd130026",
+      "blockNumber": 21872800,
+      "gasUsed": "79328"
+    },
+    {
+      "label": "register UNISWAP_V3",
+      "hash": "0xd9365c1b955f3c04657ba3f4afdbbce814048a1a3538f7a571722b33d43c3a50",
+      "blockNumber": 21872810,
+      "gasUsed": "79350"
+    },
+    {
+      "label": "register ACHSWAP_V3",
+      "hash": "0xfc49a7b1fc78275735e1c5e055efee1cb59a861b3b744237a04f5d9bededbb70",
+      "blockNumber": 21872819,
+      "gasUsed": "79350"
+    },
+    {
+      "label": "register SYNTHRA_V3",
+      "hash": "0xd2de0f967708170a9b87723eaa222d74ad9a848cdb87aa519cbc0d18a449305f",
+      "blockNumber": 21872828,
+      "gasUsed": "79350"
+    },
+    {
+      "label": "register UNITFLOW_V3",
+      "hash": "0xd3ab08db6624e0b9b52fc093461375f0eb43d890188094aae46800038a513a5a",
+      "blockNumber": 21872838,
+      "gasUsed": "79350"
+    },
+    {
+      "label": "register native alias",
+      "hash": "0x446569e44a11b0159f9dea5d42cd72696030d798c290e03d3bc6626e71168a0c",
+      "blockNumber": 21872845,
+      "gasUsed": "79360"
+    },
+    {
+      "label": "activate",
+      "hash": "0x12834f081d7b9194e5f013444734cdde09380c3d37831255529239d6f07b5868",
+      "blockNumber": 21911499,
+      "gasUsed": "29884"
+    }
+  ],
+  "activated": true,
+  "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "pendingOwner": "0x0000000000000000000000000000000000000000",
+  "validatedAtBlock": 21911500
+}

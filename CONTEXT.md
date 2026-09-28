@@ -266,8 +266,10 @@ The forks ship the legacy deadline-bearing V3 `SwapRouter`, not `SwapRouter02`;
 `AchV3NativeTokenAdapter` is registered with the `legacy` model accordingly.
 Neither fork has liquidity yet, so both correctly quote zero.
 
-The V3 factory constructor enables `500/3000/10000`; `100` was enabled after
-deployment so the fork matches Uniswap's Arc tiers.
+The V3 factory constructor enables `500/3000/10000/100000` (10% uses tick
+spacing 2000). The live Arc factory was deployed before `100000` was in the
+constructor; enable it with `achswap-dex/scripts/enable-v3-fee-tier.js`. `100`
+was enabled after the original deploy so the fork matches Uniswap's Arc tiers.
 
 `NonfungiblePositionManager` was deployed with a zero token descriptor. Every
 function works except `tokenURI`. Re-run the V3 deployment with
@@ -509,6 +511,61 @@ Useful scripts:
 - `scripts/add-source.js`: deploy/register V2, V3, Router02, standard V2, Arc-native, or V4 sources with deployment proof.
 - `scripts/sync-v4-pools.js`: allowlisted discovery, deployment, registration, and deployment-record update.
 - `scripts/manage-fee.js`: confirmation-gated fee scheduling/execution/decrease and recipient operations.
+
+## Plans & tasks
+
+### [PLAN-003] UnitFlow V3 redeployment migration (new factory/router/quoter)
+
+- **Status:** completed
+- **Assigned / requested:** Retire old UnitFlow adapter (slot 10) for the new UnitFlow deployment; wire the new adapter into achswapv3 frontend + docs.
+- **Plan:**
+  1. Gated `achswap-agg/scripts/migrate-unitflow-v3-factory.js` (DEPLOY then ACTIVATE) + `.env.unitflow-v3-new.example` + `migrate-unitflow:arcmain` shortcut. (done, offline-verified)
+  2. Pre-deploy small swap, then DEPLOY + ACTIVATE on arcMainnet. (done by agent via public RPC; Alchemy key quota-exhausted)
+  3. Move slot 10 to `retiredAggregatorSources`, add new slot 11/mask 2048 in `achswapv3/shared/deployment-config.js` + update `tests/aggregator-route-details.test.mjs` + README table. (done, 10/10 tests pass)
+  4. Update `achswap-docs` adapter tables + masks (all-active 1933→2957, V3-only 1920→2944). (done)
+  5. Update `MAINNET_CONTRACTS.md` UnitFlow section + adapter row. (done)
+- **Touches (expected):** `achswap-agg/scripts/migrate-unitflow-v3-factory.js`, `achswap-agg/.env.unitflow-v3-new.example`, `achswap-agg/package.json`, `achswap-agg/deployments/arcMainnet-aggregator-v3.json` + new `arcMainnet-unitflow_v3-factory-migration.json`, `achswap-docs/docs/technical/contract-addresses.md`, `achswapv3/shared/deployment-config.js`, `MAINNET_CONTRACTS.md`
+- **Done means:** New `AchV3LegacyQuoterNativeTokenAdapter` registered (new slot, new liquidity domain from new factory), slot 10 deactivated, frontend + docs point at the new adapter, old slot decodes history only.
+- **Progress:** Done. Small swap 0.005 USDC → 358.95 401K (tx `0x7c2871cfae52bb45dd3135ebd968d5bb4e395133afd997f8653e9d2f7bd4cc45`, block 21331513). New adapter `0xa780116bF3De4F4894A3b925bA0DC39201DEf391` (deploy tx `0xcba7f1c1174e1ca48a2a6cb765a906f7723419af98d1bedcb366b70520ffb3ea`, block 21331568), registered slot 11/mask 2048 (tx `0x96e7fadf233117142a40499b83a53b685e7bec7d5a293a549a4ad0c0a5ea5234`), slot 10 deactivated (tx `0x8ca696c024efd4c64abfd9c69cd65e5e848d431ce9c5f23fe21a5b57a010b675`). New liquidity domain `0x8915df6322d3ffec91fe1a05d152dfbf0b9989750638cca098de8b131961c131`. Frontend tests 10/10 pass. Post-migration proof: UnitFlow-only swap 0.01 USDC → 0.008683 EURC via mask 2048 (tx `0x6e0337d8389192d54c7c6009abf5ece7dce146f0f9d869be5324a8e2536668e4`, block 21332563).
+- **Still todo:**
+- **Open questions:**
+- **Blocked on:**
+- **How it was implemented:** New two-phase script copies tiers/splits/intermediates/maxHops from the live slot-10 adapter but takes router/factory/quoter from env, computes a fresh liquidity domain from the new factory (distinct pools ⇒ distinct domain), registers under the same `UNITFLOW_V3` sourceId, then deactivates slot 10 — mirroring `upgrade-v3-quote-gas.js`. Manifest `extraSources` updated in place; `retiredSources` appended. Frontend moved slot 10 to `retiredAggregatorSources` (history decoding only) and added slot 11. Verified: `hardhat compile`, `node --check`, frontend route-details suite 10/10, live swap + on-chain registration assertions inside the script.
+- **Completed on:** 2026-09-17
+
+### [PLAN-001] V2 factory fee script (arcMainnet)
+
+- **Status:** in_progress
+- **Assigned / requested:** Change V2 `feeTo` + `feeToSetter` to `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` via script, live broadcast. Token descriptor question: answer only, do not implement.
+- **Plan:**
+  1. Create confirmation-gated `achswap-dex/scripts/set-v2-fees.js` (status / set-fee-to / set-fee-to-setter / both).
+  2. Syntax-check script, add npm shortcut.
+  3. User runs live broadcast themselves with PRIVATE_KEY + FEE_CONFIRM.
+- **Touches (expected):** `achswap-dex/scripts/set-v2-fees.js`, `achswap-dex/package.json`
+- **Done means:** Script exists, `node --check` passes, dry `status` reads factory on arcMainnet.
+- **Progress:** Script `achswap-dex/scripts/set-v2-fees.js` created + `set-v2-fees:arcmain` shortcut added. `node --check` passes. Committed as `9f31003` and pushed to `origin/codex/aggregator-v3` (CONTEXT.md itself left uncommitted per repo rules). Live broadcast NOT run by agent.
+- **Still todo:** User runs dry `status` then live `both` on arcMainnet with PRIVATE_KEY + FEE_CONFIRM. Record tx hashes here after.
+- **Open questions:**
+- **Blocked on:**
+- **How it was implemented:**
+- **Completed on:**
+
+### [PLAN-002] Verify all mainnet CAs on official explorer (explorer.arc.io)
+
+- **Status:** blocked
+- **Assigned / requested:** Verify all AchSwap V2/V3 + aggregator mainnet CAs on the official Blockscout (`explorer.arc.io`, not arcscan).
+- **Plan:**
+  1. Enumerate all mainnet CAs with explorer links (done, see chat + `MAINNET_CONTRACTS.md`).
+  2. Check on-chain verification status per address (done via cloudflared session + `cf-access-token` header).
+  3. Submit verifications for anything unverified (exact solc/optimizer/evmVersion/constructor args from deployment records).
+- **Touches (expected):** `achswap-agg/scripts/verify-mainnet.js`, `MAINNET_CONTRACTS.md` (both committed as `ca47ce6`, pushed to `origin/codex/aggregator-v3`; CONTEXT.md itself uncommitted per repo rules)
+- **Done means:** Every mainnet CA shows verified on `explorer.arc.io` (12 full + 6 partial accepted or upgraded).
+- **Progress:** 18/18 show source+ABI on the explorer as of 2026-09-11: **12 FULL match** (V2Factory, V2Router02, FeeController, Vault, QuoteEngine, ExecRouter, all 6 adapters) and **6 PARTIAL** (V3Factory, V3Router, V3QuoterV2, V3PositionManager, V3TickLens, V3Migrator — exactly the solc-0.7.6 / `bytecodeHash:none` set). 2026-09-12: standalone `AchArcNativeUsdcAdapter` `0x097d6546db9fba2F908A88eE30FC870eb55fde90` (`arcMainnet-arc-native-adapter.json`, block 18781997) found unverified, proven byte-exact locally (`aecb9c35` build-info), submitted via `verify-mainnet.js` (added as `NativeUsdcAdapter` entry) → **FULL match**. Tally now 13 full + 6 partial across 19 mainnet CAs.
+- **Still todo:** Upgrade the six V3 partials to full — blocked on explorer-side 0.7.6 handling (see below). Nothing further actionable via API.
+- **Open questions:**
+- **Blocked on:** Explorer ops (Circle). Evidence the six partials are NOT our data: (1) local creation bytecode + ABI-encoded ctor args from the submitted Standard JSON inputs are byte-identical to the on-chain creation inputs for all six (`Temp/opencode/dex-creation-check.js` — 6× FULL-CREATION-MATCH); (2) a correct verifier must therefore grade full; (3) flipping the input's metadata to default did not change the verdict, so the worker does not reproduce legacy-solc metadata (or lacks the exact 0.7.6 build) — same API limitation class as the known `verifysourcecode` "Missing codeformat field" breakage on these instances.
+- **How it was implemented:** `achswap-agg/scripts/verify-mainnet.js` (MODE=status/submit, SUBMIT_CONFIRM gate, ONLY_CONTRACT + POLL_TRIES env, polls `/smart-contracts/` for true full/partial flags). Submissions use Standard JSON Input verbatim from Hardhat build-info files via `POST .../verification/via/standard-input` with the JSON as a `files[0]` part (a bare `files` part is ignored with "JSON files not found"; the `standard-json-input` route name does not exist on this instance). Access via machine `cloudflared` session (`cloudflared access token -app=https://explorer.arc.io` → `cf-access-token` header); the earlier pasted JWT was rejected in 5 transports. Key discovery: deployment-time compiles covered exactly the dirty-file import closure (UniV4Adapter went FULL from a 3-file input while the 45-file full input errored without verdict), so the script submits per-contract transitive closures. Ctor args proven on-chain for all 6 adapters before submitting (`Temp/opencode/ctor-check.js`, 6× match).
+- **Completed on:**
 
 ## Work still intentionally pending
 

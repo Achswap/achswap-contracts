@@ -58,6 +58,7 @@ describe('AchSwapV3Factory', () => {
     expect(await factory.feeAmountTickSpacing(FeeAmount.LOW)).to.eq(TICK_SPACINGS[FeeAmount.LOW])
     expect(await factory.feeAmountTickSpacing(FeeAmount.MEDIUM)).to.eq(TICK_SPACINGS[FeeAmount.MEDIUM])
     expect(await factory.feeAmountTickSpacing(FeeAmount.HIGH)).to.eq(TICK_SPACINGS[FeeAmount.HIGH])
+    expect(await factory.feeAmountTickSpacing(FeeAmount.ULTRA_HIGH)).to.eq(TICK_SPACINGS[FeeAmount.ULTRA_HIGH])
   })
 
   async function createAndCheckPool(

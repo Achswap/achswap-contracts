@@ -29,6 +29,8 @@ contract AchSwapV3Factory is IAchSwapV3Factory, AchSwapV3PoolDeployer, NoDelegat
         emit FeeAmountEnabled(3000, 60);
         feeAmountTickSpacing[10000] = 200;
         emit FeeAmountEnabled(10000, 200);
+        feeAmountTickSpacing[100000] = 2000;
+        emit FeeAmountEnabled(100000, 2000);
     }
 
     /// @inheritdoc IAchSwapV3Factory
