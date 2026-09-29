@@ -1,0 +1,119 @@
+{
+  "factoryArtifact": "AchSwapV2Factory",
+  "steps": [
+    {
+      "name": "deploy",
+      "factory": "0xC89b5525cde9c1edDc48e74b907a6b8eE54472aC",
+      "factoryTx": "0x8c85c0dcf210c11de1a54352e97873d6f6c0842697ba955c21cba3251c202ec8",
+      "token": "0x9CA373BF062f92e801D88367a40F674fD4FfD3c2"
+    },
+    {
+      "name": "A0 seeded pair",
+      "pair": "0x279377f103E09eD61E7dbeE6E4482E75F2881B94",
+      "usdcIs0": true,
+      "reserve0": "20000",
+      "reserve1": "10000000000000000000",
+      "nativeBal": "20000000000000000",
+      "usdcBalanceOf": "20000"
+    },
+    {
+      "name": "E1 plain native send to deployed pair",
+      "succeeds": false,
+      "error": "execution reverted"
+    },
+    {
+      "name": "E2 selfdestruct force-send 0.001 USDC",
+      "before": {
+        "reserve0": "20000",
+        "reserve1": "10000000000000000000",
+        "nativeBal": "20000000000000000",
+        "usdcBalanceOf": "20000"
+      },
+      "after": {
+        "reserve0": "20000",
+        "reserve1": "10000000000000000000",
+        "nativeBal": "21000000000000000",
+        "usdcBalanceOf": "21000"
+      },
+      "forceSendTx": "0x9fbe6b846a5314166df9a138d090c35f2549f52feef10dfbe697c7c7ef6e2a7e"
+    },
+    {
+      "name": "E3 sub-unit dust (0.6e12 wei twice)",
+      "afterDust1": {
+        "reserve0": "20000",
+        "reserve1": "10000000000000000000",
+        "nativeBal": "21000600000000000",
+        "usdcBalanceOf": "21000"
+      },
+      "afterDust2": {
+        "reserve0": "20000",
+        "reserve1": "10000000000000000000",
+        "nativeBal": "21001200000000000",
+        "usdcBalanceOf": "21001"
+      }
+    },
+    {
+      "name": "E4a skim() pays the excess to an arbitrary recipient",
+      "recipientUsdcGain": "1001",
+      "after": {
+        "reserve0": "20000",
+        "reserve1": "10000000000000000000",
+        "nativeBal": "20000200000000000",
+        "usdcBalanceOf": "20000"
+      }
+    },
+    {
+      "name": "E4b swap() captures the same excess with skim not involved",
+      "excessUsdcUnits": "1000",
+      "tokenOut": "474829737581559270",
+      "tokenGained": "474829737581559270",
+      "after": {
+        "reserve0": "21000",
+        "reserve1": "9525170262418440730",
+        "nativeBal": "21000200000000000",
+        "usdcBalanceOf": "21000"
+      }
+    },
+    {
+      "name": "E4c sync() absorbs the excess into reserves",
+      "reserve0": "21500",
+      "reserve1": "9525170262418440730",
+      "nativeBal": "21500200000000000",
+      "usdcBalanceOf": "21500"
+    },
+    {
+      "name": "E5 skim with zero excess",
+      "succeeds": true
+    },
+    {
+      "name": "E6 native send to a not-yet-created pair address",
+      "predicted": "0x9dA890e44aC94f6Ae9B02A35fE88407eA7EBAf0d",
+      "sendAllowed": true,
+      "pairAtPredicted": true,
+      "afterCreate": {
+        "reserve0": "0",
+        "reserve1": "0",
+        "nativeBal": "700000000000000",
+        "usdcBalanceOf": "700"
+      }
+    },
+    {
+      "name": "E6b first mint credits the pre-funded native USDC to the minter",
+      "mintOk": true,
+      "after": {
+        "reserve0": "700",
+        "reserve1": "5000000000000000000",
+        "nativeBal": "700000000000000",
+        "usdcBalanceOf": "700"
+      },
+      "lp": "59160797830"
+    },
+    {
+      "name": "final deployer",
+      "native": "4050881022418727411"
+    }
+  ],
+  "factory": "0xC89b5525cde9c1edDc48e74b907a6b8eE54472aC",
+  "factoryDeployTx": "0x8c85c0dcf210c11de1a54352e97873d6f6c0842697ba955c21cba3251c202ec8",
+  "token": "0x9CA373BF062f92e801D88367a40F674fD4FfD3c2"
+}
