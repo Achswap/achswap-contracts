@@ -168,7 +168,6 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
     }
 
     for (const t of [tokenIn, tokenIn2]) await (await executor.addInputToken(t.target)).wait();
-    for (const t of [tokenOut, tokenOut2]) await (await executor.addOutputToken(t.target)).wait();
     for (const r of [honest, honest2]) {
       await (await executor.addTarget(r.target)).wait();
       await (await executor.addApprovalTarget(r.target)).wait();
@@ -291,12 +290,11 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
 
   /* ── Allowlists and access control ── */
 
-  it("non-allowlisted input, output, target and spender are rejected even when signed", async function () {
+  it("non-allowlisted input, target and spender are rejected even when signed", async function () {
     const rogue = await deploy("MockERC20", ["Rogue", "RG", 18]);
     const rogueRouter = await deploy("MockHonestTarget");
     const cases = [
       [{ tokenIn: rogue.target }, "TokenNotAllowed"],
-      [{ tokenOut: rogue.target }, "OutputTokenNotAllowed"],
       [{ target: rogueRouter.target }, "TargetNotAllowed"],
       [{ spender: rogueRouter.target }, "SpenderNotAllowed"],
     ];
@@ -306,12 +304,24 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
     }
   });
 
-  it("fake output token cannot satisfy the minimum (output allowlist)", async function () {
-    // A token that lies about balances would pass a balance-delta check; the
-    // allowlist stops it before any funds move.
-    const liar = await deploy("MockERC20", ["Liar", "LIE", 18]);
-    const order = await baseOrder({ tokenOut: liar.target, minAmountOut: 1n });
-    await expectRevert(run(order, await sign(order)), "OutputTokenNotAllowed");
+  it("output is not allowlisted: any signed token settles, 0x3600 must be native", async function () {
+    // tokenOut is in the witness, so only the user picks it. A token the owner
+    // never listed settles like any other.
+    const fresh = await deploy("MockERC20", ["Fresh", "FRSH", 18]);
+    await fresh.mint(honest.target, ethers.parseUnits("1000000", 18));
+    const amountIn = ethers.parseUnits("5", 18);
+    const order = await baseOrder({
+      amountIn, tokenOut: fresh.target, minAmountOut: amountIn * 2n,
+      callData: swapCall(honest, { tOut: fresh.target, amount: amountIn }),
+    });
+    await run(order, await sign(order));
+    assert.equal(await fresh.balanceOf(recipient.address), amountIn * 2n);
+    assert.equal(await fresh.balanceOf(executor.target), 0n);
+    await invariantClean("unlisted-output");
+
+    // USDC output is address(0); the 6-decimal view is refused before any pull.
+    const usdcOut = await baseOrder({ tokenOut: USDC_NATIVE });
+    await expectRevert(run(usdcOut, await sign(usdcOut)), "InvalidOutputToken");
   });
 
   it("unauthorized relayer fails with enforcement on; the signature still binds when off", async function () {
@@ -334,7 +344,7 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
     const r = attacker.address;
     const e = executor.connect(relayer);
     for (const call of [
-      e.addInputToken(r), e.removeInputToken(tokenIn.target), e.addOutputToken(r), e.removeOutputToken(tokenOut.target),
+      e.addInputToken(r), e.removeInputToken(tokenIn.target),
       e.addTarget(r), e.removeTarget(honest.target), e.addApprovalTarget(r), e.removeApprovalTarget(honest.target),
       e.addRelayer(r), e.removeRelayer(relayer.address), e.setRelayerEnforcement(false), e.pause(), e.unpause(),
       e.rescueTokens(tokenIn.target, 1n), e.rescueETH(),
@@ -342,7 +352,6 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
       await expectRevert(call, "OwnableUnauthorizedAccount");
     }
     await expectRevert(executor.addInputToken(ZERO), "TokenNotAllowed");
-    await expectRevert(executor.addOutputToken(USDC_NATIVE), "OutputTokenNotAllowed");
     await expectRevert(executor.addTarget(permit2.target), "TargetNotAllowed");
     await expectRevert(executor.addTarget(executor.target), "TargetNotAllowed");
     await expectRevert(executor.addApprovalTarget(permit2.target), "SpenderNotAllowed");
@@ -359,8 +368,6 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
 
   it("input and output must differ (including USDC_NATIVE vs native output)", async function () {
     await (await executor.addInputToken(USDC_NATIVE)).wait();
-    await (await executor.addOutputToken(ZERO)).wait();
-    await (await executor.addOutputToken(tokenIn.target)).wait();
     const same = await baseOrder({ tokenOut: tokenIn.target });
     await expectRevert(run(same, await sign(same)), "SameToken");
     const usdc = await baseOrder({ tokenIn: USDC_NATIVE, amountIn: 1_000_000n, tokenOut: ZERO, spender: ZERO, value: 1_000_000n * USDC_SCALE });
@@ -483,7 +490,6 @@ describe("AchSponsoredExecutorV3 — one-signature Permit2 witness", function ()
   });
 
   it("ERC20 input -> native output settles to the recipient", async function () {
-    await (await executor.addOutputToken(ZERO)).wait();
     await ethers.provider.send("hardhat_setBalance", [honest.target, "0x" + ethers.parseEther("1000").toString(16)]);
     const amountIn = ethers.parseUnits("3", 18);
     const order = await baseOrder({

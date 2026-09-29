@@ -1,5 +1,13 @@
 # AchSwap Contracts Context
 
+## Gasless V3 live — 2026-09-30
+
+`AchSponsoredExecutorV3` is deployed on Arc Mainnet (5042) at `0x5D5B486D032Da0B9d02651375CEe1107D40bef0b` (tx `0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde26`). Gasless swaps now take one user signature, a Permit2 witness, instead of two. Before deployment the output-token allowlist was removed: `tokenOut` is inside the signed witness, so outputs are unrestricted, and only `0x3600` as output is refused because USDC output is `address(0)`. Inputs stay EURC, cirBTC and USDC. Targets and spenders are KyberSwap, LI.FI and the AchSwap execution router, and relayers are unchanged from v2. The bytecode is verified byte-exact against this checkout and recorded in `achswap-agg/deployments/arcMainnet-sponsored-executor-v3.json`. The `achswapv3-sponsored` frontend and relay are switched to it; the v2 executor `0x114FFB915eF00173D1c986c6FF5d445175622442` is unused but not yet paused. See `achswap-agg/docs/sponsored-executor-v3.md`.
+
+## AchSwap V2 security review — 2026-09-30
+
+`achswap-dex/reports/AchSwap-V2-Arc-Security-Review.pdf`: the reported `skim()` pattern on Arc (native USDC showing up as skimmable ERC-20 excess) is inherited V2 push accounting. `swap()` captures the same excess, LP funds are not at risk, and no V2 change or redeploy was made. The frontend's temporary V2 liquidity disable was removed.
+
 ## All V3 variants upgraded — 2026-09-15
 
 AchSwap V3, Synthra V3 and UnitFlow V3 shared the unbounded quoter-call vulnerability, including UnitFlow's legacy-quoter overrides. All three are now replaced on Arc Mainnet (5042): slots 8/9/10 respectively; old slots 4/5/6 are inactive alongside old Uniswap slot 1. Active addresses are recorded in `MAINNET_CONTRACTS.md` and `achswap-agg/deployments/arcMainnet-aggregator-v3.json`. Per-source `*-v3-quote-gas-upgrade.json` files contain deployment, registration and deactivation transaction hashes. Existing engine/router/fees and distinct router/quoter models are preserved. Frontend `mainnet-test` uses the new slots, while old receipt decoding uses a history-only source catalog. Historical tables below describe earlier states, not the current active registry.

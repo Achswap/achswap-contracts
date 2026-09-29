@@ -55,8 +55,12 @@ interface IPermit2Witness {
  *      - No standing-allowance (empty signature) path.
  *      - No raw native input (address(0)); `execute` is not payable, so a
  *        relayer can never fund a swap with its own native balance.
- *      - Output tokens are allowlisted, so the minimum-output check always
- *        reads the balance of a token the owner vetted.
+ *
+ *      Output is deliberately not allowlisted. `tokenOut` is part of the
+ *      signed witness, so only the user chooses it and a relayer cannot swap
+ *      it for another; the executor holds no funds between transactions, so an
+ *      odd output token can only affect the user who asked for it. USDC output
+ *      is address(0) (measured natively at 18 decimals), never USDC_NATIVE.
  *
  *      Kept from v2: owner-curated input/target/spender/relayer allowlists,
  *      exact-amount approvals reset to zero, no delegatecall, reentrancy
@@ -113,7 +117,6 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
     );
 
     EnumerableSet.AddressSet private _allowedInputs;
-    EnumerableSet.AddressSet private _allowedOutputs;
     EnumerableSet.AddressSet private _allowedTargets;
     EnumerableSet.AddressSet private _allowedSpenders;
     EnumerableSet.AddressSet private _allowedRelayers;
@@ -123,8 +126,6 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
 
     event InputTokenAdded(address indexed token);
     event InputTokenRemoved(address indexed token);
-    event OutputTokenAdded(address indexed token);
-    event OutputTokenRemoved(address indexed token);
     event ExecutionTargetAdded(address indexed target);
     event ExecutionTargetRemoved(address indexed target);
     event ApprovalTargetAdded(address indexed spender);
@@ -147,7 +148,7 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
     error ZeroAddress();
     error DeadlineExpired();
     error TokenNotAllowed();
-    error OutputTokenNotAllowed();
+    error InvalidOutputToken();
     error TargetNotAllowed();
     error SpenderNotAllowed();
     error RelayerNotAllowed();
@@ -178,19 +179,6 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
     function removeInputToken(address token) external onlyOwner {
         if (!_allowedInputs.remove(token)) revert TokenNotAllowed();
         emit InputTokenRemoved(token);
-    }
-
-    /// @notice Output tokens: ERC20s, or address(0) for native USDC output.
-    ///         USDC_NATIVE is never an output (native output is address(0)).
-    function addOutputToken(address token) external onlyOwner {
-        if (token == USDC_NATIVE) revert OutputTokenNotAllowed();
-        if (!_allowedOutputs.add(token)) revert OutputTokenNotAllowed();
-        emit OutputTokenAdded(token);
-    }
-
-    function removeOutputToken(address token) external onlyOwner {
-        if (!_allowedOutputs.remove(token)) revert OutputTokenNotAllowed();
-        emit OutputTokenRemoved(token);
     }
 
     function addTarget(address target) external onlyOwner {
@@ -258,10 +246,6 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
         return _allowedInputs.contains(token);
     }
 
-    function isOutputToken(address token) external view returns (bool) {
-        return _allowedOutputs.contains(token);
-    }
-
     function isExecutionTarget(address target) external view returns (bool) {
         return _allowedTargets.contains(target);
     }
@@ -276,10 +260,6 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
 
     function getInputTokens() external view returns (address[] memory) {
         return _allowedInputs.values();
-    }
-
-    function getOutputTokens() external view returns (address[] memory) {
-        return _allowedOutputs.values();
     }
 
     function getExecutionTargets() external view returns (address[] memory) {
@@ -431,7 +411,8 @@ contract AchSponsoredExecutorV3 is Ownable, ReentrancyGuard, Pausable {
         if (order.deadline < block.timestamp) revert DeadlineExpired();
         if (order.recipient == address(0) || order.recipient == address(this)) revert InvalidRecipient();
         if (!_allowedInputs.contains(order.tokenIn)) revert TokenNotAllowed();
-        if (!_allowedOutputs.contains(order.tokenOut)) revert OutputTokenNotAllowed();
+        // Native USDC output is address(0); the 6-decimal view would under-measure it.
+        if (order.tokenOut == USDC_NATIVE) revert InvalidOutputToken();
         // USDC_NATIVE input and native output are the same asset on Arc.
         if (order.tokenIn == order.tokenOut || (order.tokenIn == USDC_NATIVE && order.tokenOut == address(0))) {
             revert SameToken();

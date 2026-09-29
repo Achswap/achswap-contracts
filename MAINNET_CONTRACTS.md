@@ -73,7 +73,7 @@ migrator `0x4b5ab5ef370bf17fde3d109d65e81093eec5d8fe5fa645447acc25e918219a14` (`
 | AchVault | `0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa` | https://explorer.arc.io/address/0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa |
 | AchQuoteEngine | `0x07A2583092711D15dd9C854C7ec21f8fD5819285` | https://explorer.arc.io/address/0x07A2583092711D15dd9C854C7ec21f8fD5819285 |
 | AchExecutionRouter | `0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA` | https://explorer.arc.io/address/0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA |
-| AchSwapGasless | not deployed | — |
+| AchSwapGasless (legacy direct-pool gasless) | not deployed; gasless runs through AchSponsoredExecutorV3 below | — |
 
 Constructor args: fee controller → `(initialFeeRecipient 0x5820cdcEE868F395eB26fA9b00123f4b7530DC11)`;
 vault → none; quote engine → `(feeController 0x98a90461f0D4E442914A0848faC7c1fd1630D189)`;
@@ -118,6 +118,22 @@ Constructor args (router, factory, [quoter,] native asset, scale):
 Primary adapter deployment txs: V2 `0x4b1c7eb8b42f85dc97b167b3ca719f169efd3b46542b27b47847f5ab2cd68234` (`18670296`);
 V3 `0x34b0eca6367aa40d750956d3ef7216f118d24b0d9c81e94a0a0233ded6f06083` (`18670301`);
 V4 `0xa5e0ebe0afeadc6bc9a955e586a932c46936b6babb1a9103a58150fb8f3be2da` (`18670308`).
+
+## Gasless: AchSponsoredExecutorV3 (solc `0.8.24`, optimizer `200`, evmVersion `cancun`, via-IR)
+
+| Contract | Address | Explorer |
+|---|---|---|
+| AchSponsoredExecutorV3 | `0x5D5B486D032Da0B9d02651375CEe1107D40bef0b` | https://explorer.arc.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b |
+
+One-signature gasless swaps: the user signs a single Permit2 `PermitWitnessTransferFrom` (spender = executor, witness = the swap); an allowlisted relayer submits and pays gas.
+Constructor args: `(permit2 0x000000000022D473030F116dDEE9F6B43aC78BA3)`. Owner: `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`.
+Deployment tx `0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde26` (block `23434238`, gas `2410437`).
+Inputs: EURC, cirBTC, USDC `0x3600`. Outputs: not allowlisted (USDC output is `address(0)`).
+Targets and approval spenders: KyberSwap `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, LI.FI `0xA4072583658Fae592A3506A42431cb6316a8d40b`, AchSwap execution router `0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA`.
+Relayers: `0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC`, `0x6e0df2d65d309b55B217B5237657302386E75584`.
+Bytecode: creation input and runtime match this checkout's artifact exactly (runtime hash `0x105b9382ca96cddf71c425ede9436a695987dc2a6ca92db621fe91d5d626e0b3`).
+All 11 configuration transactions are in `achswap-agg/deployments/arcMainnet-sponsored-executor-v3.json`; design and signing shape in `achswap-agg/docs/sponsored-executor-v3.md`.
+Superseded (unused by the app): v2 `0x114FFB915eF00173D1c986c6FF5d445175622442`, v1 `0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d`.
 
 ## External dependencies (not ours, for reference)
 

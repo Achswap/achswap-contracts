@@ -25,8 +25,9 @@ const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
 const USDC_NATIVE = "0x3600000000000000000000000000000000000000";
 const USDC_SCALE = 1000000000000n;
 const EURC = "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1";
-// Known EURC holder, as used by the v2 fork script.
-const HOLDER = "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11";
+// EURC holder impersonated on the fork. Uniswap V4's PoolManager holds pooled EURC
+// and is not going anywhere; override with EURC_HOLDER if that ever changes.
+const HOLDER = process.env.EURC_HOLDER || "0x8366a39CC670B4001A1121B8F6A443A643e40951";
 
 const ERC20 = [
   "function decimals() view returns (uint8)",
@@ -116,7 +117,6 @@ async function main() {
 
   await (await exec.addInputToken(EURC)).wait();
   await (await exec.addInputToken(USDC_NATIVE)).wait();
-  await (await exec.addOutputToken(outTok.target)).wait();
   await (await exec.addTarget(tgt.target)).wait();
   await (await exec.addApprovalTarget(tgt.target)).wait();
   await (await exec.addRelayer(relayer.address)).wait();
