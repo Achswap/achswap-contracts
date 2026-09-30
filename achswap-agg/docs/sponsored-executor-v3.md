@@ -44,7 +44,7 @@ Removed compared to v2: the empty-signature (standing allowance) path, raw nativ
 | List | Entries |
 |---|---|
 | Inputs | EURC `0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1`, cirBTC `0x171A4217b86A807A64eB94757Db6849fb4bDbAA0`, USDC `0x3600000000000000000000000000000000000000` |
-| Targets = spenders | KyberSwap router `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, LI.FI diamond `0xA4072583658Fae592A3506A42431cb6316a8d40b`, AchSwap execution router `0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA` |
+| Targets = spenders | KyberSwap router `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, LI.FI diamond `0xA4072583658Fae592A3506A42431cb6316a8d40b`, AchRouteExecutor `0x1B844738455b8060D12839331b35893526E9d314` (added 2026-10-01). The previous route executor `0xcD1b…5Af8` and the retired execution router `0xb1C3…26cA` are removed by `STEP=RETIRE` in `scripts/configure-aggregator.js`. |
 | Relayers | `0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC` (sponsor wallet), `0x6e0df2d65d309b55B217B5237657302386E75584` (relay service key) |
 | Relayer enforcement | on |
 

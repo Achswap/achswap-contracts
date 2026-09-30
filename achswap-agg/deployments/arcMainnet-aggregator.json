@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "release": "aggregator-2026-10",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "protocolFee": {
+    "recipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "bps": 25
+  },
+  "nativeAlias": "0x3600000000000000000000000000000000000000",
+  "nativeScale": "1000000000000",
+  "sources": {
+    "v2Factories": [
+      {
+        "label": "Uniswap V2",
+        "factory": "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba",
+        "fee": "3/1000"
+      },
+      {
+        "label": "AchSwap V2",
+        "factory": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+        "fee": "3/1000"
+      },
+      {
+        "label": "V2 fork 0x942b",
+        "factory": "0x942bd5bfdc5317c5507e326f8eb4bb6058ab5c10",
+        "fee": "3/1000"
+      },
+      {
+        "label": "V2 fork 0x96e4 (Uniswap V2 bytecode)",
+        "factory": "0x96e4955fde3f1adddc2c8202b23a319bb9cf5034",
+        "fee": "3/1000"
+      },
+      {
+        "label": "V2 fork 0x3648",
+        "factory": "0x3648cc1323b4729e472cffdc570c6096565b0923",
+        "fee": "3/1000"
+      }
+    ],
+    "clFactories": [
+      {
+        "label": "Uniswap V3",
+        "factory": "0xf0db7b58379503491d857dB50AC9ece64c653918",
+        "key": "fee",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "AchSwap V3",
+        "factory": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+        "key": "fee",
+        "callbackSelector": "0x0e380b8a"
+      },
+      {
+        "label": "Synthra V3",
+        "factory": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+        "key": "fee",
+        "callbackSelector": "0x13abb0ca"
+      },
+      {
+        "label": "UnitFlow V3",
+        "factory": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+        "key": "fee",
+        "callbackSelector": "0x82800e84"
+      },
+      {
+        "label": "Synthra V3 (second factory)",
+        "factory": "0x84169f9adf4f5f0e483bfc350498a85b1d7ec638",
+        "key": "fee",
+        "callbackSelector": "0x13abb0ca"
+      },
+      {
+        "label": "V3 fork 0x3890",
+        "factory": "0x389016a3c28150881fd91a0063109f7107c3f193",
+        "key": "fee",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "V3 fork 0x7282",
+        "factory": "0x7282249282902e1f99c2cb0a04230091bd30fe3a",
+        "key": "fee",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "V3 fork 0xb09f",
+        "factory": "0xb09f790a1907a1db006e88f14c4f0168fbee9598",
+        "key": "fee",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "Slipstream 0xb89d",
+        "factory": "0xb89df768af2cfe637ceb352c587fe8edaf491d03",
+        "key": "tickSpacing",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "Slipstream 0xc481",
+        "factory": "0xc481038c013fe96f38ce7a2dc417b2b1b78b16a4",
+        "key": "tickSpacing",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "Slipstream 0xaa58",
+        "factory": "0xaa5865dc3a60b25d305226d66fd573021f0d8ffb",
+        "key": "tickSpacing",
+        "callbackSelector": "0xfa461e33"
+      },
+      {
+        "label": "Slipstream 0x0462",
+        "factory": "0x04625b046c69577efc40e6c0bb83cdbafab5a55f",
+        "key": "tickSpacing",
+        "callbackSelector": "0xfa461e33"
+      }
+    ],
+    "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+    "lunya": {
+      "factory": "0x711492DF23F320745de6fD7f0ab9564FDBfeA016",
+      "callbackSelector": "0xd9c40d3a"
+    }
+  },
+  "contracts": {
+    "executor": {
+      "contractName": "AchRouteExecutor",
+      "fullyQualifiedName": "src/AchRouteExecutor.sol:AchRouteExecutor",
+      "address": "0x1B844738455b8060D12839331b35893526E9d314",
+      "args": [
+        "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+        25,
+        "0x3600000000000000000000000000000000000000",
+        "1000000000000"
+      ],
+      "transactionHash": "0x63913865c8174ddfbdfcd59fd3efcd43b83fc360e5d0d67c2734996a687a0bf0",
+      "blockNumber": 23596879,
+      "gasUsed": "2346716",
+      "runtimeCodeHash": "0xdb06f5af81588a63001d6a3cb05e53415e4415cad85a9f2596897b9a99a0e280",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "explorerVerification": {
+        "result": "Already Verified",
+        "guid": null,
+        "verified": true,
+        "at": "2026-09-30T20:45:20.837Z"
+      }
+    },
+    "adapter1": {
+      "contractName": "AchNativeAliasAdapter",
+      "fullyQualifiedName": "src/execution/AchNativeAliasAdapter.sol:AchNativeAliasAdapter",
+      "address": "0x42fc88372cf10aec294Cc5B18B4E8dfE992E9621",
+      "args": [
+        "0x1B844738455b8060D12839331b35893526E9d314",
+        "0x3600000000000000000000000000000000000000",
+        "1000000000000"
+      ],
+      "transactionHash": "0x94ef2d0bb6ad6e8ade0ab60c4bc9bee0986e179d2f947f8f3f321dcc737c3196",
+      "blockNumber": 23596885,
+      "gasUsed": "400648",
+      "runtimeCodeHash": "0xeb8f4fced74a5ade9e5464c5b4ee0fd696ea0c111e2adc12eae9c92ff68529b0",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "adapterId": 1,
+      "registration": {
+        "tx": "0xd57ef85d188d458fac49fcf5e898a557a2169a8186a5e9f3b0b246ef45b37bfb",
+        "block": 23596924
+      },
+      "explorerVerification": {
+        "result": "Already Verified",
+        "guid": null,
+        "verified": true,
+        "at": "2026-09-30T20:45:21.483Z"
+      }
+    },
+    "adapter2": {
+      "contractName": "AchV2PairExecutionAdapter",
+      "fullyQualifiedName": "src/execution/AchV2PairExecutionAdapter.sol:AchV2PairExecutionAdapter",
+      "address": "0x5Bb3251A2d803751d179f717e2df1739a3e01fD1",
+      "args": [
+        "0x1B844738455b8060D12839331b35893526E9d314",
+        [
+          "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba",
+          "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+          "0x942bd5bfdc5317c5507e326f8eb4bb6058ab5c10",
+          "0x96e4955fde3f1adddc2c8202b23a319bb9cf5034",
+          "0x3648cc1323b4729e472cffdc570c6096565b0923"
+        ],
+        [
+          997,
+          997,
+          997,
+          997,
+          997
+        ],
+        [
+          1000,
+          1000,
+          1000,
+          1000,
+          1000
+        ]
+      ],
+      "transactionHash": "0x233a1dba1bcf4d5638f4c490f3e73debe4be3f75ef9686d50d9039e22eafc135",
+      "blockNumber": 23596891,
+      "gasUsed": "1095953",
+      "runtimeCodeHash": "0xd6684cf096184dfc3f4b8558e3ae1d482e08a10d025a368027635457b677a9f1",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "adapterId": 2,
+      "registration": {
+        "tx": "0x64a40ee9f05b1e596483dfc6363dd43102190fdda2e5a002d26a4f3c2b5701c7",
+        "block": 23596928
+      },
+      "explorerVerification": {
+        "result": "Pass - Verified",
+        "guid": "pkzhffjnyljserlvfkap1tjv1212utyt7nubl4jmfl2bx5tty1",
+        "verified": true,
+        "at": "2026-09-30T20:45:55.474Z"
+      }
+    },
+    "adapter3": {
+      "contractName": "AchV3PoolExecutionAdapter",
+      "fullyQualifiedName": "src/execution/AchV3PoolExecutionAdapter.sol:AchV3PoolExecutionAdapter",
+      "address": "0xb9b9Ab2daee19b4DD2aB3194ae578605A5F4bffD",
+      "args": [
+        "0x1B844738455b8060D12839331b35893526E9d314",
+        [
+          "0xf0db7b58379503491d857dB50AC9ece64c653918",
+          "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+          "0x6307fc239C7964942c1BfFE51930E55606619c74",
+          "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+          "0x84169f9adf4f5f0e483bfc350498a85b1d7ec638",
+          "0x389016a3c28150881fd91a0063109f7107c3f193",
+          "0x7282249282902e1f99c2cb0a04230091bd30fe3a",
+          "0xb09f790a1907a1db006e88f14c4f0168fbee9598",
+          "0xb89df768af2cfe637ceb352c587fe8edaf491d03",
+          "0xc481038c013fe96f38ce7a2dc417b2b1b78b16a4",
+          "0xaa5865dc3a60b25d305226d66fd573021f0d8ffb",
+          "0x04625b046c69577efc40e6c0bb83cdbafab5a55f"
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          "0xfa461e33",
+          "0x0e380b8a",
+          "0x13abb0ca",
+          "0x82800e84",
+          "0x13abb0ca",
+          "0xfa461e33",
+          "0xfa461e33",
+          "0xfa461e33",
+          "0xfa461e33",
+          "0xfa461e33",
+          "0xfa461e33",
+          "0xfa461e33"
+        ]
+      ],
+      "transactionHash": "0x904ddcf03dc012b85d6c39eeda47533afd56c90a7f4439b8ea4ac269aa13b1be",
+      "blockNumber": 23596896,
+      "gasUsed": "1611245",
+      "runtimeCodeHash": "0xd9e020e3f9a0ff9c79dd935107b15eeb81f20b5a8fdf0b656ee1957df3c51003",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "adapterId": 3,
+      "registration": {
+        "tx": "0x0a3e84091c6ef09c50260cc66a3bf09d764a1d77ecb8dcf3e7e32db39e0c2d32",
+        "block": 23596933
+      },
+      "explorerVerification": {
+        "result": "Pass - Verified",
+        "guid": "dht6gw24geehueeglhxbac2mafr9ywz8utgf11gqain6yxspmf",
+        "verified": true,
+        "at": "2026-09-30T20:46:12.929Z"
+      }
+    },
+    "adapter4": {
+      "contractName": "AchV4HookExecutionAdapter",
+      "fullyQualifiedName": "src/execution/AchV4HookExecutionAdapter.sol:AchV4HookExecutionAdapter",
+      "address": "0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16",
+      "args": [
+        "0x1B844738455b8060D12839331b35893526E9d314",
+        "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+        "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+      ],
+      "transactionHash": "0x58d0b0ed683eec2923e58212e803b5bd6206521439f9931a4280646e5b917cba",
+      "blockNumber": 23596902,
+      "gasUsed": "1413329",
+      "runtimeCodeHash": "0xd430c6e75d3ff6569f970520e9803d65b9d4e0c3e7cb6c1c8fc884b6dba7835b",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "adapterId": 4,
+      "registration": {
+        "tx": "0x46bf8a7cee969259c206716813b4348fb8e6535cada9e51e33f1f2f36990642e",
+        "block": 23596938
+      },
+      "explorerVerification": {
+        "result": "Pass - Verified",
+        "guid": "jrqpzybnxqnkrj3a7k7huhytyuhjn9pbvnux4pk5mqzdifvkeb",
+        "verified": true,
+        "at": "2026-09-30T20:46:30.126Z"
+      }
+    },
+    "adapter5": {
+      "contractName": "AchLunyaPoolExecutionAdapter",
+      "fullyQualifiedName": "src/execution/AchLunyaPoolExecutionAdapter.sol:AchLunyaPoolExecutionAdapter",
+      "address": "0x4383d30E2EFb44aDB8Af8f05754963df93388c88",
+      "args": [
+        "0x1B844738455b8060D12839331b35893526E9d314",
+        "0x711492DF23F320745de6fD7f0ab9564FDBfeA016",
+        "0xd9c40d3a"
+      ],
+      "transactionHash": "0x3163201b699bd39b10f0f3cb18c9cc8310b062fd37064355deae87d5dc14d924",
+      "blockNumber": 23596908,
+      "gasUsed": "867955",
+      "runtimeCodeHash": "0x35b448dd5a8dd1559282f89b0f911ee3082d2ed2c44b1976871fa108b50cf654",
+      "solcLongVersion": "0.8.24+commit.e11b9ed9",
+      "adapterId": 5,
+      "registration": {
+        "tx": "0x7be486b2b1b65337ce43e6d5b1c69e4f33891a065354ad12cb288211eb537b95",
+        "block": 23596943
+      },
+      "explorerVerification": {
+        "result": "Pass - Verified",
+        "guid": "fi5iuthuptmyk66wakq5gpmqsakvnqn5if5ghpkxpbdp56dsak",
+        "verified": true,
+        "at": "2026-09-30T20:46:41.503Z"
+      }
+    }
+  },
+  "activation": {
+    "tx": "0x26001dac844c56eb59fba7b21ae46fa02d99c5779a1e66a99a3ca509a9f5d427",
+    "block": 23596946
+  },
+  "verifiedState": {
+    "at": "2026-09-30T20:39:04.598Z",
+    "feeRecipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "feeBps": 25,
+    "feeConfigVersion": 1,
+    "paused": false,
+    "adapters": [
+      {
+        "id": 1,
+        "name": "AchNativeAliasAdapter",
+        "address": "0x42fc88372cf10aec294Cc5B18B4E8dfE992E9621",
+        "active": true
+      },
+      {
+        "id": 2,
+        "name": "AchV2PairExecutionAdapter",
+        "address": "0x5Bb3251A2d803751d179f717e2df1739a3e01fD1",
+        "active": true
+      },
+      {
+        "id": 3,
+        "name": "AchV3PoolExecutionAdapter",
+        "address": "0xb9b9Ab2daee19b4DD2aB3194ae578605A5F4bffD",
+        "active": true
+      },
+      {
+        "id": 4,
+        "name": "AchV4HookExecutionAdapter",
+        "address": "0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16",
+        "active": true
+      },
+      {
+        "id": 5,
+        "name": "AchLunyaPoolExecutionAdapter",
+        "address": "0x4383d30E2EFb44aDB8Af8f05754963df93388c88",
+        "active": true
+      }
+    ]
+  },
+  "configuration": {
+    "connect": [
+      {
+        "action": "gasless addTarget(0x1B844738455b8060D12839331b35893526E9d314)",
+        "tx": "0xfd8ae0a855770c0b4cf787070f3ebe1ae91c0e5a300cb55313d6af2dec698dfd",
+        "block": 23598026
+      },
+      {
+        "action": "gasless addApprovalTarget(0x1B844738455b8060D12839331b35893526E9d314)",
+        "tx": "0x5b86485070a62513f0b8ddee984d3ae2c0d2c2780b9a958f958dd55bb0f7b009",
+        "block": 23598031
+      }
+    ]
+  }
+}

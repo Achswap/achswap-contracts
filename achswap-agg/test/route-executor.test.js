@@ -109,35 +109,3 @@ describe('AchRouteExecutor',function(){
     await assert.rejects(s.ex.connect(s.user).execute(s.req(10000n,s.b.target,s.user.address,1n,tax.target),[ZERO,0],encode([[10000n,[s.step()]]])));
   });
 });
-
-describe('Route execution protocol adapters',function(){
-  for(const model of [1,2]) it(`executes V3 model ${model} and clears approvals`,async()=>{
-    const s=await setup(); const router=await deploy(model===1?'MockV3Router':'MockV3Router02');
-    const factory=await deploy('MockV3Factory'); await factory.setPool(s.a.target,s.b.target,500,s.sink.address);
-    const adapter=await deploy('AchV3ExecutionAdapter',[s.ex.target,router.target,factory.target,model]);
-    await s.ex.scheduleAdapter(2,adapter.target);await network.provider.send('evm_increaseTime',[172801]);await network.provider.send('evm_mine');await s.ex.activateAdapter(2);
-    await s.b.mint(router.target,1000000n);
-    await s.ex.connect(s.user).execute(s.req(),[ZERO,0],encode([[10000n,[[2,s.b.target,abi.encode(['uint24'],[500])]]]]));
-    assert.equal(await s.a.allowance(adapter.target,router.target),0n);assert.equal(await s.a.balanceOf(adapter.target),0n);
-  });
-  it('rejects V3 partial fills even if the output minimum would pass',async()=>{
-    const s=await setup();const router=await deploy('MockPartialV3Router');const factory=await deploy('MockV3Factory');await factory.setPool(s.a.target,s.b.target,500,s.sink.address);
-    const adapter=await deploy('AchV3ExecutionAdapter',[s.ex.target,router.target,factory.target,1]);await s.ex.scheduleAdapter(2,adapter.target);
-    await network.provider.send('evm_increaseTime',[172801]);await network.provider.send('evm_mine');await s.ex.activateAdapter(2);
-    await assert.rejects(s.ex.connect(s.user).execute(s.req(),[ZERO,0],encode([[10000n,[[2,s.b.target,abi.encode(['uint24'],[500])]]]])));
-    assert.equal(await s.a.balanceOf(s.user.address),10n**18n);
-  });
-  it('executes arbitrary V4 keys, enforces hook revocation and rejects partial fills',async()=>{
-    const s=await setup();const pm=await deploy('MockPoolManager');const adapter=await deploy('AchV4ExecutionAdapter',[s.ex.target,pm.target,s.owner.address]);
-    await s.ex.scheduleAdapter(2,adapter.target);await network.provider.send('evm_increaseTime',[172801]);await network.provider.send('evm_mine');await s.ex.activateAdapter(2);
-    await s.b.mint(pm.target,1000000n);const ordered=[s.a.target,s.b.target].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
-    const key=[...ordered,500,10,ZERO];const pack=k=>abi.encode(['tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)','bool','uint160','bytes'],[k,ordered[0]===s.a.target,0,'0x']);
-    const route=k=>encode([[10000n,[[2,s.b.target,pack(k)]]]]);
-    await s.ex.connect(s.user).execute(s.req(),[ZERO,0],route(key));
-    await adapter.setHookAllowed(s.c.target,true);const hooked=[...key];hooked[4]=s.c.target;
-    await s.ex.connect(s.user).execute(s.req(),[ZERO,0],route(hooked));await adapter.setHookAllowed(s.c.target,false);
-    await assert.rejects(s.ex.connect(s.user).execute(s.req(),[ZERO,0],route(hooked)));
-    await pm.setFillBps(5000);await assert.rejects(s.ex.connect(s.user).execute(s.req(),[ZERO,0],route(key)));
-    await assert.rejects(adapter.unlockCallback('0x'));
-  });
-});

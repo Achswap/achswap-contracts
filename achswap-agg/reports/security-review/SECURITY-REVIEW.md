@@ -1,5 +1,7 @@
 # AchSwap route executor security review
 
+> Superseded by [SECURITY-REVIEW-2026-10.md](SECURITY-REVIEW-2026-10.md) for the current release. This review covers the first route executor (`0xcD1b…5Af8`, retired) and its router-based adapters.
+
 Date: 2026-09-21. Chain: Arc mainnet, 5042.
 
 ## Assessment
