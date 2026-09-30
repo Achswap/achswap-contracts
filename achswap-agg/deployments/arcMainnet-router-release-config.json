@@ -1,0 +1,29 @@
+{
+  "chainId": 5042,
+  "txs": [
+    {
+      "label": "sponsored.addTarget(routeExecutor)",
+      "hash": "0x4f0e8dbf18997f2933841e47e772f59bcd0fd9227e14b170ba1ba2c18716057e",
+      "block": 23515361,
+      "at": "2026-09-30T09:08:53.767Z"
+    },
+    {
+      "label": "sponsored.addApprovalTarget(routeExecutor)",
+      "hash": "0x822d083c40d42f0b17e7f0681eb9bc871dda527fdf0bb252a293e74cf3f17bf6",
+      "block": 23515366,
+      "at": "2026-09-30T09:08:55.765Z"
+    },
+    {
+      "label": "feeController.transferFeeRecipient(Safe)",
+      "hash": "0xf4285ec7c200a051b89ba7c5012fe11eebfc25e5ab55cd225e7feeb59003edc3",
+      "block": 23515370,
+      "at": "2026-09-30T09:08:57.437Z"
+    }
+  ],
+  "after": {
+    "routeExecutorIsTarget": true,
+    "routeExecutorIsSpender": true,
+    "feeControllerRecipient": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+    "feeControllerPending": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0"
+  }
+}

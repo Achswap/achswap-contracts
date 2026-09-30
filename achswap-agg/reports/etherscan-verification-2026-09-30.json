@@ -1,9 +1,9 @@
 {
   "chainId": 5042,
   "explorer": "https://arc.etherscan.io",
-  "checkedAt": "2026-09-30T04:04:26+00:00",
+  "checkedAt": "2026-09-30",
   "method": "Etherscan v2 getsourcecode for every address; each newly verified contract was first compiled from its input and matched against its deployment transaction byte for byte",
-  "note": "The multi-hop router and v2 executor inputs differ from this checkout only in line endings (compiled from LF sources; the working tree is CRLF). The v1 executor source was never committed; its input comes from the build that deployed it.",
+  "note": "The multi-hop router and v2 executor inputs differ from this checkout only in line endings (compiled from LF sources; the working tree is CRLF). The v1 executor source was never committed; its input comes from the build that deployed it. Adapters 14/15/16 (direct-pool) added and verified 2026-09-30; live sweep: 37/37 verified.",
   "contracts": [
     {
       "label": "AchSwapV2Factory",
@@ -220,6 +220,33 @@
       "verifiedOn": "2026-09-30",
       "guid": "rg4wm2vawldktjus1pps98qnmfv7ar6ziqxtc6gcvndcntkhbh",
       "input": "reports/verification-inputs/AchSponsoredExecutorV1-deployed-input.json"
+    },
+    {
+      "label": "Route 14 AchV2PairExecutionAdapter",
+      "address": "0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63",
+      "contractName": "AchV2PairExecutionAdapter",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "2chpmjgxk81swvpkbrsqbzxdjtugvbdecqaxm5ezcwgxpuueqt",
+      "input": "build-info used for deployment (deployments/arcMainnet-direct-adapters.json)"
+    },
+    {
+      "label": "Route 15 AchV3PoolExecutionAdapter",
+      "address": "0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f",
+      "contractName": "AchV3PoolExecutionAdapter",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "wgtks3eeekrztavlqylsxvltdfjzpqyfr3fxmry8i8sjzduv23",
+      "input": "build-info used for deployment (deployments/arcMainnet-direct-adapters.json)"
+    },
+    {
+      "label": "Route 16 AchV4HookExecutionAdapter",
+      "address": "0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61",
+      "contractName": "AchV4HookExecutionAdapter",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "ugu6lasgw3sfusj8bqwq2c84a2qx4yrnb2brqhyprbxppelvx9",
+      "input": "build-info used for deployment (deployments/arcMainnet-direct-adapters.json)"
     }
   ]
 }

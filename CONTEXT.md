@@ -1,5 +1,11 @@
 # AchSwap Contracts Context
 
+## Indexed router release — 2026-09-30
+
+Direct-pool adapters deployed and scheduled on `AchRouteExecutor` (activatable after 2026-10-02 08:56 UTC; `ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet`, permissionless): 14 `AchV2PairExecutionAdapter` `0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63`, 15 `AchV3PoolExecutionAdapter` `0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f`, 16 `AchV4HookExecutionAdapter` `0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61`. All source-verified. Design and evidence: `achswap-agg/docs/direct-pool-adapters.md`. Read-only `AchPoolLens` (`src/lens/`) is never deployed; the router injects it with eth_call state overrides.
+
+Configuration: `AchSponsoredExecutorV3` now targets and approves `AchRouteExecutor` (gasless router plans); `AchFeeController.transferFeeRecipient(Safe 0x0dbd…BCf0)` sent, **the Safe still has to call `acceptFeeRecipient()`**. `AchRouteExecutor` already pays its 25 bps to the Safe. Record: `achswap-agg/deployments/arcMainnet-router-release-config.json`.
+
 ## Gasless V3 live — 2026-09-30
 
 `AchSponsoredExecutorV3` is deployed on Arc Mainnet (5042) at `0x5D5B486D032Da0B9d02651375CEe1107D40bef0b` (tx `0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde26`). Gasless swaps now take one user signature, a Permit2 witness, instead of two. Before deployment the output-token allowlist was removed: `tokenOut` is inside the signed witness, so outputs are unrestricted, and only `0x3600` as output is refused because USDC output is `address(0)`. Inputs stay EURC, cirBTC and USDC. Targets and spenders are KyberSwap, LI.FI and the AchSwap execution router, and relayers are unchanged from v2. The bytecode is verified byte-exact against this checkout and recorded in `achswap-agg/deployments/arcMainnet-sponsored-executor-v3.json`. The `achswapv3-sponsored` frontend and relay are switched to it; the v2 executor `0x114FFB915eF00173D1c986c6FF5d445175622442` is unused but not yet paused. See `achswap-agg/docs/sponsored-executor-v3.md`.

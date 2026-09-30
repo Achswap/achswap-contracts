@@ -11,7 +11,7 @@ Explorer links below point at the official explorer (`explorer.arc.io`).
 
 ## Verification status (2026-09-30)
 
-All 34 AchSwap contract addresses on Arc Mainnet are source-verified on
+All 37 AchSwap contract addresses on Arc Mainnet (including the direct-pool adapters 14/15/16) are source-verified on
 https://arc.etherscan.io. That covers the V2/V3 forks, the aggregator core, the active
 adapters, the periphery, the route executor and its adapters, and all three sponsored
 executors. The check was a live Etherscan `getsourcecode` for every address; results
@@ -131,6 +131,46 @@ Constructor args (router, factory, [quoter,] native asset, scale):
 Primary adapter deployment txs: V2 `0x4b1c7eb8b42f85dc97b167b3ca719f169efd3b46542b27b47847f5ab2cd68234` (`18670296`);
 V3 `0x34b0eca6367aa40d750956d3ef7216f118d24b0d9c81e94a0a0233ded6f06083` (`18670301`);
 V4 `0xa5e0ebe0afeadc6bc9a955e586a932c46936b6babb1a9103a58150fb8f3be2da` (`18670308`).
+
+## Route executor and indexed router (solc `0.8.24`, optimizer `200`, evmVersion `cancun`, via-IR)
+
+`AchRouteExecutor` executes plans built by the off-chain indexed router (`achswapv3-sponsored/router/`):
+independent branches of typed steps (splits and multi-hop across sources), one protocol fee on the
+measured final output, the user's net minimum enforced on chain.
+
+| Contract | Address | Notes |
+|---|---|---|
+| AchRouteExecutor | `0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8` | 25 bps protocol fee to Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`, fee config v1 |
+
+| Adapter id | Contract | Address | Status |
+|---:|---|---|---|
+| 1 | Uniswap V2 router adapter | `0x6E09bA0f592B5b5FCf68345543fC14493D248006` | active |
+| 3 | Uniswap V4 adapter (allowlisted hooks) | `0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5` | active |
+| 4 | AchSwap V2 router adapter | `0x50aE6e6D358167b252186d400f0449f6823A7144` | active |
+| 8 | Uniswap V3 router adapter | `0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35` | active |
+| 9 | AchSwap V3 router adapter | `0x536598BA24D45597c36E0D93D37E3220258fe1BB` | active |
+| 10 | Synthra V3 router adapter | `0x377e0233C3279812C29eDCef086664cc210269B5` | active |
+| 12 | UnitFlow V3 router adapter | `0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D` | active |
+| 13 | Arc native/USDC alias | `0x4c736E45d92b49Bc998D5407B63F4cd818809460` | active |
+| 14 | AchV2PairExecutionAdapter (direct V2 pairs) | `0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63` | scheduled, activatable after 2026-10-02 08:56 UTC |
+| 15 | AchV3PoolExecutionAdapter (direct V3 + Slipstream pools) | `0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f` | scheduled, activatable after 2026-10-02 08:56 UTC |
+| 16 | AchV4HookExecutionAdapter (V4, any hook, owner deny-list) | `0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61` | scheduled, activatable after 2026-10-02 08:56 UTC |
+
+Direct-pool adapters (2026-09-30): deploy txs `0x90ab58ca9b0c9f7ca38661512c5aed23b6597fdbf907278022a0c0e4a1911f05` (14, block 23513909),
+`0x32cb45539cd8ea9dd10de39dc70409d028560698a023dba04356e9c189ff76a3` (15, block 23513914),
+`0x2c369a7f393a07695385e085deaf7a5ad875a2de93656c62fda5d1735b13d710` (16, block 23513918);
+schedule txs `0x9c5daee630165be09f7e8e5bdd1f3b18e9b614de66eb082ceafbb12af56737d1`, `0x96b1b2ec32d2cf555f873d21d5c68515af806696b79e1a73ba7cbb4ad6874209`,
+`0xead095f34ce155640c32e1e43c8674c68cbcd6a1a2e0654893d13919131c6b06`. Runtime bytecode equals the artifact (immutables masked).
+Factories, fees and callback selectors (fingerprinted on live pools) are in `achswap-agg/scripts/direct-adapter-config.js`;
+the record is `achswap-agg/deployments/arcMainnet-direct-adapters.json`; design in `achswap-agg/docs/direct-pool-adapters.md`.
+Activation is permissionless once the delay has passed:
+`ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet`.
+
+Release configuration (2026-09-30, `achswap-agg/deployments/arcMainnet-router-release-config.json`):
+- AchSponsoredExecutorV3 `addTarget(AchRouteExecutor)` `0x4f0e8dbf18997f2933841e47e772f59bcd0fd9227e14b170ba1ba2c18716057e` and
+  `addApprovalTarget(AchRouteExecutor)` `0x822d083c40d42f0b17e7f0681eb9bc871dda527fdf0bb252a293e74cf3f17bf6`: router plans are gasless-capable.
+- AchFeeController `transferFeeRecipient(Safe 0x0dbd…BCf0)` `0xf4285ec7c200a051b89ba7c5012fe11eebfc25e5ab55cd225e7feeb59003edc3`.
+  **Pending:** the Safe must call `acceptFeeRecipient()` on `0x98a90461f0D4E442914A0848faC7c1fd1630D189` to finish the move.
 
 ## Gasless: AchSponsoredExecutorV3 (solc `0.8.24`, optimizer `200`, evmVersion `cancun`, via-IR)
 

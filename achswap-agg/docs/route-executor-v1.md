@@ -22,6 +22,12 @@ The public deployment journal is `deployments/arcMainnet-route-executor-v1.json`
 | 10 | Synthra V3, Router02 | 0x377e0233C3279812C29eDCef086664cc210269B5 |
 | 12 | Unitflow V3, legacy router | 0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D |
 | 13 | Arc native/USDC interface conversion | 0x4c736E45d92b49Bc998D5407B63F4cd818809460 |
+| 14 | V2 pairs, direct (5 factories) | 0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63 (scheduled 2026-09-30, activatable after 2026-10-02 08:56 UTC) |
+| 15 | V3 + Slipstream pools, direct (12 factories) | 0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f (scheduled, same window) |
+| 16 | Uniswap V4, any hook with owner deny-list | 0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61 (scheduled, same window) |
+
+Adapters 14-16 are described in [direct-pool-adapters.md](direct-pool-adapters.md). Since 2026-09-30 the sponsored executor
+(`AchSponsoredExecutorV3`) may target and approve this executor, so router plans can also run gasless.
 
 ## Execution boundary
 
@@ -112,15 +118,13 @@ The client validates the executor, input, output, amount, source preferences, ro
 
 This is a staged execution migration. Existing feature settings control server search. Native server quoting, exact-output execution, gasless signatures, unsupported taxed tokens and arbitrary split/merge conversion are not newly enabled. Direct protocol routes and unsupported legacy routes retain their previous execution/fee behavior. Changing the new executor's fee does not change old contracts.
 
-## Remaining routing work
+## Routing (done: indexed router)
 
-The new executor removes contract coupling between discovery and execution; it does not itself make the old search faster. The transitional bridge adds bounded repricing. The full routing redesign still needs a persistent pool graph, block-consistent state cache and optimizer that evaluates gas-adjusted paths locally. Reusing pool state is preferable to enumerating adapters × input amounts × intermediate paths × split ratios through RPC.
-
-Discover V2 `PairCreated`, V3 `PoolCreated` and V4 `Initialize` events from configured factories/managers. Persist chain, manager/factory, block/hash/log index, tokens, fee, spacing and hooks with rollback support. A V4 pool ID is a hash of a complete PoolKey; token pair alone cannot determine unknown fees, spacing or hooks. Use Initialize events as discovery, current state as liquidity validation, and a runtime hook policy as execution eligibility. The executor does not need a pool list.
-
-Optimize candidate simple paths with bounded hops, then allocate input by marginal output across independent liquidity. Price shared pools sequentially in a simulated state or reject overlapping candidates; separate adapters can address the same pool. Include gas, pool fees, output aggregator fees and native conversion rounding. Batch reads with multicall, reuse immutable metadata, and validate only finalists with protocol quoters and full execution simulation.
-
-Do not delete the old vault or redirect its historical balances. Its outstanding claims and old-router references remain valid. Retire old deployment paths only after their callers, signed orders, allowances and liabilities have an explicit migration plan.
+The routing work this executor was built for now lives in `achswapv3-sponsored/router/`: a persistent
+pool index for every V2/V3/Slipstream/V4 pool on Arc (factory and PoolManager events), block-consistent
+in-memory state maintained from logs, exact quote plugins (V2, V3/Slipstream, V4 with learned hook cuts),
+a split and multi-hop optimizer that simulates shared pools in executor order, and plan encoding for this
+executor. `/api/quote` serves it behind `FEATURE_INDEXED_ROUTER`. See that directory's README.
 
 ## Verification and operation
 
