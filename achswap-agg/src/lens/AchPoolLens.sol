@@ -284,6 +284,50 @@ contract AchPoolLens is IUnlockCallback {
         require(ok, "swap");
     }
 
+    // ── Transfer screening (token taxes) ─────────────────────────────────────────────────
+
+    /// @notice How `token` moves between a real holder and a fresh address. Runs with this code
+    ///         injected at the holder (a pool, or the V4 PoolManager: the address a swap's
+    ///         tokens really leave from and arrive at) and at `peer`. Sends `amount` (0 = a
+    ///         thousandth of the holder's balance) to peer, which sends everything it received
+    ///         back. A plain ERC-20 reports (0, amount, amount, amount); a transfer tax, reflection
+    ///         or a balance-changing hook shows up as received or returned below sent.
+    /// @return status 0 ok, 1 the holder has nothing to send, 2 the send failed, 3 the send-back failed
+    function probeTransfer(address token, address peer, uint256 amount)
+        external returns (uint8 status, uint256 sent, uint256 received, uint256 returned)
+    {
+        if (amount == 0) amount = _balance(token, address(this)) / 1000;
+        if (amount == 0) return (1, 0, 0, 0);
+        sent = amount;
+        uint256 before = _balance(token, peer);
+        if (!_send(token, peer, amount)) return (2, sent, 0, 0);
+        uint256 afterPeer = _balance(token, peer);
+        received = afterPeer > before ? afterPeer - before : 0;
+        before = _balance(token, address(this));
+        try AchPoolLens(peer).sendAll(token, address(this), received) returns (bool ok) {
+            if (!ok) return (3, sent, received, 0);
+        } catch {
+            return (3, sent, received, 0);
+        }
+        uint256 afterHolder = _balance(token, address(this));
+        returned = afterHolder > before ? afterHolder - before : 0;
+    }
+
+    /// @dev The peer half of probeTransfer.
+    function sendAll(address token, address to, uint256 amount) external returns (bool) {
+        return _send(token, to, amount);
+    }
+
+    function _send(address token, address to, uint256 amount) private returns (bool) {
+        (bool ok, bytes memory r) = token.call(abi.encodeWithSelector(IERC20Lite.transfer.selector, to, amount));
+        return ok && (r.length == 0 || (r.length >= 32 && abi.decode(r, (bool))));
+    }
+
+    function _balance(address token, address account) private view returns (uint256) {
+        (bool ok, bytes memory r) = token.staticcall(abi.encodeWithSelector(0x70a08231, account));
+        return ok && r.length >= 32 ? abi.decode(r, (uint256)) : 0;
+    }
+
     function _v2Reserves(address pair, address tokenIn) private view returns (uint256 reserveIn, uint256 reserveOut, bool zeroForOne) {
         (bool ok, bytes memory r) = pair.staticcall(abi.encodeWithSelector(0x0dfe1681)); // token0()
         require(ok && r.length >= 32, "token0");
