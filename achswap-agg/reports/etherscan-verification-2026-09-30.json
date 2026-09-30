@@ -1,0 +1,225 @@
+{
+  "chainId": 5042,
+  "explorer": "https://arc.etherscan.io",
+  "checkedAt": "2026-09-30T04:04:26+00:00",
+  "method": "Etherscan v2 getsourcecode for every address; each newly verified contract was first compiled from its input and matched against its deployment transaction byte for byte",
+  "note": "The multi-hop router and v2 executor inputs differ from this checkout only in line endings (compiled from LF sources; the working tree is CRLF). The v1 executor source was never committed; its input comes from the build that deployed it.",
+  "contracts": [
+    {
+      "label": "AchSwapV2Factory",
+      "address": "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+      "contractName": "AchSwapV2Factory",
+      "status": "verified"
+    },
+    {
+      "label": "AchSwapV2Router02",
+      "address": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+      "contractName": "AchSwapV2Router02",
+      "status": "verified"
+    },
+    {
+      "label": "AchSwapV3Factory",
+      "address": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+      "contractName": "AchSwapV3Factory",
+      "status": "verified"
+    },
+    {
+      "label": "AchSwapV3Router",
+      "address": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+      "contractName": "AchSwapV3Router",
+      "status": "verified"
+    },
+    {
+      "label": "AchSwapV3QuoterV2",
+      "address": "0x659Da32F3F10566bDB6B55Ad84c182f1D00Ba058",
+      "contractName": "AchSwapV3QuoterV2",
+      "status": "verified"
+    },
+    {
+      "label": "NonfungiblePositionManager",
+      "address": "0x96366824D9240209cD236F5396054255ad1f5AA2",
+      "contractName": "NonfungiblePositionManager",
+      "status": "verified"
+    },
+    {
+      "label": "TickLens",
+      "address": "0x0e981987Aca4ed06A256F1fC7A2c98DDAcc52E69",
+      "contractName": "TickLens",
+      "status": "verified"
+    },
+    {
+      "label": "V3Migrator",
+      "address": "0xE6395F899564D7D39Fe81D1EDa8b1680E5E396fa",
+      "contractName": "V3Migrator",
+      "status": "verified"
+    },
+    {
+      "label": "AchFeeController",
+      "address": "0x98a90461f0D4E442914A0848faC7c1fd1630D189",
+      "contractName": "AchFeeController",
+      "status": "verified"
+    },
+    {
+      "label": "AchVault",
+      "address": "0x4b31cf5a5Ce8cC3C7fB3DcCA244eeE5F6Bd72CAa",
+      "contractName": "AchVault",
+      "status": "verified"
+    },
+    {
+      "label": "AchQuoteEngine",
+      "address": "0x07A2583092711D15dd9C854C7ec21f8fD5819285",
+      "contractName": "AchQuoteEngine",
+      "status": "verified"
+    },
+    {
+      "label": "AchExactOutputQuoter",
+      "address": "0x099163157daFdC4a7819F04442A5Ae686801214d",
+      "contractName": "AchExactOutputQuoter",
+      "status": "verified"
+    },
+    {
+      "label": "AchExecutionRouter",
+      "address": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA",
+      "contractName": "AchExecutionRouter",
+      "status": "verified"
+    },
+    {
+      "label": "AchArcNativeUsdcAdapter",
+      "address": "0x097d6546db9fba2F908A88eE30FC870eb55fde90",
+      "contractName": "AchArcNativeUsdcAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "AchMultiHopRouter",
+      "address": "0xbc66DbbD4f0753850f5401C3ca12B7AE021A17E6",
+      "contractName": "AchMultiHopRouter",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "dqtcs7dmfedaufyfqjswban3wny9tmngtftpci88agjg575s6q",
+      "input": "reports/verification-inputs/AchMultiHopRouter-deployed-input.json"
+    },
+    {
+      "label": "Adapter 0 Uniswap V2",
+      "address": "0xe44Af61361C865F57d8dD01e23F4A1345e4D8295",
+      "contractName": "AchV2NativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 7 Uniswap V3",
+      "address": "0x0b5e9c5c603b310563AD6f91A2817f49148221fe",
+      "contractName": "AchV3Router02NativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 2 Uniswap V4",
+      "address": "0xB131a72daa17c072Ea7819E60991F22b4B8D7063",
+      "contractName": "AchV4Adapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 3 AchSwap V2",
+      "address": "0x4d6F3B4F9d458D721545b2B870C59A7649304d6b",
+      "contractName": "AchV2NativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 8 AchSwap V3",
+      "address": "0x121091C3748AD9e14d8d60c69e8943fE7d1f27Fd",
+      "contractName": "AchV3NativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 9 Synthra V3",
+      "address": "0x573d00726A0d1308fEf99d330acC6152a17B1a11",
+      "contractName": "AchV3Router02NativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Adapter 11 UnitFlow V3",
+      "address": "0xa780116bF3De4F4894A3b925bA0DC39201DEf391",
+      "contractName": "AchV3LegacyQuoterNativeTokenAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "AchRouteExecutor",
+      "address": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "contractName": "AchRouteExecutor",
+      "status": "verified"
+    },
+    {
+      "label": "Route UNISWAP_V2",
+      "address": "0x6E09bA0f592B5b5FCf68345543fC14493D248006",
+      "contractName": "AchV2ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route UNISWAP_V4",
+      "address": "0xC3d0C39A45db9f5Cae45015d290533Ddbbf9E4d5",
+      "contractName": "AchV4ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route ACHSWAP_V2",
+      "address": "0x50aE6e6D358167b252186d400f0449f6823A7144",
+      "contractName": "AchV2ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route UNISWAP_V3",
+      "address": "0x87B23C9160F919ef5AcCB156740bB2d33Cb44F35",
+      "contractName": "AchV3ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route ACHSWAP_V3",
+      "address": "0x536598BA24D45597c36E0D93D37E3220258fe1BB",
+      "contractName": "AchV3ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route SYNTHRA_V3",
+      "address": "0x377e0233C3279812C29eDCef086664cc210269B5",
+      "contractName": "AchV3ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route UNITFLOW_V3",
+      "address": "0xf808A11DFa2D9488f815Fe1Da64e274aba053B6D",
+      "contractName": "AchV3ExecutionAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "Route NATIVE_ALIAS",
+      "address": "0x4c736E45d92b49Bc998D5407B63F4cd818809460",
+      "contractName": "AchNativeAliasAdapter",
+      "status": "verified"
+    },
+    {
+      "label": "AchSponsoredExecutorV3 (NEW)",
+      "address": "0x5D5B486D032Da0B9d02651375CEe1107D40bef0b",
+      "contractName": "AchSponsoredExecutorV3",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "npurgijtt3b8bjyftcv599k2nkdjk2nyprhkkejjk2cfv6ruge",
+      "input": "artifacts/build-info (this checkout; reproduces exactly)"
+    },
+    {
+      "label": "AchSponsoredExecutor v2 (retired)",
+      "address": "0x114FFB915eF00173D1c986c6FF5d445175622442",
+      "contractName": "AchSponsoredExecutor",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "8xiigu2rhdz4tthxhpn937cjnuqhxnjg34eqpayznmcvavprqz",
+      "input": "reports/verification-inputs/AchSponsoredExecutorV2-deployed-input.json"
+    },
+    {
+      "label": "AchSponsoredExecutor v1 (retired)",
+      "address": "0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d",
+      "contractName": "AchSponsoredExecutor",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "rg4wm2vawldktjus1pps98qnmfv7ar6ziqxtc6gcvndcntkhbh",
+      "input": "reports/verification-inputs/AchSponsoredExecutorV1-deployed-input.json"
+    }
+  ]
+}

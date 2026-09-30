@@ -114,10 +114,10 @@ Body `{ mode: "sponsored", order, signature }`. Before simulating it checks: inp
 - `scripts/verify-sponsored-v3-fork.js` on an Arc mainnet fork with the **real Permit2** and real EURC: digest and domain match, exact pull, no dust, approval reset, replay, tamper and cancel all rejected.
 - Deploy rehearsed on a fork, then deployed (2,410,437 gas).
 - `scripts/verify-sponsored-v3-deployment.js`: the deploy transaction's input equals the artifact's creation bytecode plus the Permit2 argument byte for byte, and the live runtime equals the artifact's runtime with the Permit2 immutable filled (runtime hash `0x105b9382ca96cddf71c425ede9436a695987dc2a6ca92db621fe91d5d626e0b3`, solc 0.8.24, via-IR, optimizer 200, cancun).
+- Source verified on https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b ("Pass - Verified", Standard JSON from this checkout's build). The retired v2 and v1 executors are verified too.
 - App side, read-only against the live executor (`npm run gasless:check`): the executor's lists equal the app config, the wallet digest equals `signingDigest`, a correctly signed order clears the executor and Permit2's signature check, and tampering, a non-relayer and `0x3600` output are refused, while an unlisted output token is accepted.
 
 ## Still to do
 
 - One small live gasless swap per route (Kyber, LI.FI, AchSwap) and per input (USDC, EURC, cirBTC). **The USDC (`0x3600`) leg can only be proven live**: it is an Arc precompile that a local fork does not emulate.
 - Owner actions: pause the unused v2 executor and remove its relayers; optionally transfer V3 ownership to the Safe.
-- Explorer source verification.

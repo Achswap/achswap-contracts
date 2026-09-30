@@ -84,5 +84,12 @@
     "immutableSlotsFilled": 6,
     "gasUsed": "2410437",
     "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "explorerVerification": {
+    "explorer": "https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b#code",
+    "result": "Pass - Verified",
+    "guid": "npurgijtt3b8bjyftcv599k2nkdjk2nyprhkkejjk2cfv6ruge",
+    "verifiedAt": "2026-09-30",
+    "input": "Standard JSON from artifacts/build-info of this checkout (creation code matches the deploy tx exactly)"
   }
 }

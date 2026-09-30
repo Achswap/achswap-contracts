@@ -9,7 +9,20 @@ Deployment records: `achswap-agg/deployments/arcMainnet-aggregator-v3.json`,
 
 Explorer links below point at the official explorer (`explorer.arc.io`).
 
-## Verification status (2026-09-17)
+## Verification status (2026-09-30)
+
+All 34 AchSwap contract addresses on Arc Mainnet are source-verified on
+https://arc.etherscan.io. That covers the V2/V3 forks, the aggregator core, the active
+adapters, the periphery, the route executor and its adapters, and all three sponsored
+executors. The check was a live Etherscan `getsourcecode` for every address; results
+are in `achswap-agg/reports/etherscan-verification-2026-09-30.json`.
+The 2026-09-30 additions were AchSponsoredExecutorV3, AchMultiHopRouter and the
+retired v2/v1 sponsored executors. Each input was first compiled and matched against
+its deployment transaction byte for byte. The multi-hop router and v2 executor
+were compiled from LF sources, while this checkout is CRLF; the v1 source was never
+committed. Their exact inputs are in `achswap-agg/reports/verification-inputs/`.
+
+### Earlier status (2026-09-17)
 
 The original 19 contracts show source + ABI on the explorer:
 **13 full match**, **6 partial match**.
@@ -23,7 +36,7 @@ On 2026-09-17 UnitFlow V3 was redeployed and the aggregator migrated from slot 1
 (`0x93379541341480be03aE3E180B33cbF80E3453C3`) to slot 11
 (`0xa780116bF3De4F4894A3b925bA0DC39201DEf391`); the new adapter is bytecode-hash
 recorded in `achswap-agg/deployments/arcMainnet-unitflow_v3-factory-migration.json`
-and awaits explorer source publication.
+and is now source-verified (see above).
 
 ## AchSwap V2 fork
 
@@ -131,7 +144,7 @@ Deployment tx `0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde2
 Inputs: EURC, cirBTC, USDC `0x3600`. Outputs: not allowlisted (USDC output is `address(0)`).
 Targets and approval spenders: KyberSwap `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`, LI.FI `0xA4072583658Fae592A3506A42431cb6316a8d40b`, AchSwap execution router `0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA`.
 Relayers: `0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC`, `0x6e0df2d65d309b55B217B5237657302386E75584`.
-Bytecode: creation input and runtime match this checkout's artifact exactly (runtime hash `0x105b9382ca96cddf71c425ede9436a695987dc2a6ca92db621fe91d5d626e0b3`).
+Bytecode: creation input and runtime match this checkout's artifact exactly (runtime hash `0x105b9382ca96cddf71c425ede9436a695987dc2a6ca92db621fe91d5d626e0b3`). Source verified on arc.etherscan.io ("Pass - Verified").
 All 11 configuration transactions are in `achswap-agg/deployments/arcMainnet-sponsored-executor-v3.json`; design and signing shape in `achswap-agg/docs/sponsored-executor-v3.md`.
 Superseded (unused by the app): v2 `0x114FFB915eF00173D1c986c6FF5d445175622442`, v1 `0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d`.
 
