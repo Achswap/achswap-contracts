@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "release": "lunya-adapter-v1",
+  "chainId": 5042,
+  "executor": "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "configDelaySeconds": "172800",
+  "lunya": {
+    "factory": "0x711492DF23F320745de6fD7f0ab9564FDBfeA016",
+    "callbackSelector": "0xd9c40d3a",
+    "pools": [
+      {
+        "token0": "0x3600000000000000000000000000000000000000",
+        "token1": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+        "poolType": 0,
+        "pool": "0x97b08860eda601754a5f09cc440a30a854169e8c"
+      },
+      {
+        "token0": "0x171A4217b86A807A64eB94757Db6849fb4bDbAA0",
+        "token1": "0x3600000000000000000000000000000000000000",
+        "poolType": 0,
+        "pool": "0xf098c81c0bb583da23d30b3372f1c505499e1746"
+      }
+    ]
+  },
+  "contract": {
+    "id": 17,
+    "contractName": "AchLunyaPoolExecutionAdapter",
+    "fullyQualifiedName": "src/execution/AchLunyaPoolExecutionAdapter.sol:AchLunyaPoolExecutionAdapter",
+    "address": "0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36",
+    "args": [
+      "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8",
+      "0x711492DF23F320745de6fD7f0ab9564FDBfeA016",
+      "0xd9c40d3a"
+    ],
+    "transactionHash": "0x54a7a31a95d852d873a2ca229af780ed17bf7b38cb8a792742a1fc5b4ffe4019",
+    "blockNumber": 23564104,
+    "gasUsed": "867955",
+    "runtimeCodeHash": "0x4c7dc3affb39d3a375fd372a861ec481e6453ca71ca0e13fac362aaa1d97d454",
+    "runtimeMatchesArtifact": true,
+    "solcLongVersion": "0.8.24+commit.e11b9ed9",
+    "schedule": {
+      "tx": "0x9a106b0cc90e8032458ec3c237d59968d818c2668d4534f22fa2b71380703425",
+      "block": 23564110,
+      "validAt": 1790956869,
+      "validAtIso": "2026-10-02T16:01:09.000Z"
+    },
+    "explorerVerification": {
+      "guid": "qymuuqabjgkretuzts4ihrrnjwehj56tip9kkvxzdgbjszdiax",
+      "result": "Pass - Verified",
+      "at": "2026-09-30T16:01:56.547Z"
+    }
+  }
+}

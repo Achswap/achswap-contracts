@@ -3,7 +3,7 @@
   "explorer": "https://arc.etherscan.io",
   "checkedAt": "2026-09-30",
   "method": "Etherscan v2 getsourcecode for every address; each newly verified contract was first compiled from its input and matched against its deployment transaction byte for byte",
-  "note": "The multi-hop router and v2 executor inputs differ from this checkout only in line endings (compiled from LF sources; the working tree is CRLF). The v1 executor source was never committed; its input comes from the build that deployed it. Adapters 14/15/16 (direct-pool) added and verified 2026-09-30; live sweep: 37/37 verified.",
+  "note": "The multi-hop router and v2 executor inputs differ from this checkout only in line endings (compiled from LF sources; the working tree is CRLF). The v1 executor source was never committed; its input comes from the build that deployed it. Adapters 14/15/16 (direct-pool) and 17 (Lunya) added and verified 2026-09-30; live sweep: 38/38 verified.",
   "contracts": [
     {
       "label": "AchSwapV2Factory",
@@ -247,6 +247,15 @@
       "verifiedOn": "2026-09-30",
       "guid": "ugu6lasgw3sfusj8bqwq2c84a2qx4yrnb2brqhyprbxppelvx9",
       "input": "build-info used for deployment (deployments/arcMainnet-direct-adapters.json)"
+    },
+    {
+      "label": "Route 17 AchLunyaPoolExecutionAdapter",
+      "address": "0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36",
+      "contractName": "AchLunyaPoolExecutionAdapter",
+      "status": "verified",
+      "verifiedOn": "2026-09-30",
+      "guid": "qymuuqabjgkretuzts4ihrrnjwehj56tip9kkvxzdgbjszdiax",
+      "input": "build-info used for deployment (deployments/arcMainnet-lunya-adapter.json)"
     }
   ]
 }

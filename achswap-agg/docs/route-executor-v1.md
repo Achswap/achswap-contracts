@@ -25,8 +25,9 @@ The public deployment journal is `deployments/arcMainnet-route-executor-v1.json`
 | 14 | V2 pairs, direct (5 factories) | 0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63 (scheduled 2026-09-30, activatable after 2026-10-02 08:56 UTC) |
 | 15 | V3 + Slipstream pools, direct (12 factories) | 0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f (scheduled, same window) |
 | 16 | Uniswap V4, any hook with owner deny-list | 0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61 (scheduled, same window) |
+| 17 | Lunya pools, direct | 0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36 (scheduled 2026-09-30, activatable after 2026-10-02 16:01 UTC) |
 
-Adapters 14-16 are described in [direct-pool-adapters.md](direct-pool-adapters.md). Since 2026-09-30 the sponsored executor
+Adapters 14-17 are described in [direct-pool-adapters.md](direct-pool-adapters.md). Since 2026-09-30 the sponsored executor
 (`AchSponsoredExecutorV3`) may target and approve this executor, so router plans can also run gasless.
 
 ## Execution boundary

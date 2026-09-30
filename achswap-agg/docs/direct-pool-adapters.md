@@ -1,11 +1,13 @@
-# Direct-pool execution adapters (route executor ids 14, 15, 16)
+# Direct-pool execution adapters (route executor ids 14, 15, 16, 17)
 
 Deployed on Arc mainnet 2026-09-30 and scheduled on `AchRouteExecutor`
-`0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8`. Activatable after **2026-10-02 08:56 UTC**
-(the executor's `CONFIG_DELAY`); activation is permissionless:
+`0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8`. Activatable once the executor's `CONFIG_DELAY`
+has passed: 14-16 after **2026-10-02 08:56 UTC**, 17 after **2026-10-02 16:01 UTC**.
+Activation is permissionless:
 
 ```
-ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet
+ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet   # 14-16
+ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-lunya-adapter.js --network arcMainnet     # 17
 ```
 
 | Id | Contract | Address | Covers |
@@ -13,8 +15,10 @@ ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --networ
 | 14 | `AchV2PairExecutionAdapter` | `0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63` | Uniswap V2, AchSwap V2, V2 forks 0x942b / 0x96e4 / 0x3648 (all 0.3%) |
 | 15 | `AchV3PoolExecutionAdapter` | `0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f` | Uniswap V3, AchSwap V3, Synthra V3 (2 factories), UnitFlow V3, V3 forks 0x3890 / 0x7282 / 0xb09f, Slipstream 0xb89d / 0xc481 / 0xaa58 / 0x0462 |
 | 16 | `AchV4HookExecutionAdapter` | `0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61` | Uniswap V4 pools with or without hooks |
+| 17 | `AchLunyaPoolExecutionAdapter` | `0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36` | Lunya pools (factory `0x711492DF23F320745de6fD7f0ab9564FDBfeA016`) |
 
-Record: `deployments/arcMainnet-direct-adapters.json`. Config: `scripts/direct-adapter-config.js`.
+Records: `deployments/arcMainnet-direct-adapters.json` (14-16), `deployments/arcMainnet-lunya-adapter.json` (17).
+Config: `scripts/direct-adapter-config.js`.
 
 ## Why
 
@@ -26,7 +30,7 @@ contract and saves the router hop and approval.
 
 ## Design and trust boundaries
 
-Common to all three (from `ExecutionAdapterBase`): only the executor calls them, the recipient
+Common to all four (from `ExecutionAdapterBase`): only the executor calls them, the recipient
 is always the executor, the input must be prefunded and consumed exactly, and the output is
 measured at the executor.
 
@@ -51,6 +55,16 @@ swap; one that takes a cut of the output reduces the measured output, which the 
 net minimum bounds. Which hooks the router actually quotes is decided off chain (exact models
 only). Owner: `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`; renunciation disabled.
 
+**17, Lunya pools.** Payload `abi.encode(address factory, uint8 poolType)`. The pool is the
+configured factory's own `getPool(token0, token1, poolType)` (0 concentrated, 1 constant
+product, 2 stable); any other factory or a higher type resolves to nothing. Lunya's swap has
+Uniswap V3's shape under its own callback (`0xd9c40d3a`), and the callback defences are those
+of 15: that selector only, only from the pool being swapped, only once, only during that swap,
+and the input is paid only when the pool asks for all of it and paid out. Factory and selector
+are immutables. Lunya charges its fee in one configured token (`feeToken`: the input, token0
+or token1), so on some pools the fee comes off each step's output; the router models that per
+tick step and does not quote stable pools.
+
 What a malicious factory could do if it were ever configured: fake state to attract routes,
 then deliver too little, which the executor's net minimum reverts. It cannot take funds beyond
 the step being executed, and the listed factories were each fingerprinted before inclusion.
@@ -72,4 +86,12 @@ the step being executed, and the listed factories were each fingerprinted before
 - Preview simulations (router routes with 14-16 injected into the real executor via state
   overrides) reproduced the quoted output to the unit and beat or matched KyberSwap on 6 of 9
   test trades (the rest within 0.1 bp).
-- Source verified on arc.etherscan.io.
+- Lunya (17): `test/lunya-adapter.test.js` (5): exact input on both pool types, both
+  directions and repeated swaps; rejected callers, recipients, factories, pool types, payloads
+  and value; every callback defence (wrong sender, a pool calling outside its swap, wrong or
+  another fork's selector, replay, partial fill, sign flip, missing callback); configuration
+  checks; and a split route through Lunya and a V3 pool on the executor with one fee. Live,
+  pre-deployment: `LiveLunyaHarness` created the adapter inside `eth_call` against both live
+  Lunya pools (USDC/EURC, cirBTC/USDC): 16 of 16 swaps, both directions, paid exactly the
+  pool's own quote. The router's Lunya model matched the pools on 89 of 89 live samples.
+- Source verified on arc.etherscan.io (all four).

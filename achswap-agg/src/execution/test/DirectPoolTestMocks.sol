@@ -16,6 +16,18 @@ contract MockSpacingPoolFactory {
     }
 }
 
+/// @dev Lunya-style factory: one pool per sorted pair and pool type.
+contract MockLunyaFactory {
+    mapping(bytes32 => address) public pools;
+    function setPool(address tokenA, address tokenB, uint8 poolType, address pool) external {
+        (address t0, address t1) = tokenA < tokenB ? (tokenA, tokenB) : (tokenB, tokenA);
+        pools[keccak256(abi.encode(t0, t1, poolType))] = pool;
+    }
+    function getPool(address tokenA, address tokenB, uint8 poolType) external view returns (address) {
+        return pools[keccak256(abi.encode(tokenA, tokenB, poolType))];
+    }
+}
+
 /// @dev Concentrated-liquidity pool that pays 2x the consumed input and calls back under a
 ///      configurable selector. Modes exercise the adapter's callback defences.
 contract MockDirectCLPool {

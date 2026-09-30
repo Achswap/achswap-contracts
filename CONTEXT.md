@@ -4,6 +4,8 @@
 
 Direct-pool adapters deployed and scheduled on `AchRouteExecutor` (activatable after 2026-10-02 08:56 UTC; `ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet`, permissionless): 14 `AchV2PairExecutionAdapter` `0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63`, 15 `AchV3PoolExecutionAdapter` `0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f`, 16 `AchV4HookExecutionAdapter` `0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61`. All source-verified. Design and evidence: `achswap-agg/docs/direct-pool-adapters.md`. Read-only `AchPoolLens` (`src/lens/`) is never deployed; the router injects it with eth_call state overrides.
 
+Lunya adapter deployed and scheduled the same day as id 17: `AchLunyaPoolExecutionAdapter` `0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36` (Lunya factory `0x711492DF23F320745de6fD7f0ab9564FDBfeA016`, callback `0xd9c40d3a`), activatable after 2026-10-02 16:01 UTC with `ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-lunya-adapter.js --network arcMainnet` (permissionless). Source-verified; record `achswap-agg/deployments/arcMainnet-lunya-adapter.json`. `AchPoolLens` gained `readCLRaw` (Lunya's tick bitmap is indexed by raw tick, not tick / spacing) and `readLunya` (fee, fee token, plugin halt state).
+
 Configuration: `AchSponsoredExecutorV3` now targets and approves `AchRouteExecutor` (gasless router plans); `AchFeeController.transferFeeRecipient(Safe 0x0dbd…BCf0)` sent, **the Safe still has to call `acceptFeeRecipient()`**. `AchRouteExecutor` already pays its 25 bps to the Safe. Record: `achswap-agg/deployments/arcMainnet-router-release-config.json`.
 
 ## Gasless V3 live — 2026-09-30

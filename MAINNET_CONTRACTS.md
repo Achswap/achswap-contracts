@@ -11,7 +11,7 @@ Explorer links below point at the official explorer (`explorer.arc.io`).
 
 ## Verification status (2026-09-30)
 
-All 37 AchSwap contract addresses on Arc Mainnet (including the direct-pool adapters 14/15/16) are source-verified on
+All 38 AchSwap contract addresses on Arc Mainnet (including the direct-pool adapters 14/15/16 and the Lunya adapter 17) are source-verified on
 https://arc.etherscan.io. That covers the V2/V3 forks, the aggregator core, the active
 adapters, the periphery, the route executor and its adapters, and all three sponsored
 executors. The check was a live Etherscan `getsourcecode` for every address; results
@@ -155,6 +155,7 @@ measured final output, the user's net minimum enforced on chain.
 | 14 | AchV2PairExecutionAdapter (direct V2 pairs) | `0x2D3C6053E69c130a868e82Dbf3833fBeF9fE7C63` | scheduled, activatable after 2026-10-02 08:56 UTC |
 | 15 | AchV3PoolExecutionAdapter (direct V3 + Slipstream pools) | `0x62a4dcb6D7cbD6eC0d43565dBfd18D4431c3a58f` | scheduled, activatable after 2026-10-02 08:56 UTC |
 | 16 | AchV4HookExecutionAdapter (V4, any hook, owner deny-list) | `0x04732F7ACED4ddb0dfa4e10Af02356b8a2b17f61` | scheduled, activatable after 2026-10-02 08:56 UTC |
+| 17 | AchLunyaPoolExecutionAdapter (direct Lunya pools) | `0xEB4b84fFa5943b3b9904a4c78fC712f476C52b36` | scheduled, activatable after 2026-10-02 16:01 UTC |
 
 Direct-pool adapters (2026-09-30): deploy txs `0x90ab58ca9b0c9f7ca38661512c5aed23b6597fdbf907278022a0c0e4a1911f05` (14, block 23513909),
 `0x32cb45539cd8ea9dd10de39dc70409d028560698a023dba04356e9c189ff76a3` (15, block 23513914),
@@ -165,6 +166,13 @@ Factories, fees and callback selectors (fingerprinted on live pools) are in `ach
 the record is `achswap-agg/deployments/arcMainnet-direct-adapters.json`; design in `achswap-agg/docs/direct-pool-adapters.md`.
 Activation is permissionless once the delay has passed:
 `ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-direct-adapters.js --network arcMainnet`.
+
+Lunya adapter (2026-09-30): deploy tx `0x54a7a31a95d852d873a2ca229af780ed17bf7b38cb8a792742a1fc5b4ffe4019` (block 23564104),
+schedule tx `0x9a106b0cc90e8032458ec3c237d59968d818c2668d4534f22fa2b71380703425` (block 23564110). Constructor args
+`(executor, Lunya factory 0x711492DF23F320745de6fD7f0ab9564FDBfeA016, callback selector 0xd9c40d3a)`; runtime bytecode equals
+the artifact (immutables masked) and `executor()`, `factory()`, `callbackSelector()` read back as configured.
+Record `achswap-agg/deployments/arcMainnet-lunya-adapter.json`. Activation, permissionless after 2026-10-02 16:01 UTC:
+`ACTIVATE=YES LIVE=YES npx hardhat run scripts/deploy-lunya-adapter.js --network arcMainnet`.
 
 Release configuration (2026-09-30, `achswap-agg/deployments/arcMainnet-router-release-config.json`):
 - AchSponsoredExecutorV3 `addTarget(AchRouteExecutor)` `0x4f0e8dbf18997f2933841e47e772f59bcd0fd9227e14b170ba1ba2c18716057e` and
@@ -194,6 +202,7 @@ Uniswap V2 factory `0x89e5DB8B5aA49aA85AC63f691524311AEB649eba`, router `0x1f7d7
 V3 factory `0xf0db7b58379503491d857dB50AC9ece64c653918`, SwapRouter02 `0x53BF6B0684Ec7eF91e1387Da3D1a1769bC5A6F77`,
 QuoterV2 `0x7DfD4F31be6814D2906BDE155c3e1B146EAc1468`;
 V4 PoolManager `0x8366a39CC670B4001A1121B8F6A443A643e40951`;
+Lunya factory `0x711492DF23F320745de6fD7f0ab9564FDBfeA016`;
 Permit2 `0x000000000022D473030F116dDEE9F6B43aC78BA3`;
 WETH9 / UnsupportedProtocol `0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f`.
 

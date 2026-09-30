@@ -64,10 +64,17 @@ contract AchPoolLens is IUnlockCallback {
 
     function readCL(address[] calldata pools, uint256 maxWords) external view returns (bytes[] memory out) {
         out = new bytes[](pools.length);
-        for (uint256 i; i < pools.length; ++i) out[i] = _readCL(pools[i], maxWords);
+        for (uint256 i; i < pools.length; ++i) out[i] = _readCL(pools[i], maxWords, false);
     }
 
-    function _readCL(address pool, uint256 maxWords) private view returns (bytes memory) {
+    /// @notice readCL for pools whose tick bitmap is indexed by the raw tick (word = tick >> 8)
+    ///         instead of tick / tickSpacing, e.g. Lunya's concentrated pools.
+    function readCLRaw(address[] calldata pools, uint256 maxWords) external view returns (bytes[] memory out) {
+        out = new bytes[](pools.length);
+        for (uint256 i; i < pools.length; ++i) out[i] = _readCL(pools[i], maxWords, true);
+    }
+
+    function _readCL(address pool, uint256 maxWords, bool rawBitmap) private view returns (bytes memory) {
         Header memory h;
         (bool ok, bytes memory r) = pool.staticcall(abi.encodeWithSelector(0x3850c7bd)); // slot0()
         if (!ok || r.length < 64) return _pack(h, new int24[](0), new uint256[](0));
@@ -89,7 +96,8 @@ contract AchPoolLens is IUnlockCallback {
         h.liquidity = uint128(liquidity);
         h.fee = uint24(fee);
         h.tickSpacing = int24(spacing);
-        (h.wordLo, h.wordHi, h.status) = _wordRange(h.tick, h.tickSpacing, maxWords);
+        int24 unit = rawBitmap ? int24(1) : h.tickSpacing; // ticks per bitmap position
+        (h.wordLo, h.wordHi, h.status) = _wordRange(h.tick, unit, maxWords);
 
         uint256 words = uint256(int256(h.wordHi) - int256(h.wordLo) + 1);
         uint256[] memory bitmaps = new uint256[](words);
@@ -109,7 +117,7 @@ contract AchPoolLens is IUnlockCallback {
             while (bits != 0) {
                 uint256 bit = _lsb(bits);
                 bits &= bits - 1;
-                int24 t = int24((int256(h.wordLo) + int256(w)) * 256 + int256(bit)) * h.tickSpacing;
+                int24 t = int24((int256(h.wordLo) + int256(w)) * 256 + int256(bit)) * unit;
                 (ok, r) = pool.staticcall(abi.encodeWithSelector(0xf30dba93, t)); // ticks(int24)
                 if (!ok || r.length < 64) { h.status = 0; return _pack(h, new int24[](0), new uint256[](0)); }
                 (uint256 gross, int256 net) = abi.decode(r, (uint256, int256));
@@ -120,6 +128,41 @@ contract AchPoolLens is IUnlockCallback {
             }
         }
         return _pack(h, ticks, infos);
+    }
+
+    // ── Lunya (Arc): what the next swap is charged ───────────────────────────────────────
+
+    /// @notice Per Lunya pool: the fee the next swap pays in pips (slot0's, or the plugin's
+    ///         currentFee() when the plugin has DYNAMIC_FEE), the fee token (0 the input, 1 token0,
+    ///         2 token1; 255 when the pool is unreadable), and whether the plugin's beforeSwap would
+    ///         revert (a SecurityModule status other than Active halts trading).
+    function readLunya(address[] calldata pools)
+        external view returns (uint256[] memory fee, uint256[] memory feeToken, bool[] memory halted)
+    {
+        fee = new uint256[](pools.length);
+        feeToken = new uint256[](pools.length);
+        halted = new bool[](pools.length);
+        for (uint256 i; i < pools.length; ++i) {
+            address pool = pools[i];
+            (bool ok, bytes memory r) = pool.staticcall(abi.encodeWithSelector(0x3850c7bd)); // slot0()
+            (bool okToken, bytes memory rToken) = pool.staticcall(abi.encodeWithSelector(0x647846a5)); // feeToken()
+            if (!ok || r.length < 96 || !okToken || rToken.length < 32) { feeToken[i] = 255; continue; }
+            (,, uint256 slotFee) = abi.decode(r, (uint256, int256, uint256));
+            fee[i] = slotFee;
+            feeToken[i] = abi.decode(rToken, (uint256));
+            (ok, r) = pool.staticcall(abi.encodeWithSelector(0xef01df4f)); // plugin()
+            address plugin = ok && r.length >= 32 ? abi.decode(r, (address)) : address(0);
+            (ok, r) = pool.staticcall(abi.encodeWithSelector(0x581a7599)); // pluginConfig()
+            uint256 config = ok && r.length >= 32 ? abi.decode(r, (uint256)) : 0;
+            if (plugin == address(0) || config & ((1 << 2) | (1 << 10)) == 0) continue; // BEFORE_SWAP | DYNAMIC_FEE
+            if (config & (1 << 10) != 0) {
+                (ok, r) = plugin.staticcall(abi.encodeWithSignature("currentFee()"));
+                if (!ok || r.length < 32) { feeToken[i] = 255; continue; }
+                fee[i] = abi.decode(r, (uint256));
+            }
+            (ok, r) = plugin.staticcall(abi.encodeWithSignature("status()"));
+            halted[i] = ok && r.length >= 32 && abi.decode(r, (uint256)) != 0;
+        }
     }
 
     // ── Uniswap V4 through extsload ──────────────────────────────────────────────────────
