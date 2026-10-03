@@ -12,9 +12,10 @@
  * FFactory, asset VIRTUAL) and that slot 6 is empty. The record goes to
  * deployments/arcMainnet-virtuals-adapter.json. Source verification:
  *   RECORD=deployments/arcMainnet-virtuals-adapter.json ETHERSCAN_API_KEY=<key> node scripts/verify-aggregator.js
- * After activation, in the app (achswapv3-sponsored): shared/deployment-config.js
- * routeExecutor.adapters[6] = the address and 6 in adapterIds, then deploy the app. Its router
- * routes Virtuals only once the app lists the adapter.
+ * The app (achswapv3-sponsored) lists the adapter in shared/deployment-config.js
+ * (routeExecutor.adapters[6], 6 in adapterIds) since 2026-10-03; its router routes an adapter only
+ * while it is active on chain with that implementation, so Virtuals routes start within a minute of
+ * the activation, with no release.
  */
 
 const fs = require("fs");
@@ -104,7 +105,7 @@ async function main() {
     const receipt = await (await executor.activateAdapter(ADAPTER_ID)).wait();
     record.activation = { transactionHash: receipt.hash, blockNumber: receipt.blockNumber };
     fs.writeFileSync(RECORD, JSON.stringify(jsonable(record), null, 2) + "\n");
-    console.log(`adapter ${ADAPTER_ID} active (tx ${receipt.hash}). Now set adapters[6] = ${address} and add 6 to adapterIds in the app's shared/deployment-config.js, then deploy the app.`);
+    console.log(`adapter ${ADAPTER_ID} active (tx ${receipt.hash}). The app lists ${address} as adapter 6: its router routes Virtuals within a minute.`);
     return;
   }
 

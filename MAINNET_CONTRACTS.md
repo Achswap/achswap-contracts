@@ -27,9 +27,17 @@ operations: `achswap-agg/docs/aggregator.md`. Security review:
 | AchV4HookExecutionAdapter | 4 | `0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16` | `0x58d0b0ed683eec2923e58212e803b5bd6206521439f9931a4280646e5b917cba` (23596902) |
 | AchLunyaPoolExecutionAdapter | 5 | `0x4383d30E2EFb44aDB8Af8f05754963df93388c88` | `0x3163201b699bd39b10f0f3cb18c9cc8310b062fd37064355deae87d5dc14d924` (23596908) |
 
-Adapter 6, **AchVirtualsBondingAdapter** (Virtuals launch curves), is written and fork-tested but not
-deployed yet (2026-10-03): `achswap-agg/scripts/deploy-virtuals-adapter.js` deploys it, schedules it
-behind the two-day delay and records it in `achswap-agg/deployments/arcMainnet-virtuals-adapter.json`.
+Adapter 6, **AchVirtualsBondingAdapter** (Virtuals launch curves), deployed and scheduled on 2026-10-03:
+
+| Contract | Adapter id | Address | Deployment tx (block) |
+| --- | ---: | --- | --- |
+| AchVirtualsBondingAdapter | 6 (pending) | `0x416660F95772Eb502E1B3E18025477EAF551c106` | `0x89b9479e7f4d1efef7a26a5d882fe23c5fd3bee3d1c347b6d0d545b4dce38936` (23997536) |
+
+Scheduled by `0x59618ab6d9b6275ce47699cb67593d5ff52ea82f3e255cf6afbc83a9207b096b` (block 23997539); it can
+be activated from 2026-10-05 05:06:45 UTC (`activateAdapter(6)`, any key). Constructor
+`(executor, Bonding 0xe026…ecafa, FRouter 0xb0ca…5c1c89, FFactory 0x7841…2a955e, VIRTUAL 0x8c42…f842b7)`; runtime
+bytecode equals this checkout's build with immutables masked. Record:
+`achswap-agg/deployments/arcMainnet-virtuals-adapter.json`.
 
 Activation `0x26001dac844c56eb59fba7b21ae46fa02d99c5779a1e66a99a3ca509a9f5d427` (block 23596946).
 Constructor arguments: executor `(Safe, 25, 0x3600…0000, 10^12)`; alias `(executor, 0x3600…0000,

@@ -16,7 +16,7 @@ Arc mainnet (chain 5042). Record: `deployments/arcMainnet-aggregator.json`.
 | Adapter 3 · AchV3PoolExecutionAdapter | `0xb9b9Ab2daee19b4DD2aB3194ae578605A5F4bffD` |
 | Adapter 4 · AchV4HookExecutionAdapter | `0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16` |
 | Adapter 5 · AchLunyaPoolExecutionAdapter | `0x4383d30E2EFb44aDB8Af8f05754963df93388c88` |
-| Adapter 6 · AchVirtualsBondingAdapter | Not deployed yet (2026-10-03): `scripts/deploy-virtuals-adapter.js`, see [Operations](#operations) |
+| Adapter 6 · AchVirtualsBondingAdapter | `0x416660F95772Eb502E1B3E18025477EAF551c106`: scheduled 2026-10-03, activatable from 2026-10-05 05:06:45 UTC |
 
 All six are source-verified on arc.etherscan.io (exact match, constructor arguments included) and
 their runtime bytecode equals this checkout's build with immutables masked
@@ -81,7 +81,7 @@ Step payloads:
 | 3 | AchV3PoolExecutionAdapter | `abi.encode(address factory, int24 key)` | The factory's own `getPool` for the sorted pair and key: the fee for fee-keyed factories (Uniswap V3 and forks), the tick spacing for Slipstream. |
 | 4 | AchV4HookExecutionAdapter | `abi.encode(PoolKey key, bool zeroForOne, uint160 priceLimit, bytes hookData)` | Uniswap V4 pools with or without hooks, through the PoolManager's unlock/settle/take flow. |
 | 5 | AchLunyaPoolExecutionAdapter | `abi.encode(address factory, uint8 poolType)` | The Lunya factory's own `getPool(token0, token1, poolType)`. |
-| 6 | AchVirtualsBondingAdapter (not deployed yet) | `abi.encode(address bonding)` | Virtuals launch curves: a launch token against VIRTUAL, through Virtuals' own Bonding `buy`/`sell`, while the curve exists in the configured factory. |
+| 6 | AchVirtualsBondingAdapter (scheduled) | `abi.encode(address bonding)` | Virtuals launch curves: a launch token against VIRTUAL, through Virtuals' own Bonding `buy`/`sell`, while the curve exists in the configured factory. |
 
 Configured factories (fees and callback selectors were fingerprinted on live pools before
 inclusion; `scripts/direct-adapter-config.js`):

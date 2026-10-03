@@ -386,6 +386,48 @@
         "tx": "0x5b86485070a62513f0b8ddee984d3ae2c0d2c2780b9a958f958dd55bb0f7b009",
         "block": 23598031
       }
+    ],
+    "retire": [
+      {
+        "action": "gasless removeTarget(0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8)",
+        "tx": "0xe334da7ce5b6f44e1736039806d9cab54dd6003bef61b114a996a0a5bd130f61",
+        "block": 23997599
+      },
+      {
+        "action": "gasless removeApprovalTarget(0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8)",
+        "tx": "0x43562f26459e61585195e29adc1ad933a0d6444027a3950967a27e91eec5688f",
+        "block": 23997602
+      },
+      {
+        "action": "gasless removeTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+        "tx": "0x131baccb06d7c3fe264b0d292262467471d5eb927ffc71b47b92be5d8ad8cfb5",
+        "block": 23997605
+      },
+      {
+        "action": "gasless removeApprovalTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+        "tx": "0x2dba11f5a22b16c6eb295109fe111a88f875712b1284ec97264b2bc55d830940",
+        "block": 23997608
+      },
+      {
+        "action": "pause old route executor (0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8)",
+        "tx": "0x6e2d1dfe6b6fb6cf8c7fc68131f8b235ede3e7854fed6c7e4b6178110685c1f5",
+        "block": 23997611
+      },
+      {
+        "action": "pause legacy execution router (0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+        "tx": "0x45e9ab24ea03519acc0ed3895a819005b8fecf482887a25c4e719a095abc0046",
+        "block": 23997614
+      },
+      {
+        "action": "pause sponsored executor v2 (0x114FFB915eF00173D1c986c6FF5d445175622442)",
+        "tx": "0x7b27e6c506309ca291822b4490d0406ab0a56d0cc82190e28b3ed50c262f2c37",
+        "block": 23997617
+      },
+      {
+        "action": "pause sponsored executor v1 (0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d)",
+        "tx": "0x78158fbdb43dd3ca674169e0194e96daee3f341c1f971e0f5e3fdeb9297e47a4",
+        "block": 23997620
+      }
     ]
   }
 }
