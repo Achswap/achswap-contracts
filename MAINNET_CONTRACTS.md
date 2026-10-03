@@ -27,6 +27,10 @@ operations: `achswap-agg/docs/aggregator.md`. Security review:
 | AchV4HookExecutionAdapter | 4 | `0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16` | `0x58d0b0ed683eec2923e58212e803b5bd6206521439f9931a4280646e5b917cba` (23596902) |
 | AchLunyaPoolExecutionAdapter | 5 | `0x4383d30E2EFb44aDB8Af8f05754963df93388c88` | `0x3163201b699bd39b10f0f3cb18c9cc8310b062fd37064355deae87d5dc14d924` (23596908) |
 
+Adapter 6, **AchVirtualsBondingAdapter** (Virtuals launch curves), is written and fork-tested but not
+deployed yet (2026-10-03): `achswap-agg/scripts/deploy-virtuals-adapter.js` deploys it, schedules it
+behind the two-day delay and records it in `achswap-agg/deployments/arcMainnet-virtuals-adapter.json`.
+
 Activation `0x26001dac844c56eb59fba7b21ae46fa02d99c5779a1e66a99a3ca509a9f5d427` (block 23596946).
 Constructor arguments: executor `(Safe, 25, 0x3600…0000, 10^12)`; alias `(executor, 0x3600…0000,
 10^12)`; V2 pairs `(executor, 5 factories, 997/1000 each)`; concentrated pools `(executor, 12

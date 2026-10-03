@@ -16,6 +16,7 @@ Arc mainnet (chain 5042). Record: `deployments/arcMainnet-aggregator.json`.
 | Adapter 3 · AchV3PoolExecutionAdapter | `0xb9b9Ab2daee19b4DD2aB3194ae578605A5F4bffD` |
 | Adapter 4 · AchV4HookExecutionAdapter | `0x74A60d5aAA7515b199Ce4aAd4E6D2eB7f25F0E16` |
 | Adapter 5 · AchLunyaPoolExecutionAdapter | `0x4383d30E2EFb44aDB8Af8f05754963df93388c88` |
+| Adapter 6 · AchVirtualsBondingAdapter | Not deployed yet (2026-10-03): `scripts/deploy-virtuals-adapter.js`, see [Operations](#operations) |
 
 All six are source-verified on arc.etherscan.io (exact match, constructor arguments included) and
 their runtime bytecode equals this checkout's build with immutables masked
@@ -80,6 +81,7 @@ Step payloads:
 | 3 | AchV3PoolExecutionAdapter | `abi.encode(address factory, int24 key)` | The factory's own `getPool` for the sorted pair and key: the fee for fee-keyed factories (Uniswap V3 and forks), the tick spacing for Slipstream. |
 | 4 | AchV4HookExecutionAdapter | `abi.encode(PoolKey key, bool zeroForOne, uint160 priceLimit, bytes hookData)` | Uniswap V4 pools with or without hooks, through the PoolManager's unlock/settle/take flow. |
 | 5 | AchLunyaPoolExecutionAdapter | `abi.encode(address factory, uint8 poolType)` | The Lunya factory's own `getPool(token0, token1, poolType)`. |
+| 6 | AchVirtualsBondingAdapter (not deployed yet) | `abi.encode(address bonding)` | Virtuals launch curves: a launch token against VIRTUAL, through Virtuals' own Bonding `buy`/`sell`, while the curve exists in the configured factory. |
 
 Configured factories (fees and callback selectors were fingerprinted on live pools before
 inclusion; `scripts/direct-adapter-config.js`):
@@ -90,6 +92,23 @@ inclusion; `scripts/direct-adapter-config.js`):
   callback selector.
 - **V4 (id 4):** the Uniswap V4 PoolManager `0x8366a39CC670B4001A1121B8F6A443A643e40951`.
 - **Lunya (id 5):** factory `0x711492DF23F320745de6fD7f0ab9564FDBfeA016`, callback `0xd9c40d3a`.
+- **Virtuals (id 6):** BondingV5 `0xe026b7f0fac92f611495fc482c6493b9955ecafa`, FRouterV3
+  `0xb0cae8fe86ad8b852bf93825bb878ea5c5af1c89`, FFactoryV3 `0x7841c01489be445dc038201f8d5d21b6052a955e`,
+  asset VIRTUAL `0x8c4252c87081c88c6ad57d6dd97e1cafebf842b7`. The deploy script checks that they are wired
+  to each other this way before deploying.
+
+### Virtuals curves (id 6)
+
+A Virtuals launch token trades against VIRTUAL on its own curve until it graduates to a Uniswap V2
+pair (adapter 2 then). The adapter only accepts a step whose payload is the configured Bonding
+address and whose tokens are VIRTUAL and a token with a curve in the configured factory. It
+approves the FRouter, which pulls the input, for exactly the input, calls Bonding's `buy` or `sell`
+with no minimum (the executor enforces the user's minimum on the final output), resets the
+approval to zero, requires the whole input consumed, and sends the measured output to the
+executor. Launch status, graduation and the taxes (1% each way, plus a decaying anti-sniper tax
+right after launch) are Bonding's: a curve that is not trading reverts there. The router quotes
+a curve only when it is trading, without anti-sniper tax, and never with a buy that would reach
+the graduation threshold.
 
 ### Callback safety (ids 3 and 5)
 
@@ -153,17 +172,26 @@ node scripts/verify-aggregator.js
 npx hardhat run scripts/check-aggregator-bytecode.js --network arcMainnet
 # Gasless executor wiring (STEP=CONNECT, default) and retirement of the previous stack (STEP=RETIRE)
 npx hardhat run scripts/configure-aggregator.js --network arcMainnet
+# Adapter 6 (Virtuals): deploy and schedule; two days later ACTIVATE=YES; dry run without LIVE=YES
+LIVE=YES npx hardhat run scripts/deploy-virtuals-adapter.js --network arcMainnet
+RECORD=deployments/arcMainnet-virtuals-adapter.json node scripts/verify-aggregator.js
+# Ownership to the treasury Safe (after anything that still needs the owner key)
+LIVE=YES npx hardhat run scripts/transfer-ownership-to-safe.js --network arcMainnet
 ```
 
-A fork rehearsal of the deployment runs on a local Arc fork with `FORK_ARC=1 ARC_RPC_URL=<rpc>
-LIVE=YES` and no `--network`.
+A fork rehearsal of any of these runs on a local Arc fork with `FORK_ARC=1 ARC_RPC_URL=<rpc>` and
+no `--network` (the deployment also needs `LIVE=YES` there). On a fork the scripts send as the
+owner by impersonation and write no deployment record. The app lists an adapter in its
+`shared/deployment-config.js` only after activation; its router routes an adapter only once listed.
 
 ## Tests
 
 `npx hardhat test` (live contracts only): executor accounting, fees, splits, reverts, reentrancy,
 timelocks and admin (`route-executor*.test.js`), every adapter including callback attacks and taxed
-tokens (`direct-pool-adapters.test.js`, `lunya-adapter.test.js`), the gasless executor and the native
-USDC helper. Before the release, the adapters were also created inside `eth_call` against live pools
+tokens (`direct-pool-adapters.test.js`, `lunya-adapter.test.js`, `virtuals-adapter.test.js`), the gasless
+executor and the native USDC helper. `virtuals-fork.test.js` (`FORK_ARC=1`) schedules and activates
+adapter 6 on an Arc fork and buys and sells a live launch token through the live executor: the
+output equals the curve's own `getAmountsOut`. Before the release, the adapters were also created inside `eth_call` against live pools
 (`src/execution/test/Live*Harness.sol`): every swap paid exactly the pool's own quote.
 
 ## Previous stack

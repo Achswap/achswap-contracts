@@ -11,6 +11,9 @@
  *   STEP=RETIRE LIVE=YES npx hardhat run scripts/configure-aggregator.js --network arcMainnet
  *
  * Without LIVE=YES both steps only print what they would send.
+ *
+ * Rehearsal on an Arc fork (no --network; sends as the owner, writes no record):
+ *   FORK_ARC=1 ARC_RPC_URL=https://rpc.mainnet.arc.io STEP=RETIRE npx hardhat run scripts/configure-aggregator.js
  */
 const fs = require("fs");
 const path = require("path");
@@ -18,6 +21,7 @@ const hre = require("hardhat");
 
 const { ethers } = hre;
 const RECORD = path.join(__dirname, "..", "deployments", "arcMainnet-aggregator.json");
+const OWNER = "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11";
 const SPONSORED_V3 = "0x5D5B486D032Da0B9d02651375CEe1107D40bef0b";
 const OLD_ROUTE_EXECUTOR = "0xcD1bc4f6A4448FeA4DE51410D3b571732FE55Af8";
 const LEGACY_EXECUTION_ROUTER = "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA";
@@ -38,8 +42,15 @@ async function main() {
   const live = process.env.LIVE === "YES";
   const step = (process.env.STEP || "CONNECT").toUpperCase();
   if (!["CONNECT", "RETIRE"].includes(step)) throw new Error("STEP must be CONNECT or RETIRE");
-  if ((await ethers.provider.getNetwork()).chainId !== 5042n) throw new Error("expected Arc mainnet (5042)");
-  const [signer] = await ethers.getSigners();
+  const isFork = hre.network.name === "hardhat";
+  let [signer] = await ethers.getSigners();
+  if (isFork) {
+    await hre.network.provider.send("evm_mine", []); // a fork of Arc needs a local block before any call
+    await hre.network.provider.send("hardhat_impersonateAccount", [OWNER]);
+    await hre.network.provider.send("hardhat_setBalance", [OWNER, "0x3635C9ADC5DEA00000"]);
+    signer = await ethers.getSigner(OWNER);
+  }
+  if ((await ethers.provider.getNetwork()).chainId !== 5042n) throw new Error("expected Arc mainnet (5042) or an Arc fork");
   const record = JSON.parse(fs.readFileSync(RECORD, "utf8"));
   const executor = record.contracts.executor.address;
   const sponsored = new ethers.Contract(SPONSORED_V3, SPONSORED_ABI, signer);
@@ -47,11 +58,12 @@ async function main() {
   record.configuration ??= {};
   const log = (record.configuration[step.toLowerCase()] ??= []);
   const send = async (label, contract, fn, args) => {
-    if (!live) { console.log(`would send: ${label}`); return; }
+    if (!live && !isFork) { console.log(`would send: ${label}`); return; }
     const receipt = await (await contract[fn](...args)).wait();
+    console.log(`${label}: ${receipt.hash}${isFork ? " (fork)" : ""}`);
+    if (isFork) return;
     log.push({ action: label, tx: receipt.hash, block: receipt.blockNumber });
     fs.writeFileSync(RECORD, JSON.stringify(record, null, 2) + "\n");
-    console.log(`${label}: ${receipt.hash}`);
   };
 
   if (step === "CONNECT") {

@@ -26,6 +26,13 @@ The aggregator pays its 0.25% fee on every swap directly to the treasury Safe
   targets and pausing the old swap contracts is the `STEP=RETIRE` run of
   `achswap-agg/scripts/configure-aggregator.js`, done once the application runs on this release.
 - Security review: `achswap-agg/reports/security-review/SECURITY-REVIEW-2026-10.md`.
+- 2026-10-03, not on chain yet (each needs the owner key; the order is in the app's `DEPLOY.md`
+  section G):
+  - adapter 6, `AchVirtualsBondingAdapter`, for Virtuals launch curves: fork-tested, deployed and
+    scheduled by `scripts/deploy-virtuals-adapter.js`;
+  - RETIRE: `configure-aggregator.js` `STEP=RETIRE`, which can now be rehearsed on a fork;
+  - ownership of the executor, the V4 adapter and the gasless executor to the treasury Safe:
+    `scripts/transfer-ownership-to-safe.js`.
 - The application (off-chain router, quote API, frontend) lives in the `achswapv3-sponsored`
   repository; routes come from its indexed router and every quote is simulated on chain before it
   is shown.
