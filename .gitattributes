@@ -1,0 +1,4 @@
+# Sources must keep LF endings: the compiler metadata hash covers the exact bytes, and the deployed
+# bytecode was built from LF files.
+* text=auto eol=lf
+*.pdf binary
