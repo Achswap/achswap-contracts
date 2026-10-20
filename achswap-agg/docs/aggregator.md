@@ -22,8 +22,8 @@ Arc mainnet (chain 5042). Record: `deployments/arcMainnet-route-executor-v2.json
 | Adapter 5 · AchLunyaPoolAdapterV2 | `0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9` |
 | Adapter 6 · AchVirtualsBondingAdapterV2 | `0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE` |
 
-Every adapter was registered before activation, so all five were live from the first block, with
-no two-day wait. The deploy script proved before deploying that each adapter is configured exactly
+All six are source-verified on arc.etherscan.io (exact match, constructor arguments included). Every adapter was
+registered before activation, so all five were live from the first block, with no two-day wait. The deploy script proved before deploying that each adapter is configured exactly
 like the live AchRouteExecutor adapter it replaces, and checked each runtime bytecode against this
 checkout's build with immutables masked.
 

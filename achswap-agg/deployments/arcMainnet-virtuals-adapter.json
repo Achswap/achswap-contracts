@@ -26,7 +26,13 @@
     "gasUsed": "863114",
     "runtimeCodeHash": "0xc4dee35c491ac7ca73ee9de93a1bf5f0fc37f62f4430c38f69e8505a82ddf76e",
     "runtimeMatchesArtifact": true,
-    "solcLongVersion": "0.8.24+commit.e11b9ed9"
+    "solcLongVersion": "0.8.24+commit.e11b9ed9",
+    "explorerVerification": {
+      "result": "Pass - Verified",
+      "guid": "ymlqs8yzczukvssmygy7puq2istpaprnydsii7jk7tyrvv51cq",
+      "verified": true,
+      "at": "2026-10-20T12:44:06.810Z"
+    }
   },
   "schedule": {
     "transactionHash": "0x59618ab6d9b6275ce47699cb67593d5ff52ea82f3e255cf6afbc83a9207b096b",
