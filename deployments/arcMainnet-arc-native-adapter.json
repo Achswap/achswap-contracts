@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "project": "achswap-arc-native-adapter",
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "contracts": {
+    "arcNativeUsdcAdapter": "0x097d6546db9fba2F908A88eE30FC870eb55fde90"
+  },
+  "dependencies": {
+    "usdc": "0x3600000000000000000000000000000000000000",
+    "v2Router": "0x52FE40c00530db2e43d01652f903870571A14AFD",
+    "v3SwapRouter": "0xEA0129203FBB99ebEea3f78B2d05b924f17FB556",
+    "v3PositionManager": "0x96366824D9240209cD236F5396054255ad1f5AA2",
+    "aggregator": "0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA"
+  },
+  "scale": "1000000000000",
+  "build": {
+    "sourceRevision": {
+      "commit": "944e4bccc5075f125f86ae344ba8d0793eeb0296",
+      "dirty": true
+    },
+    "solc": "0.8.24",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "viaIR": true
+  },
+  "deploymentProof": {
+    "transactionHash": "0x02112c13d7878582fe311f404e92b00016239c94587608751d5428da25c5698b",
+    "blockNumber": 18781997,
+    "gasUsed": "1491312",
+    "gasPriceWei": "20000000000",
+    "costNative": "0.02982624",
+    "creationBytecodeHash": "0xbd28e6d03c9e420639e5fca9eeb69959b55606904e7d529aff9033d25686fd79",
+    "runtimeCodeHash": "0x49ae9f44c0470a1061387ee8557ac26e8830427ac11c6c4793d94d656c53299b",
+    "runtimeCodeBytes": 6648
+  }
+}

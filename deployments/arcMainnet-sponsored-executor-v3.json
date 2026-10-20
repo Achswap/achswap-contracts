@@ -1,0 +1,95 @@
+{
+  "network": "arcMainnet",
+  "chainId": "5042",
+  "release": "sponsored-executor-v3-permit2-witness",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "executor": "0x5D5B486D032Da0B9d02651375CEe1107D40bef0b",
+  "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  "witnessTypeString": "SponsoredSwap witness)SponsoredSwap(address target,address spender,address tokenOut,uint256 minAmountOut,address recipient,uint256 value,bytes32 callDataHash)TokenPermissions(address token,uint256 amount)",
+  "deployTx": "0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde26",
+  "deployBlock": 23434238,
+  "configTxs": [
+    {
+      "label": "addInputToken(0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1)",
+      "hash": "0xc3c6cf77dda23abc02c12f853d9d500b2e552b5437cd8b19d8d2f68ee90efabf",
+      "block": 23434243
+    },
+    {
+      "label": "addInputToken(0x171A4217b86A807A64eB94757Db6849fb4bDbAA0)",
+      "hash": "0x9431ccc95a4a32c3f78635ce0ca30c0559aed2aef86b918730a5b3005e09a471",
+      "block": 23434247
+    },
+    {
+      "label": "addInputToken(0x3600000000000000000000000000000000000000)",
+      "hash": "0x988f4239568c85f038a2bec6883b5e582e1907381e451d067b608676b6c9cf8f",
+      "block": 23434251
+    },
+    {
+      "label": "addTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0xa068e9898da7b03282c58da17e719efe7795879eca206cbf4f859d1b550d48fc",
+      "block": 23434254
+    },
+    {
+      "label": "addTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0xf9f5c462980602a08f76543d9aa6e45c104cf92b52f3ad62baffe275f7a0cefd",
+      "block": 23434257
+    },
+    {
+      "label": "addTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x6b095c125de115fe86b89872f9f19b66bb83e31937d1cee88dada41b5893dfcf",
+      "block": 23434261
+    },
+    {
+      "label": "addApprovalTarget(0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)",
+      "hash": "0x15dde58010b08178019600e4bcef2b2aac5ae03b572f36698b1ae7d1695a4c00",
+      "block": 23434265
+    },
+    {
+      "label": "addApprovalTarget(0xA4072583658Fae592A3506A42431cb6316a8d40b)",
+      "hash": "0x47df1de65e6a0977bd788dbf373fc2bd9683cf0d593d73cd3ff85ca4940ad510",
+      "block": 23434268
+    },
+    {
+      "label": "addApprovalTarget(0xb1C3B6B8B371aFd9c938AC064f7aeD33d6BC26cA)",
+      "hash": "0x3d243fa02764e6ccb57802bd711ccd95e7febe2fea12e4f827d9e138090d33f5",
+      "block": 23434271
+    },
+    {
+      "label": "addRelayer(0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC)",
+      "hash": "0x93a29cef356ca42aeadd91251a01eb24b991957d0bfae48437133cd1b7446d38",
+      "block": 23434275
+    },
+    {
+      "label": "addRelayer(0x6e0df2d65d309b55B217B5237657302386E75584)",
+      "hash": "0x4c202aa4252fbdb5d2423a6c8769a12e5246afccbe74bc9fb713ee336a512d8f",
+      "block": 23434279
+    }
+  ],
+  "bytecodeVerification": {
+    "checkedAt": "2026-09-29T21:43:52.503Z",
+    "compiler": {
+      "solc": "0.8.24+commit.e11b9ed9",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "viaIR": true,
+      "evmVersion": "cancun"
+    },
+    "creationBytecodeHash": "0xf04a3b2ada180de7310f60ed354690daf814c6ca9dccffcbfc380a338743566e",
+    "creationInputMatchesArtifact": true,
+    "runtimeCodeHash": "0x105b9382ca96cddf71c425ede9436a695987dc2a6ca92db621fe91d5d626e0b3",
+    "runtimeBytes": 10558,
+    "runtimeMatchesArtifact": true,
+    "immutableSlotsFilled": 6,
+    "gasUsed": "2410437",
+    "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11"
+  },
+  "explorerVerification": {
+    "explorer": "https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b#code",
+    "result": "Pass - Verified",
+    "guid": "npurgijtt3b8bjyftcv599k2nkdjk2nyprhkkejjk2cfv6ruge",
+    "verifiedAt": "2026-09-30",
+    "input": "Standard JSON from artifacts/build-info of this checkout (creation code matches the deploy tx exactly)"
+  }
+}
