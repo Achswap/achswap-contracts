@@ -1,6 +1,6 @@
 # AchSwap contracts — context
 
-Current state as of 2026-10-01. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
+Current state as of 2026-10-20. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
 before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.
 
 ## What is live
@@ -8,12 +8,27 @@ before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.
 | System | Contracts | Where |
 | --- | --- | --- |
 | AchSwap DEX | V2 fork (factory, router), V3 fork (factory, router, quoter, position manager, TickLens, migrator) | `achswap-dex/`, `v2/`, `v3/` |
-| Aggregator | AchRouteExecutor + 5 adapters (native USDC alias, V2 pairs, V3/Slipstream pools, V4 pools, Lunya pools) | `achswap-agg/src/`, `achswap-agg/docs/aggregator.md` |
-| Gasless | AchSponsoredExecutorV3 (targets: KyberSwap, LI.FI, AchRouteExecutor) | `achswap-agg/src/AchSponsoredExecutorV3.sol`, `achswap-agg/docs/sponsored-executor-v3.md` |
+| Aggregator | AchRouteExecutorV2 + 5 adapters (V2 pairs, V3/Slipstream pools, V4 pools, Lunya pools, Virtuals curves) | `achswap-agg/src/v2/`, `achswap-agg/docs/aggregator.md` |
+| Gasless | AchSponsoredExecutorV3 (targets: KyberSwap, LI.FI, AchRouteExecutorV2, AchRouteExecutor until removed) | `achswap-agg/src/AchSponsoredExecutorV3.sol`, `achswap-agg/docs/sponsored-executor-v3.md` |
 | Periphery | AchArcNativeUsdcAdapter (liquidity with native USDC) | `achswap-agg/src/periphery/` |
 
 The aggregator pays its 0.25% fee on every swap directly to the treasury Safe
 `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault.
+
+## 2026-10-20: AchRouteExecutorV2
+
+- AchRouteExecutorV2 `0xF69036De0e32566CfF7C79c29229D441cdE3e48E` and adapters 2-6 (`achswap-agg/src/v2/`) replace
+  AchRouteExecutor and its adapters: the same sources, fee, limits, administration and `Executed` event, ~22% less gas
+  on the same routes with identical output (`achswap-agg/reports/gas/route-executor-v2-before-after.md`). Registered
+  before activation (no two-day wait). Deploy: `achswap-agg/scripts/deploy-route-executor-v2.js`, record
+  `achswap-agg/deployments/arcMainnet-route-executor-v2.json`; design: `achswap-agg/docs/aggregator.md`.
+- What changed: adapters pay pools through the executor (`pay`: only the running adapter, its step's token, all of
+  it), each output is measured once, native USDC is the 0x3600 balance (no alias adapter or step), the route is packed
+  calldata, and an ERC20 input is pulled per branch (ARGUS taxes a transfer into its 1% V3 pool out of the sender's
+  surplus balance; per-branch pulls leave none).
+- The gasless executor allows it as target and spender (`manage-sponsored-executor.js`, immediate). AchRouteExecutor
+  stays unpaused until nothing uses it, then it is paused and removed from the gasless lists.
+- Ownership stays with the deployer key `0x5820…DC11`.
 
 ## Release 2026-10: clean aggregator
 
