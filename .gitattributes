@@ -1,4 +1,4 @@
-# Sources must keep LF endings: the compiler metadata hash covers the exact bytes, and the deployed
-# bytecode was built from LF files.
 * text=auto eol=lf
-*.pdf binary
+# Contract sources are stored byte for byte: the compiler metadata hash covers the exact bytes, line
+# endings included, and the deployed contracts were built from these bytes (some files CRLF, some LF).
+src/** -text

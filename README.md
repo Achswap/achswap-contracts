@@ -85,10 +85,11 @@ node scripts/check-deployed-bytecode.js
 ```
 
 The script reads each in-scope contract's code from Arc Mainnet and compares it with the local build, with immutable
-slots zeroed on both sides. Result on 2026-10-20: the executor, the five adapters and AchSponsoredExecutorV3 match
-exactly, metadata hash included. AchArcNativeUsdcAdapter's executable code is identical; only its 32-byte metadata hash
-differs, because it was deployed from a working tree with uncommitted changes (recorded in its deployment file as
-commit `944e4bc`, `dirty: true`).
+slots zeroed on both sides. Result on 2026-10-20: all eight match exactly, metadata hash included.
+
+The metadata hash covers each source file byte for byte, line endings included, and the contracts were built from
+a mix of CRLF and LF files. `.gitattributes` therefore stores `src/` exactly as committed (`-text`): do not
+reformat or re-save these files, or the local build stops matching the chain.
 
 ## Layout
 
