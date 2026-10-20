@@ -32,5 +32,9 @@
     "transactionHash": "0x59618ab6d9b6275ce47699cb67593d5ff52ea82f3e255cf6afbc83a9207b096b",
     "blockNumber": 23997539,
     "validAt": "1791176805"
+  },
+  "activation": {
+    "transactionHash": "0x852e0d5a1526a2471bdccda6d62966d9955983327b42365ebc3fbfdd0e6c9780",
+    "blockNumber": 24349221
   }
 }

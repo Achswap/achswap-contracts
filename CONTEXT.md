@@ -28,9 +28,9 @@ The aggregator pays its 0.25% fee on every swap directly to the treasury Safe
 - Security review: `achswap-agg/reports/security-review/SECURITY-REVIEW-2026-10.md`.
 - 2026-10-03 (the app's `DEPLOY.md` section G):
   - adapter 6, `AchVirtualsBondingAdapter` (`0x416660F95772Eb502E1B3E18025477EAF551c106`), for Virtuals
-    launch curves: deployed and scheduled; `activateAdapter(6)` from 2026-10-05 05:06:45 UTC (any key,
-    `ACTIVATE=YES LIVE=YES` of `scripts/deploy-virtuals-adapter.js`). The app already lists it, and its
-    router routes it from the activation;
+    launch curves: deployed, scheduled, and activated 2026-10-05 (`activateAdapter(6)` tx
+    `0x852e0d5a1526a2471bdccda6d62966d9955983327b42365ebc3fbfdd0e6c9780`, block 24349221). The app
+    already lists it; its router routes Virtuals from this activation;
   - RETIRE done: the old route executor, aggregator v3's execution router and both earlier gasless
     executors are paused, and the first two are no longer gasless targets;
   - ownership stays with the deployer key `0x5820…DC11` for now (team decision: more adapters are
