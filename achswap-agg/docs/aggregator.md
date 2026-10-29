@@ -21,6 +21,12 @@ Arc mainnet (chain 5042). Record: `deployments/arcMainnet-route-executor-v2.json
 | Adapter 4 · AchV4HookAdapterV2 | `0x3401A0c7E6F24fA48E8F531EB2172C08e4D7B89C` |
 | Adapter 5 · AchLunyaPoolAdapterV2 | `0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9` |
 | Adapter 6 · AchVirtualsBondingAdapterV2 | `0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE` |
+| Adapter 7 · AchV3PoolAdapterV2 (+ Aero CL 2026-10 factory) | `0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34` |
+
+Adapter 7 (2026-10-30, `deployments/arcMainnet-aero-cl-adapter.json`, `scripts/deploy-aero-cl-adapter.js`): adapter 3's
+code and its twelve factories plus Aerodrome's 2026-10 CL factory `0x7f83…9751`. Adapter 3's factory list is fixed at
+construction and ids are never repointed, so a new factory needs a new adapter id. Scheduled at block 28525091,
+activatable from 2026-10-31 19:21:47 UTC.
 
 All six are source-verified on arc.etherscan.io (exact match, constructor arguments included). Every adapter was
 registered before activation, so all five were live from the first block, with no two-day wait. The deploy script proved before deploying that each adapter is configured exactly

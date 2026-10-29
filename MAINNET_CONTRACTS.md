@@ -27,6 +27,14 @@ through both: `achswap-agg/reports/gas/route-executor-v2-before-after.md`). All 
 | AchV4HookAdapterV2 | 4 | `0x3401A0c7E6F24fA48E8F531EB2172C08e4D7B89C` | `0x4b1eef2490b383eb4f53a1d43165240c672eb90def95bce4c1bd0aaed18538a5` (26934058) |
 | AchLunyaPoolAdapterV2 | 5 | `0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9` | `0xf3f80bd4099181ef8ca4af677c604fc342bdfcc5cffe0361be30a5dc031a1322` (26934061) |
 | AchVirtualsBondingAdapterV2 | 6 | `0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE` | `0x50f4291bcc5b2b72f2ed7a0240a397fef955fb85ce82f821c15b8bf9fc3b0370` (26934064) |
+| AchV3PoolAdapterV2 (adapter 3's factories + Aero CL 2026-10) | 7 | `0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34` | `0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442` (28525086) |
+
+Adapter 7 (added 2026-10-30): the same contract and runtime bytecode as adapter 3, with Aerodrome's (Dromos) newer CL
+factory `0x7f83235643181e440433400a027618cd50879751` added to its thirteen factories; Aerodrome moved its main Arc pools
+there on 2026-10-21. Scheduled `0x78f355a7a2dfd43919623a405e79042825fe7bee4393c672ec1060842d9733d9` (block 28525091),
+activatable from 2026-10-31 19:21:47 UTC (`activateAdapter(7)`, any key). Record
+`achswap-agg/deployments/arcMainnet-aero-cl-adapter.json`; review
+`achswap-agg/reports/security-review/ADAPTER-7-SECURITY-REVIEW-2026-10-30.md`.
 
 Activation `0x5cdd639e012b30265273c91763e010b7056ab3dbe6610245928d0151856c67f7` (block 26934087). Registrations: 2 `0x9509fff2c8c62d6bdf9bb394987dfa82391690a403bcce9099b97f953b3271d9`, 3 `0x026a869770134ad867d6739c957adb9c389b2ecd16dbbf85113336097a5ec016`, 4 `0xbe9963a2deeb9af3c118cbe7b323092b91ae6ef98b18fd5c9351099584fbc335`, 5 `0x2c8ee8f071a1a63659e640ca2d4aa6f2bfb7991b1119e33c763ad5a25023bf61`, 6 `0xc01eb1d0f7ab2ffece06f4a461103b41e42c1455842ec9a240e918ccb6ce8596`.
 Constructor arguments: executor `(Safe, 25, 0x3600…0000, 10^12)`; V2 pairs `(executor, 5 factories, 997/1000 each)`;

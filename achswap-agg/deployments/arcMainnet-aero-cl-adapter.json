@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "release": "aero-cl-adapter-7",
+  "chainId": 5042,
+  "executor": "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+  "adapterId": 7,
+  "replacesFactoryListOf": {
+    "adapterId": 3,
+    "address": "0x0a32f1222B1142fEEBEda1AD3576F062f68b701c"
+  },
+  "factories": [
+    {
+      "label": "Uniswap V3",
+      "address": "0xf0db7b58379503491d857dB50AC9ece64c653918",
+      "keyMode": 1,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "AchSwap V3",
+      "address": "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+      "keyMode": 1,
+      "callbackSelector": "0x0e380b8a"
+    },
+    {
+      "label": "Synthra V3",
+      "address": "0x6307fc239C7964942c1BfFE51930E55606619c74",
+      "keyMode": 1,
+      "callbackSelector": "0x13abb0ca"
+    },
+    {
+      "label": "UnitFlow V3",
+      "address": "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+      "keyMode": 1,
+      "callbackSelector": "0x82800e84"
+    },
+    {
+      "label": "Synthra V3 (second factory)",
+      "address": "0x84169F9aDF4F5F0e483BfC350498a85b1d7eC638",
+      "keyMode": 1,
+      "callbackSelector": "0x13abb0ca"
+    },
+    {
+      "label": "V3 fork 0x3890",
+      "address": "0x389016a3c28150881FD91A0063109F7107c3F193",
+      "keyMode": 1,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "V3 fork 0x7282",
+      "address": "0x7282249282902e1f99c2CB0A04230091bd30FE3A",
+      "keyMode": 1,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "V3 fork 0xb09f",
+      "address": "0xB09f790A1907a1db006e88F14C4f0168fBee9598",
+      "keyMode": 1,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "Slipstream 0xb89d",
+      "address": "0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03",
+      "keyMode": 2,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "Slipstream 0xc481",
+      "address": "0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4",
+      "keyMode": 2,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "Slipstream 0xaa58",
+      "address": "0xaa5865dC3A60b25D305226d66fd573021f0D8fFB",
+      "keyMode": 2,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "Slipstream 0x0462",
+      "address": "0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F",
+      "keyMode": 2,
+      "callbackSelector": "0xfa461e33"
+    },
+    {
+      "label": "Aero CL (Dromos) 0x7f83, 2026-10-21",
+      "address": "0x7F83235643181E440433400a027618Cd50879751",
+      "keyMode": 2,
+      "callbackSelector": "0xfa461e33"
+    }
+  ],
+  "newFactory": {
+    "address": "0x7F83235643181E440433400a027618Cd50879751",
+    "poolImplementation": "0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8",
+    "pools": [
+      {
+        "pool": "0x86A68d86465bCf19779454e1b4d31368740503c7",
+        "token0": "0x171A4217b86A807A64eB94757Db6849fb4bDbAA0",
+        "token1": "0x3600000000000000000000000000000000000000",
+        "tickSpacing": 50
+      },
+      {
+        "pool": "0xAd5eea00214715cce97cdc4D0D13E9Ee2B57EacE",
+        "token0": "0x128cC466B61f542da60c70e3aA11c10e19B84EDB",
+        "token1": "0x3600000000000000000000000000000000000000",
+        "tickSpacing": 50
+      },
+      {
+        "pool": "0x5E4D45a31beab080b73123B07F4757573e69f922",
+        "token0": "0x128cC466B61f542da60c70e3aA11c10e19B84EDB",
+        "token1": "0x171A4217b86A807A64eB94757Db6849fb4bDbAA0",
+        "tickSpacing": 10
+      },
+      {
+        "pool": "0x6F57B4C22155ceF09F17184c954f227FF0493742",
+        "token0": "0x3600000000000000000000000000000000000000",
+        "token1": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+        "tickSpacing": 1
+      },
+      {
+        "pool": "0xFb9155eeBF34cE2288FEc80Db8a111fc20E5B1a4",
+        "token0": "0x3600000000000000000000000000000000000000",
+        "token1": "0xF197FFC28c23E0309B5559e7a166f2c6164C80aA",
+        "tickSpacing": 1
+      },
+      {
+        "pool": "0xF343caBe8bF938a7E413824CAea37bFD7aFA9708",
+        "token0": "0x3600000000000000000000000000000000000000",
+        "token1": "0xbBe6aAB0Ed76e90AeA0d1cd978EC231c8AdCDF8b",
+        "tickSpacing": 1
+      },
+      {
+        "pool": "0x588afcb966645Dc00132c797986D4934a7B2c035",
+        "token0": "0x20077cC0d5E385A0Fe9C91bbC7DC744f51559307",
+        "token1": "0x3600000000000000000000000000000000000000",
+        "tickSpacing": 100
+      }
+    ]
+  },
+  "contract": {
+    "contractName": "AchV3PoolAdapterV2",
+    "fullyQualifiedName": "src/v2/AchV3PoolAdapterV2.sol:AchV3PoolAdapterV2",
+    "address": "0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34",
+    "args": [
+      "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+      [
+        "0xf0db7b58379503491d857dB50AC9ece64c653918",
+        "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+        "0x6307fc239C7964942c1BfFE51930E55606619c74",
+        "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+        "0x84169F9aDF4F5F0e483BfC350498a85b1d7eC638",
+        "0x389016a3c28150881FD91A0063109F7107c3F193",
+        "0x7282249282902e1f99c2CB0A04230091bd30FE3A",
+        "0xB09f790A1907a1db006e88F14C4f0168fBee9598",
+        "0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03",
+        "0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4",
+        "0xaa5865dC3A60b25D305226d66fd573021f0D8fFB",
+        "0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F",
+        "0x7F83235643181E440433400a027618Cd50879751"
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        "0xfa461e33",
+        "0x0e380b8a",
+        "0x13abb0ca",
+        "0x82800e84",
+        "0x13abb0ca",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33",
+        "0xfa461e33"
+      ]
+    ],
+    "transactionHash": "0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442",
+    "blockNumber": 28525086,
+    "gasUsed": "1326260",
+    "runtimeCodeHash": "0x1d547dd93460e815651905bc079dfb0f460c33d5a4cd65e69998f83bbf634ed6",
+    "runtimeMatchesArtifact": true,
+    "runtimeEqualsAdapter3": true,
+    "solcLongVersion": "0.8.24+commit.e11b9ed9"
+  },
+  "schedule": {
+    "transactionHash": "0x78f355a7a2dfd43919623a405e79042825fe7bee4393c672ec1060842d9733d9",
+    "blockNumber": 28525091,
+    "validAt": "1793474507"
+  }
+}

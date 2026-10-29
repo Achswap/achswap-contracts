@@ -70,7 +70,12 @@ No issue found that blocks the deployment.
 - Execution on mainnet state: the router quoted 18 trades (cirBTC, WETH, EURC against USDC, $1k-$100k, both ways)
   through the new pools with adapter 3's code and this factory configured, injected at a spare address as adapter 7 in
   eth_call: every plan executed exactly as quoted ("verified exact"), 40-92% of each trade through the new pools.
-- After the live deployment and before activation, the same check runs against the deployed adapter.
+- Live deployment (2026-10-30): `0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34`, tx `0x7160…7442` (block 28525086, 1,326,260
+  gas); runtime equals the build and is byte-identical to adapter 3's (code hash `0x1d54…4ed6`); `factories()` answers
+  the thirteen; `poolFor` resolves all seven new pools. Scheduled as adapter 7, tx `0x78f3…33d9` (block 28525091), valid
+  from 2026-10-31 19:21:47 UTC.
+- Before activation, the deployed adapter itself (its real code and storage, registered as adapter 7 only inside the
+  eth_call) executed the same 18 trades exactly as the router quoted them, 25-100% of each through the new pools.
 
 ## Residual risk
 
