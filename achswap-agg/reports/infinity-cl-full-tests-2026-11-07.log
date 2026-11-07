@@ -1,0 +1,207 @@
+Compiled 1 Solidity file successfully (evm target: cancun).
+
+
+  AchArcNativeUsdcAdapter
+    decimal conversion
+      √ converts msg.value to whole 6-decimal units (957ms)
+      √ rejects a value carrying sub-unit dust rather than truncating it (107ms)
+      √ rejects a value smaller than one 6-decimal unit (108ms)
+    swaps
+      √ V2: output reaches the named recipient, not the caller (85ms)
+      √ V2: the caller's slippage minimum and deadline reach the router unchanged (102ms)
+      √ V2: refuses a path that does not start at USDC (101ms)
+      √ V3: pays through exactInput with the caller's path and deadline (84ms)
+      √ V3: refuses a path that does not start at USDC, and a truncated one (93ms)
+      √ aggregator: routes as an ERC20 input and passes the fee ceiling through (86ms)
+    liquidity
+      √ V2: LP tokens are minted to the user and both sides are pulled (88ms)
+      √ V2: refuses USDC as the paired token (77ms)
+      √ V3: the position NFT is minted to the caller's recipient (83ms)
+      √ V3: refuses a pair with no USDC side, and one with USDC on both (81ms)
+      √ V3: refuses a USDC-side amount that disagrees with msg.value (78ms)
+    refunds
+      √ returns the unspent part of a swap as native value in the same transaction (89ms)
+      √ returns V2 add-liquidity change on both sides (86ms)
+      √ returns V3 mint change on both sides (80ms)
+      √ reverts when the caller cannot accept the refund (80ms)
+    approvals
+      √ grants exactly the amount needed and clears it afterwards (97ms)
+      √ a router that tries to pull more than it was approved fails (85ms)
+    residual funds
+      √ never spends a balance that was already here (87ms)
+      √ never refunds a balance that was already here (92ms)
+      √ holds nothing after an ordinary swap (86ms)
+    failed downstream calls
+      √ propagates a V2 failure and leaves nothing behind (95ms)
+      √ propagates a V3 failure (83ms)
+      √ propagates an aggregator failure (88ms)
+      √ propagates a mint failure and returns the paired token with it (91ms)
+    allowance ordering
+      √ has no allowance outstanding once caller-supplied code runs (85ms)
+    reentrancy
+      √ blocks a re-entry from the refund callback (85ms)
+    recipients
+      √ refuses the adapter itself and the zero address (75ms)
+    configuration
+      √ refuses a zero address for any target (116ms)
+
+  Direct-pool execution adapters
+    AchV3PoolExecutionAdapter
+      √ swaps exactly the input on fee-keyed and spacing-keyed pools, both directions, repeatedly (85ms)
+      √ rejects callers, recipients, unconfigured factories, unknown keys, payloads and value (91ms)
+      √ pays only the active pool, once, under its selector, for the full input (113ms)
+      √ validates its fixed configuration (88ms)
+    AchV2PairExecutionAdapter
+      √ pays the pair's own max output for fee 997/1000 in both directions (60ms)
+      √ pays the pair's own max output for fee 9975/10000 in both directions (53ms)
+      √ pays the pair's own max output for fee 998/1000 in both directions (53ms)
+      √ an understated fee makes the pair revert instead of overpaying (54ms)
+      √ rejects unconfigured factories, missing pairs, payloads, taxed hops and callers (93ms)
+      √ validates its fixed fee configuration (73ms)
+    AchV4HookExecutionAdapter
+      √ executes hooked keys by default and applies an owner denial immediately (90ms)
+      √ rejects changed, missing and replayed callbacks and an unsettled manager exit (64ms)
+    AchRouteExecutor with direct-pool adapters
+      √ settles a split, multi-hop route across V2 pair and CL pool adapters with one fee (144ms)
+
+  AchInfinityCLAdapterV2
+    √ settles real vault transfer deltas in both directions and pays the executor's protocol/partner fees (92ms)
+    √ handles exact-input sizes and applies caller price limits without leaving approvals (91ms)
+    √ rejects another caller and unsolicited callbacks (72ms)
+    √ rejects manager/key substitution, hooks, dynamic fees, unsupported currencies and parameters before payment (123ms)
+    √ rolls back partial fills, wrong signs, zero output, overpayment and vault delta mismatches (116ms)
+    √ rolls back tampered, absent and replayed callbacks and settlement failures (118ms)
+    √ enforces the recipient's net minimum atomically (91ms)
+    √ validates its immutable manager/vault/executor configuration (107ms)
+    √ clears transient context between two Infinity steps in one transaction (76ms)
+    √ rejects a transfer tax into the vault without losing the user's input (98ms)
+
+  Infinity CL real Arc manager/vault fork
+    - deploys, schedules, waits, activates and executes both directions through the live executor
+
+  AchLunyaPoolExecutionAdapter
+    √ swaps exactly the input on the factory's pools, both directions and pool types, repeatedly (69ms)
+    √ rejects callers, recipients, other factories, unknown pool types, payloads and value (88ms)
+    √ pays only the active pool, once, under Lunya's selector, for the full input (114ms)
+    √ validates its fixed configuration
+    √ settles a split route through Lunya and a V3 pool on the route executor with one fee (101ms)
+
+  Route executor administration
+    √ requires delayed acceptance by the new fee recipient and invalidates old quotes
+    √ cannot discard ownership and requires two-step admin acceptance
+    √ closes bootstrap permanently and delays fresh adapter IDs (42ms)
+    √ cancels a pending increase when lowering the fee, including lowering to zero
+
+  AchRouteExecutorV2
+    √ charges two independent output fees once across splits and hops; intermediates and the adapter keep nothing (71ms)
+    √ zero protocol and partner fees impose no minimum or recipient call (54ms)
+    √ never counts partner rebates toward the user's net minimum (63ms)
+    √ enforces fee boundaries, recipients and quote configuration (69ms)
+    √ rolls back earlier hops, pulls and fees when any split fails (66ms)
+    √ leaves balances it held before untouched: donated route tokens and native currency (75ms)
+    √ rejects malformed routes: version, counts, sums, tokens, truncation and trailing bytes (115ms)
+    √ an adapter must spend exactly its step's input, only in that token, and produce output (85ms)
+    √ rejects value mismatches: value with an ERC20 input, native input other than the value, or below one unit (71ms)
+    √ takes native USDC as the ERC20 balance it is: branch amounts in ERC20 units, the sub-unit remainder refunded (63ms)
+    √ pays native USDC out: the net in native units to the recipient, fees in the ERC20, the minimum in native units (75ms)
+    √ atomically rejects a recipient that refuses native output (71ms)
+    √ emits Executed in the request's units (64ms)
+    √ pulls an ERC20 input per branch: a token taxing transfers into its pair out of the sender's surplus takes nothing (100ms)
+    √ rejects a taxed input rather than executing a different allocation (64ms)
+    √ blocks execution reentry from adapters (63ms)
+    √ enforces deadline, pause, admin timelocks and fee changes, as AchRouteExecutor (82ms)
+    √ validates its construction and its adapters' binding (109ms)
+    √ fuzzes split remainders and both fee bounds with deterministic cases (260ms)
+
+  AchRouteExecutor
+    √ charges two independent output fees once across splits and hops, ignores adapter return (69ms)
+    √ zero protocol and partner fees impose no minimum or recipient call (53ms)
+    √ never counts partner rebates toward user net minimum (59ms)
+    √ enforces fee boundaries, recipients and quote configuration before funding (65ms)
+    √ rolls back earlier hops and fees when any split fails (61ms)
+    √ preserves seeded balances of all route assets and native currency (62ms)
+    √ rejects malformed routes, mismatched input, excess value and disabled adapters (79ms)
+    √ enforces deadline, pause, admin timelocks and zero-fee decrease (63ms)
+    √ blocks execution reentry from adapters (58ms)
+    √ accepts native recipients that immediately forward the payment (56ms)
+    √ atomically rejects a partner that refuses a native fee (62ms)
+    √ fuzzes split remainders and both fee bounds with deterministic cases (306ms)
+    √ rejects taxed root input rather than silently executing a different allocation (64ms)
+
+  AchRouteExecutorV2 adapters
+    AchV3PoolAdapterV2
+      √ swaps exactly the input on fee-keyed and spacing-keyed pools, both directions, several in one route (105ms)
+      √ rejects other callers, unconfigured factories, unknown keys and payloads (126ms)
+      √ pays only the active pool, once, under its selector, for the full input (136ms)
+      √ validates its fixed configuration (88ms)
+    AchV2PairAdapterV2
+      √ pays the pair's own max output for fee 997/1000 in both directions (83ms)
+      √ pays the pair's own max output for fee 9975/10000 in both directions (84ms)
+      √ pays the pair's own max output for fee 998/1000 in both directions (78ms)
+      √ an understated fee makes the pair revert instead of overpaying (84ms)
+      √ rejects unconfigured factories, missing pairs, payloads, taxed hops and other callers (128ms)
+      √ validates its fixed fee configuration (66ms)
+    AchLunyaPoolAdapterV2
+      √ swaps exactly the input on each pool type, both directions (104ms)
+      √ rejects other factories, pool types beyond stable, payloads, callers and every callback abuse (153ms)
+    AchV4HookAdapterV2
+      √ executes hooked keys by default, applies an owner denial at once, and enforces exact fills and hook data (124ms)
+      √ rejects changed, missing and replayed callbacks and an unsettled manager exit (107ms)
+      √ settles a pool on the native currency from the USDC balance and takes native output straight to the executor (75ms)
+    AchVirtualsBondingAdapterV2
+      √ buys and sells exactly the input through Bonding, approving only the router, for the input, reset afterwards (111ms)
+      √ refuses other bonding contracts, tokens without a curve, payloads and other callers (111ms)
+    a route across adapters
+      √ settles a split, multi-hop route through V2 pair and CL pool adapters with one fee and no residue anywhere (136ms)
+
+  AchSponsoredExecutorV3 — one-signature Permit2 witness
+    √ happy path: one signature executes the exact signed swap
+    √ on-chain signingDigest equals the wallet's EIP-712 digest (type string matches) (43ms)
+    √ changing ANY field after signing is rejected (144ms)
+    √ value cannot be changed by the relayer (USDC native-forward)
+    √ signatures from another signer, executor, chain or Permit2 are rejected
+    √ empty, short or garbage signatures are rejected
+    √ replay of the same signature fails
+    √ user can cancel a signed swap through Permit2 nonce invalidation
+    √ expired authorization fails
+    √ non-allowlisted input, target and spender are rejected even when signed
+    √ output is not allowlisted: any signed token settles, 0x3600 must be native
+    √ unauthorized relayer fails with enforcement on; the signature still binds when off
+    √ execute is not payable: a relayer cannot fund or attach value
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 4)
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 5)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 6)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 7)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 8)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 2)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 1)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 9)
+(node:4356) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 3)
+    √ admin surface is owner-only and rejects dangerous entries
+    √ paused executor rejects everything
+    √ input and output must differ (including USDC_NATIVE vs native output)
+    √ zero amounts, bad recipient and empty calldata are rejected
+    √ malicious router cannot drain more than signed or misdirect output (52ms)
+    √ reentrancy through a hostile input token is blocked; admin callbacks fail (66ms)
+    √ failed router call strands nothing and consumes nothing
+    √ garbage return data cannot fake success
+    √ unused input is refunded to the user, not the recipient
+    √ separate approval target (spender != target) works and is cleaned
+    √ ERC20 input -> native output settles to the recipient
+    √ USDC allowance mode: spender pulls 0x3600 units with zero value
+    √ USDC native-forward: wrong value scale is rejected
+    √ fuzz: honest executions succeed, random tampering never does (no dust, no allowance) (338ms)
+
+  AchVirtualsBondingAdapter
+    √ buys and sells exactly the input through Bonding, approving only the router, for the input, reset afterwards (96ms)
+    √ rejects callers, recipients, payloads, tokens without a curve, value and missing funding (90ms)
+    √ refuses a token Bonding does not trade, and a router that pulls less than the input or pays nothing (98ms)
+    √ settles through AchRouteExecutor: VIRTUAL into a launch token, one protocol fee, nothing held (104ms)
+
+  AchVirtualsBondingAdapter on an Arc mainnet fork
+    - buys a live launch token with VIRTUAL and sells it back through the live executor, exactly as the curve says
+
+
+  144 passing (15s)
+  2 pending

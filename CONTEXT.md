@@ -1,5 +1,17 @@
 # AchSwap contracts — context
 
+## 2026-11-07: Infinity CL adapter 8 work
+
+The maintainer authorized building, testing, deploying and registering an Infinity
+CL adapter on the current executor. Implementation and limits are documented in
+[`achswap-agg/docs/infinity-cl-adapter.md`](achswap-agg/docs/infinity-cl-adapter.md).
+The manager/vault come from Kyber's observed Arc Infinity source, not the empty
+published Pancake V2/V3 factory addresses. Tests distinguish the local fork's USDC
+fixtures from real-Arc read-only simulations using the actual native precompiles.
+Live transaction identities and registry status belong only in the deployment
+record after they are observed. A pending registration must not be called active;
+the existing two-day delay and separate application-routing release remain required.
+
 Current state as of 2026-10-20. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
 before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.
 
