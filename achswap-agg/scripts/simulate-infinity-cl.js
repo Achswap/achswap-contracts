@@ -16,18 +16,23 @@ async function main() {
   const provider = new ethers.JsonRpcProvider("https://rpc.mainnet.arc.io", 5042, { staticNetwork: true, batchMaxCount: 5 });
   try {
     if (Number(BigInt(await provider.send("eth_chainId", []))) !== 5042) throw new Error("Wrong chain");
-    const adapter = ethers.getAddress("0x" + ethers.id("achswap.infinity.adapter.simulation.2026-11-07").slice(-40));
+    const deployed = process.env.DEPLOYED_INFINITY === "YES"
+      ? JSON.parse(fs.readFileSync("deployments/arcMainnet-infinity-cl-adapter.json", "utf8")) : null;
+    const adapter = deployed ? ethers.getAddress(deployed.contract.address)
+      : ethers.getAddress("0x" + ethers.id("achswap.infinity.adapter.simulation.2026-11-07").slice(-40));
     const probe = ethers.getAddress("0x" + ethers.id("achswap.infinity.roundtrip.simulation.2026-11-07").slice(-40));
     const sender = ethers.getAddress("0x" + ethers.id("achswap.infinity.funder.simulation.2026-11-07").slice(-40));
     const iface = new ethers.Interface([`function roundTrip(address executor,uint16 adapterId,${KEY} key) payable returns(uint256 bought,uint256 nativeReturned)`]);
     const amount = 100000000000000000n; // 0.1 native USDC, routed as 100000 ERC20 units.
     const overrides = {
       [EX]: { stateDiff: { [proof.registryOverride.slot]: ethers.toBeHex(BigInt(adapter) | (1n << 160n), 32) } },
-      [adapter]: { code: proof.adapterRuntime },
+      ...(!deployed ? { [adapter]: { code: proof.adapterRuntime } } : {}),
       [probe]: { code: proof.probeRuntime },
       [sender]: { balance: ethers.toQuantity(10n ** 21n) },
     };
-    const blocks = [...new Set([proof.forkBlock, (await provider.getBlockNumber()) - 64])];
+    const safe = (await provider.getBlockNumber()) - 64;
+    if (deployed && safe < deployed.contract.blockNumber) throw new Error("Wait for 64 deployment confirmations before the post-deployment proof");
+    const blocks = deployed ? [safe] : [...new Set([proof.forkBlock, safe])];
     const runs = [];
     for (const block of blocks) {
       const tag = ethers.toQuantity(block);
@@ -36,7 +41,8 @@ async function main() {
         provider.send("eth_getCode", [sender, tag]), provider.send("eth_getCode", [MANAGER, tag]),
         provider.send("eth_getCode", [VAULT, tag]), provider.send("eth_getBlockByNumber", [tag, false]),
       ]);
-      if ([a, p, f].some(code => code !== "0x")) throw new Error("Simulation address already has code");
+      if ([p, f].some(code => code !== "0x") || (!deployed && a !== "0x")) throw new Error("Simulation address already has code");
+      if (deployed && ethers.keccak256(a) !== ethers.keccak256(proof.adapterRuntime)) throw new Error("Deployed adapter differs from tested runtime");
       if (ethers.keccak256(manager) !== managerHash || ethers.keccak256(vault) !== vaultHash) throw new Error("Infinity code changed");
       const result = await provider.send("eth_call", [{ from: sender, to: probe, value: ethers.toQuantity(amount),
         gas: "0x989680", data: iface.encodeFunctionData("roundTrip", [EX, 8, key]) }, tag, overrides]);
@@ -47,8 +53,11 @@ async function main() {
     const report = { checkedAt: new Date().toISOString(), chainId: 5042, passed: true, publicRPCOnly: true,
       nativeUSDCMocked: false, blacklistPolicyMocked: false, infinityContractsMocked: false, executorCodeMocked: false,
       registryOverrideSlot: proof.registryOverride.slot, simulatedAdapter: adapter, adapterRuntimeHash: ethers.keccak256(proof.adapterRuntime),
+      deployedAdapterCodeUsed: Boolean(deployed), adapterCodeOverridden: !deployed,
       stateOverridesOnly: true, transactionsSigned: 0, transactionsSent: 0, runs };
-    fs.writeFileSync("reports/infinity-cl-arc-simulation-2026-11-07.json", JSON.stringify(report, null, 2) + "\n");
+    const output = deployed ? "reports/infinity-cl-arc-deployed-simulation-2026-11-07.json"
+      : "reports/infinity-cl-arc-simulation-2026-11-07.json";
+    fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
     console.log(JSON.stringify(report));
   } finally { provider.destroy(); }
 }

@@ -12,6 +12,18 @@ Live transaction identities and registry status belong only in the deployment
 record after they are observed. A pending registration must not be called active;
 the existing two-day delay and separate application-routing release remain required.
 
+Observed release: adapter **8** deployed at
+`0xFD12643beFdaec51f98A35fdf95920F63175b42D`, creation transaction
+`0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80`.
+Scheduled by `0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889`;
+earliest activation is **10 November 2026 00:03:54 Asia/Dhaka**. It is not active.
+Full suite: 144 passing; the separate local real-manager fork test and public Arc
+native-USDC round trips passed. A further public simulation used the deployed
+adapter's actual code without overriding it. Read-only smoke checks confirmed
+both receipts, exact runtime, early-activation rejection and unchanged adapters 2–7.
+Public source verification awaits explicit publication approval after automatic
+review rejected that disclosure; no source was sent to an explorer.
+
 Current state as of 2026-10-20. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
 before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.
 

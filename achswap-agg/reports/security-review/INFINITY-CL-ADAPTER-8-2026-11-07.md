@@ -53,8 +53,16 @@ configuration loads no environment files and has only the public Arc RPC URL.
 
 ## Remaining gates and limitations
 
-Live deployment and scheduling must be verified against actual receipts. A pending
-adapter is not active; there is no timelock bypass. Activation and application
+Live deployment and scheduling were verified against actual receipts. The deployed
+address is `0xFD12643beFdaec51f98A35fdf95920F63175b42D`, runtime hash unchanged.
+The public post-deployment round trip used the real deployed adapter without
+overriding its code. Read-only smoke checks proved early activation reverts and
+adapters 2–7 are unchanged. Source publication was blocked by automatic approval
+review and awaits explicit approval; no source-verification request was sent.
+The deployment helper's initially unsupported provider wait method was replaced
+with bounded receipt/head polling; persisted intent hashes recovered both already
+submitted transactions without duplication. Only creation and scheduling were sent.
+A pending adapter is not active; there is no timelock bypass. Activation and application
 integration remain separate. Registry addition alone supplies no discovery,
 hydration, pricing/math, route-encoding or automatic source toggle. Existing
 production trading/indexing, the historical dataset provenance and the R2 storage

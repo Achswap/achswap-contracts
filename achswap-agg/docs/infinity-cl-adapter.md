@@ -1,5 +1,10 @@
 # Infinity CL adapter 8
 
+Deployment: `0xFD12643beFdaec51f98A35fdf95920F63175b42D`. Registry status:
+**scheduled, inactive**, earliest activation **10 November 2026 00:03:54
+Asia/Dhaka** (9 November 18:03:54 UTC). Source verification is pending explicit
+approval to publish source to the public explorer. No application source is enabled.
+
 `AchInfinityCLAdapterV2` implements exact-input Infinity CL swaps for the current
 `AchRouteExecutorV2` on Arc (chain 5042). It does not change adapters 2–7, fees,
 ownership, application routing or any production server process.
@@ -45,6 +50,8 @@ files or private RPC settings; its only remote RPC is `https://rpc.mainnet.arc.i
 node node_modules/hardhat/internal/cli/cli.js --config hardhat.infinity.config.js test
 FORK_INFINITY=1 node node_modules/hardhat/internal/cli/cli.js --config hardhat.infinity.config.js test test/infinity-cl-fork.test.js
 node scripts/simulate-infinity-cl.js
+DEPLOYED_INFINITY=YES node scripts/simulate-infinity-cl.js
+node scripts/smoke-infinity-cl.js
 ```
 
 Set environment variables using the equivalent syntax in your shell. The fork is
@@ -60,6 +67,8 @@ new adapter/probe code, one registry slot and an artificial caller's gas balance
 It does not mock the executor code, Infinity contracts, tokens or compliance policy,
 and signs/sends no transaction. It runs at the fork anchor and a fresh block with
 64 confirmations. Exact code hashes and results are in `reports/infinity-cl-*`.
+The deployed mode uses actual on-chain adapter bytecode and only temporarily
+supplies its pending registry entry for `eth_call`; it does not activate the adapter.
 
 ## Deployment and registration
 
@@ -83,6 +92,14 @@ adapter is **not active**: the executor enforces its real 172,800-second timeloc
 After its recorded `validAt`, the same deployment command with `ACTIVATE=YES LIVE=YES`
 can activate that exact recorded adapter; it will never deploy a new contract in
 activation mode or bypass the delay.
+
+The first live run exposed an unsupported Hardhat provider receipt-wait method
+after broadcast. Durable transaction intents allowed recovery without duplicate
+deployment or scheduling: only two transactions, owner nonces 734 and 735, were
+sent. The helper now polls supported public receipt/head methods with a timeout.
+Read-only smoke evidence records both successful receipts and total gas paid:
+**0.021525383925911931 native USDC**. The real on-chain runtime matches the
+pre-deployment simulated hash. No real swap was broadcast.
 
 Registry activation does not add an Infinity source to the application. Discovery,
 state/math, fee handling, route encoding and execution simulation still need their

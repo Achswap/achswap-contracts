@@ -6,8 +6,9 @@ https://explorer.arc.io.
 - Owner / administrator of the contracts below: `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`.
 - Fee recipient (treasury Safe, 2-of-3): `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`.
 
-Every live contract below is source-verified on arc.etherscan.io. Retired contracts are listed at
-the end; nothing in the application uses them.
+Previously active contracts below are source-verified on arc.etherscan.io. Newly
+scheduled adapter 8 is deployed but awaits approval for public source publication
+and is not active. Retired contracts are listed at the end; nothing in the application uses them.
 
 ## Aggregator — AchRouteExecutorV2 (2026-10-20)
 
@@ -28,6 +29,18 @@ through both: `achswap-agg/reports/gas/route-executor-v2-before-after.md`). All 
 | AchLunyaPoolAdapterV2 | 5 | `0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9` | `0xf3f80bd4099181ef8ca4af677c604fc342bdfcc5cffe0361be30a5dc031a1322` (26934061) |
 | AchVirtualsBondingAdapterV2 | 6 | `0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE` | `0x50f4291bcc5b2b72f2ed7a0240a397fef955fb85ce82f821c15b8bf9fc3b0370` (26934064) |
 | AchV3PoolAdapterV2 (adapter 3's factories + Aero CL 2026-10) | 7 | `0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34` | `0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442` (28525086) |
+| AchInfinityCLAdapterV2 (**scheduled, inactive**) | 8 | `0xFD12643beFdaec51f98A35fdf95920F63175b42D` | `0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80` (30047382) |
+
+Adapter 8 was scheduled by transaction
+`0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889`
+(block 30047492). Earliest activation: **2026-11-09 18:03:54 UTC / 10 November
+00:03:54 Asia/Dhaka**. The on-chain pending entry and early-activation rejection
+were verified; adapters 2–7 remain unchanged. This adapter supports hook-free,
+fixed-fee Infinity CL ERC20 pools under one immutable manager/vault. Runtime hash
+matches the tested build. Source verification is pending explicit public-source
+publication approval; it must not be described as verified. No application source
+was enabled. Record: `achswap-agg/deployments/arcMainnet-infinity-cl-adapter.json`;
+scope and operations: `achswap-agg/docs/infinity-cl-adapter.md`.
 
 Adapter 7 (added 2026-10-30): the same contract and runtime bytecode as adapter 3, with Aerodrome's (Dromos) newer CL
 factory `0x7f83235643181e440433400a027618cd50879751` added to its thirteen factories; Aerodrome moved its main Arc pools

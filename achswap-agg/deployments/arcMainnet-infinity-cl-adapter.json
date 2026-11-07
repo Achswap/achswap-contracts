@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "release": "infinity-cl-adapter-8",
+  "chainId": 5042,
+  "executor": "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+  "adapterId": 8,
+  "owner": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "manager": "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b",
+  "vault": "0x238a358808379702088667322f80ac48bad5e6c4",
+  "testedRuntimeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1",
+  "sourceCommit": "b36fa0acbd7c1dafc99219e6617460ffe68addd2",
+  "scope": "hook-free fixed-fee ERC20 CL pools; native requests use the executor alias",
+  "intents": {
+    "deploy": {
+      "nonce": 734,
+      "hash": "0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80",
+      "expectedAddress": "0xFD12643beFdaec51f98A35fdf95920F63175b42D"
+    },
+    "schedule": {
+      "nonce": 735,
+      "hash": "0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889"
+    }
+  },
+  "contract": {
+    "contractName": "AchInfinityCLAdapterV2",
+    "fullyQualifiedName": "src/v2/AchInfinityCLAdapterV2.sol:AchInfinityCLAdapterV2",
+    "address": "0xFD12643beFdaec51f98A35fdf95920F63175b42D",
+    "args": [
+      "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+      "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b",
+      "0x238a358808379702088667322f80ac48bad5e6c4"
+    ],
+    "transactionHash": "0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80",
+    "blockNumber": 30047382,
+    "gasUsed": "1016751",
+    "runtimeCodeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1"
+  },
+  "schedule": {
+    "transactionHash": "0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889",
+    "blockNumber": 30047492,
+    "validAt": "1794247434"
+  },
+  "sourceVerification": {
+    "status": "awaiting-public-source-publication-approval",
+    "requestSent": false,
+    "reason": "Automatic approval review rejected publishing potentially private source without explicit permission"
+  },
+  "postDeploymentChecks": {
+    "smokeReport": "reports/infinity-cl-live-smoke-2026-11-07.json",
+    "realArcSimulation": "reports/infinity-cl-arc-deployed-simulation-2026-11-07.json",
+    "passed": true,
+    "active": false
+  }
+}

@@ -16,6 +16,7 @@ const MANAGER_HASH = "0x3caf72836cb6603c6af03bba1578ec70ece8c3e5b1d0ef73667b5fbd
 const VAULT_HASH = "0x79d6412f6d93607104d7c2fa76d4e5f5d77c29002187d818f24f04e54127e90b";
 const NAME = "AchInfinityCLAdapterV2";
 const ID = 8;
+let stage = "preflight";
 const json = value => JSON.stringify(value, (_, v) => typeof v === "bigint" ? v.toString() : v, 2) + "\n";
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 function save(record) {
@@ -71,14 +72,18 @@ async function main() {
     estimatedGas: estimated, maximumDeploymentCostUSDC: ethers.formatEther(gasLimit * gasPrice),
     testedRuntimeHash: proof.adapterRuntimeHash, live: process.env.LIVE === "YES", activatesAfterSeconds: 172800 }));
   if (process.env.LIVE !== "YES") return;
+  stage = "local-wallet";
   const signer = new ethers.Wallet(localKey(), provider);
   if (!same(signer.address, OWNER)) throw new ReleaseError("Local signer is not the executor owner");
+  stage = "owner-balance";
   if (await provider.getBalance(OWNER) < gasLimit * gasPrice + 10n ** 17n) throw new ReleaseError("Insufficient owner gas balance/reserve");
+  stage = "source-revision";
   record ??= { schemaVersion: 1, release: "infinity-cl-adapter-8", chainId: 5042, executor: EX, adapterId: ID,
     owner: OWNER, manager: MANAGER, vault: VAULT, testedRuntimeHash: proof.adapterRuntimeHash,
     sourceCommit: cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(),
     scope: "hook-free fixed-fee ERC20 CL pools; native requests use the executor alias", intents: {} };
   async function send(kind, tx) {
+    stage = kind + "-intent";
     const known = record.intents[kind];
     if (known) {
       const receipt = await provider.getTransactionReceipt(known.hash);
@@ -86,12 +91,23 @@ async function main() {
       return receipt;
     }
     const nonce = await provider.getTransactionCount(OWNER, "pending");
+    stage = kind + "-sign";
     const raw = await signer.signTransaction({ ...tx, nonce, chainId: 5042n, type: 0, gasPrice });
     const hash = ethers.keccak256(raw);
     record.intents[kind] = { nonce, hash, ...(kind === "deploy" ? { expectedAddress: ethers.getCreateAddress({ from: OWNER, nonce }) } : {}) };
     save(record); // Public hash/nonce only; never persist signed bytes or the key.
+    stage = kind + "-broadcast";
     await provider.broadcastTransaction(raw);
-    const receipt = await provider.waitForTransaction(hash, 2, 120000);
+    stage = kind + "-confirmation";
+    // HardhatEthersProvider deliberately does not implement waitForTransaction.
+    // Poll the public receipt/head instead; keep the durable intent on timeout.
+    let receipt = null;
+    const started = Date.now();
+    while (Date.now() - started < 120000) {
+      const candidate = await provider.getTransactionReceipt(hash);
+      if (candidate && (await provider.getBlockNumber()) >= candidate.blockNumber + 1) { receipt = candidate; break; }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
     if (!receipt || receipt.status !== 1) throw new ReleaseError("Transaction did not confirm successfully");
     return receipt;
   }
@@ -139,6 +155,8 @@ async function main() {
 }
 main().catch(error => {
   // Never serialize a Wallet, request body, raw signed transaction or environment.
-  console.error(JSON.stringify({ deploymentStopped: true, message: error instanceof ReleaseError ? error.message : "Underlying RPC or signing error; details suppressed", code: typeof error.code === "string" ? error.code : null }));
+  const message = String(error.shortMessage || error.message || error.name)
+    .replace(/\b(?:0x)?[a-fA-F0-9]{64,}\b/g, "[redacted]").slice(0, 600);
+  console.error(JSON.stringify({ deploymentStopped: true, stage, message, code: error.code ?? null }));
   process.exitCode = 1;
 });

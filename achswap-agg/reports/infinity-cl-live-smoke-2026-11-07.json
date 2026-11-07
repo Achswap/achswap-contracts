@@ -1,0 +1,66 @@
+{
+  "checkedAt": "2026-11-07T18:07:26.256Z",
+  "chainId": 5042,
+  "passed": true,
+  "readOnly": true,
+  "adapterId": 8,
+  "address": "0xFD12643beFdaec51f98A35fdf95920F63175b42D",
+  "runtimeCodeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1",
+  "deployedRuntimeMatchesTestedBuild": true,
+  "pendingImplementation": "0xFD12643beFdaec51f98A35fdf95920F63175b42D",
+  "active": false,
+  "validAt": "1794247434",
+  "validAtUTC": "2026-11-09T18:03:54.000Z",
+  "earlyActivationRejected": true,
+  "priorAdapters": [
+    {
+      "id": 2,
+      "unchanged": true,
+      "active": true
+    },
+    {
+      "id": 3,
+      "unchanged": true,
+      "active": true
+    },
+    {
+      "id": 4,
+      "unchanged": true,
+      "active": true
+    },
+    {
+      "id": 5,
+      "unchanged": true,
+      "active": true
+    },
+    {
+      "id": 6,
+      "unchanged": true,
+      "active": true
+    },
+    {
+      "id": 7,
+      "unchanged": true,
+      "active": true
+    }
+  ],
+  "transactions": [
+    {
+      "kind": "deploy",
+      "hash": "0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80",
+      "block": 30047382,
+      "nonce": 734,
+      "gasUsed": "1016751"
+    },
+    {
+      "kind": "schedule",
+      "hash": "0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889",
+      "block": 30047492,
+      "nonce": 735,
+      "gasUsed": "58689"
+    }
+  ],
+  "totalGasCostUSDC": "0.021525383925911931",
+  "transactionsSentBySmokeCheck": 0,
+  "applicationSourceEnabled": false
+}
