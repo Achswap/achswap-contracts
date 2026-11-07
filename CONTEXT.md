@@ -21,8 +21,12 @@ Full suite: 144 passing; the separate local real-manager fork test and public Ar
 native-USDC round trips passed. A further public simulation used the deployed
 adapter's actual code without overriding it. Read-only smoke checks confirmed
 both receipts, exact runtime, early-activation rejection and unchanged adapters 2–7.
-Public source verification awaits explicit publication approval after automatic
-review rejected that disclosure; no source was sent to an explorer.
+Public source publication was explicitly approved. ArcScan now reports **Source
+Code Verified — Exact Match** for the deployed address. Only the exact adapter and
+three imported dependencies were submitted; their restricted compiler input
+reproduces the original creation/runtime bytecode. No key was saved or published.
+Fresh Arc reads at block 30,051,429 still find no code at the six published Pancake
+V2/V3 factory variants. Infinity is a distinct protocol, not a V2/V3 deployment.
 
 Current state as of 2026-10-20. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
 before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.

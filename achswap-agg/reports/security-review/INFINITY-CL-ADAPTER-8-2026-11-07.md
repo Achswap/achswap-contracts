@@ -57,8 +57,11 @@ Live deployment and scheduling were verified against actual receipts. The deploy
 address is `0xFD12643beFdaec51f98A35fdf95920F63175b42D`, runtime hash unchanged.
 The public post-deployment round trip used the real deployed adapter without
 overriding its code. Read-only smoke checks proved early activation reverts and
-adapters 2–7 are unchanged. Source publication was blocked by automatic approval
-review and awaits explicit approval; no source-verification request was sent.
+adapters 2–7 are unchanged. The maintainer explicitly approved public source
+publication. The Etherscan verifier returned `Pass - Verified`, and ArcScan's public
+page reports `Source Code Verified — Exact Match`, including the three matching
+constructor arguments. Only four required source files were published. A local
+restricted-input rebuild matched the original creation/runtime bytecode exactly.
 The deployment helper's initially unsupported provider wait method was replaced
 with bounded receipt/head polling; persisted intent hashes recovered both already
 submitted transactions without duplication. Only creation and scheduling were sent.

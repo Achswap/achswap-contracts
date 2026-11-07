@@ -33,7 +33,13 @@
     "transactionHash": "0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80",
     "blockNumber": 30047382,
     "gasUsed": "1016751",
-    "runtimeCodeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1"
+    "runtimeCodeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1",
+    "explorerVerification": {
+      "guid": "gcj8q9gntuxjmp8pmurrt4kfwtu4dsg6pkfspzvzhzrhgjri8i",
+      "verified": true,
+      "result": "Pass - Verified",
+      "at": "2026-11-07T18:35:13.772Z"
+    }
   },
   "schedule": {
     "transactionHash": "0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889",
@@ -41,9 +47,19 @@
     "validAt": "1794247434"
   },
   "sourceVerification": {
-    "status": "awaiting-public-source-publication-approval",
-    "requestSent": false,
-    "reason": "Automatic approval review rejected publishing potentially private source without explicit permission"
+    "status": "verified",
+    "requestSent": true,
+    "explorer": "https://arc.etherscan.io",
+    "sourceInputSha256": "8a6cd523b0af05d05308bb9676ca6c9b6067bec9800788e563fdcc929c9eee69",
+    "publicationApproved": true,
+    "sources": [
+      "src/interfaces/IInfinityCL.sol",
+      "src/interfaces/IShared.sol",
+      "src/v2/AchInfinityCLAdapterV2.sol",
+      "src/v2/RouteAdapterV2Base.sol"
+    ],
+    "at": "2026-11-07T18:35:04.441Z",
+    "result": "Pass - Verified"
   },
   "postDeploymentChecks": {
     "smokeReport": "reports/infinity-cl-live-smoke-2026-11-07.json",

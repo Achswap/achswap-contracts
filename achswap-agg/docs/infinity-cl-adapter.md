@@ -2,8 +2,9 @@
 
 Deployment: `0xFD12643beFdaec51f98A35fdf95920F63175b42D`. Registry status:
 **scheduled, inactive**, earliest activation **10 November 2026 00:03:54
-Asia/Dhaka** (9 November 18:03:54 UTC). Source verification is pending explicit
-approval to publish source to the public explorer. No application source is enabled.
+Asia/Dhaka** (9 November 18:03:54 UTC). After explicit publication approval,
+[ArcScan reports verified source — Exact Match](https://arc.etherscan.io/address/0xFD12643beFdaec51f98A35fdf95920F63175b42D#code).
+No direct application source is enabled.
 
 `AchInfinityCLAdapterV2` implements exact-input Infinity CL swaps for the current
 `AchRouteExecutorV2` on Arc (chain 5042). It does not change adapters 2–7, fees,
@@ -87,7 +88,11 @@ is capped at 30 gwei. Scheduling also has a gas/cost cap. No new environment sec
 or infrastructure configuration are required.
 
 The record is `deployments/arcMainnet-infinity-cl-adapter.json`. Source verification
-can use the existing `scripts/verify-aggregator.js` with that record. A scheduled
+uses `scripts/prepare-infinity-verification.js`, which retains only the four exact
+transitive source files and locally proves the same bytecode, followed by
+`scripts/verify-infinity-cl.js` with `PUBLISH_APPROVED=YES` and a process-only
+`ETHERSCAN_API_KEY`. Both the verifier result and the public Exact Match page were
+checked. No environment files, unrelated test sources or keys were published. A scheduled
 adapter is **not active**: the executor enforces its real 172,800-second timelock.
 After its recorded `validAt`, the same deployment command with `ACTIVATE=YES LIVE=YES`
 can activate that exact recorded adapter; it will never deploy a new contract in

@@ -6,9 +6,9 @@ https://explorer.arc.io.
 - Owner / administrator of the contracts below: `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`.
 - Fee recipient (treasury Safe, 2-of-3): `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`.
 
-Previously active contracts below are source-verified on arc.etherscan.io. Newly
-scheduled adapter 8 is deployed but awaits approval for public source publication
-and is not active. Retired contracts are listed at the end; nothing in the application uses them.
+The contracts below, including newly scheduled adapter 8, are source-verified on
+arc.etherscan.io. Adapter 8 is not active. Retired contracts are listed at the end;
+nothing in the application uses them.
 
 ## Aggregator — AchRouteExecutorV2 (2026-10-20)
 
@@ -37,9 +37,10 @@ Adapter 8 was scheduled by transaction
 00:03:54 Asia/Dhaka**. The on-chain pending entry and early-activation rejection
 were verified; adapters 2–7 remain unchanged. This adapter supports hook-free,
 fixed-fee Infinity CL ERC20 pools under one immutable manager/vault. Runtime hash
-matches the tested build. Source verification is pending explicit public-source
-publication approval; it must not be described as verified. No application source
-was enabled. Record: `achswap-agg/deployments/arcMainnet-infinity-cl-adapter.json`;
+matches the tested build. After explicit public-source publication approval,
+ArcScan reports **Source Code Verified — Exact Match**, including its constructor
+arguments. No direct application source was enabled. Record:
+`achswap-agg/deployments/arcMainnet-infinity-cl-adapter.json`;
 scope and operations: `achswap-agg/docs/infinity-cl-adapter.md`.
 
 Adapter 7 (added 2026-10-30): the same contract and runtime bytecode as adapter 3, with Aerodrome's (Dromos) newer CL
