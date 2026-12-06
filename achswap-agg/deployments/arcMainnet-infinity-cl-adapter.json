@@ -19,6 +19,10 @@
     "schedule": {
       "nonce": 735,
       "hash": "0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889"
+    },
+    "activate": {
+      "nonce": 736,
+      "hash": "0x9ac0c16971c3a25c2922782b90ab2654ddf0c997b0c95a53f4b2e3988aa6afde"
     }
   },
   "contract": {
@@ -66,5 +70,9 @@
     "realArcSimulation": "reports/infinity-cl-arc-deployed-simulation-2026-11-07.json",
     "passed": true,
     "active": false
+  },
+  "activation": {
+    "transactionHash": "0x9ac0c16971c3a25c2922782b90ab2654ddf0c997b0c95a53f4b2e3988aa6afde",
+    "blockNumber": 30517688
   }
 }
