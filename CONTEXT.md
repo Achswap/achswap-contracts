@@ -1,5 +1,22 @@
 # AchSwap contracts — context
 
+## 2026-12-14: Arc V3, Zero-Approval Gasless V5, and Base 23-Adapter Executor (`feat/base`)
+
+All internal multi-pass contract and application security audit fixes (Batches 1–14 plus Gasless V5 contract/relayer hardening) are complete.
+
+- **Arc Mainnet (`5042`) — `AchRouteExecutorV3`** (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`, block `35529169`) with 6 consolidated V3 adapters (IDs `2, 3, 4, 5, 6, 8`) in `achswap-agg/src/v3/` (`DeployArcV3.s.sol`, manifest `achswap-agg/deployments/arcMainnet-route-executor-v3.json`).
+  - Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` is `onlyOwner`; restricted containment operator `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` can schedule/cancel adapter upgrades and trigger emergency pause (pause-only / V4 deny-only), while only the Safe activates upgrades after the timelock and unpauses.
+  - `feeConfig()` is `0` bps on regular swaps today.
+- **Arc Mainnet (`5042`) — `AchSponsoredExecutorV5`** (`0xc71698D0992749315BE73D23F23F1876A3997643`, atomic single-tx deploy `0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d`, block `36202636`, manifest `achswap-agg/deployments/arcMainnet-sponsored-executor-v5.json`).
+  - Truly zero-approval-transaction gasless swaps for standard EOAs via `executeWithPermit` (EIP-2612 permit for exact `amountIn` + EIP-712 `SponsoredSwapOrder` signature, with optional Permit2 fallback for non-permit tokens). Zero standing token allowance and `$0.00` user gas.
+  - Hardened against permit front-running (try/catch permit + exact-amount allowance check), approval-residue / arbitrary-call drains (allowlisted swap targets + spenders, selector-validated calls, post-swap approval reset to `0`, EIP-712 target & `callDataHash` binding, `nonReentrant`), and Safe ownership from block 0 (`owner() == 0x0dbd…BCf0`).
+  - Verified with 16/16 Foundry tests (`AchSponsoredExecutorV5.t.sol` + `AchSponsoredExecutorV5Fork.t.sol`) and 26/26 live Arc Mainnet read-only proofs across USDC (`0x3600`), EURC, and cirBTC.
+- **Base Mainnet (`8453`) — `AchRouteExecutorBase`** (`0x57F8C5C1950E70162778EE9643A9455D830407e1`, deployed across blocks `69149018–69149315`, manifest `base/deployments/baseMainnet-route-executor.json`) in its isolated `base/` Foundry workspace.
+  - 23 active protocol adapters (`1–23`, covering 88 indexed Base DEX sources), `0` bps regular swap fee, Safe `0x0dbd…BCf0` as `onlyOwner`, containment operator `0x5820…DC11`, completely isolated from `achswap-agg/`.
+- **Roadmap:**
+  - **Next upcoming:** Base Mainnet Agent Wallet (Automatic mode) integration.
+  - **On hold:** Base Mainnet Developer Portal & Developer API expansion (long onboarding process pending full access across all Base pools; Arc Mainnet Developer API/Portal remain live).
+
 ## 2026-11-07: Infinity CL adapter 8 work
 
 The maintainer authorized building, testing, deploying and registering an Infinity
