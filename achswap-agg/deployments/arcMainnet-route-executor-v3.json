@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "release": "route-executor-v3-2026-12",
+  "deployedAt": "2026-12-09T22:32:00Z",
+  "chainId": 5042,
+  "network": "arc-mainnet",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "operator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "replacesRouteExecutor": "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+  "replacesSponsoredExecutor": "0x5D5B486D032Da0B9d02651375CEe1107D40bef0b",
+  "governance": "Ownable2Step Safe multisig owner + restricted Operator EOA (scheduleAdapter, cancelAdapter, pause, V4 deny-only). Both bootstraps sealed (initialized=true, paused=false).",
+  "protocolFee": {
+    "recipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "bps": 0,
+    "version": 1
+  },
+  "nativeAlias": "0x3600000000000000000000000000000000000000",
+  "nativeScale": "1000000000000",
+  "routeFormats": ["v3-linear", "v4-dag"],
+  "contracts": {
+    "routeExecutor": {
+      "name": "AchRouteExecutorV3",
+      "address": "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+      "txHash": "0xad902ff15e5190dffdec91d6e0e6591f9248de45ff03dfe2183e17a4342dc4ff",
+      "blockNumber": 35529169,
+      "activationTxHash": "0x6aaea48a34248ceafe1906c911bd502ee83349355d55167348949c32f12a8422",
+      "activationBlockNumber": 35529222
+    },
+    "sponsoredExecutor": {
+      "name": "AchSponsoredExecutorV4",
+      "address": "0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A",
+      "txHash": "0xf1bf1534b2147f8c60006f5c378258bca699adc23f5bb22bfd6078c79119b80b",
+      "blockNumber": 35529173,
+      "finalizeBootstrapTxHash": "0x6c15d0b926f74ffa1c59f3d9cb31e1a09069c1365abb06aa70d0c6747fbeef19",
+      "finalizeBootstrapBlockNumber": 35529266,
+      "inputs": [
+        "0x3600000000000000000000000000000000000000",
+        "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+        "0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"
+      ],
+      "targets": [
+        "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0xA4072583658Fae592A3506A42431cb6316a8d40b"
+      ],
+      "spenders": [
+        "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0xA4072583658Fae592A3506A42431cb6316a8d40b"
+      ],
+      "relayers": [
+        "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+        "0x6e0df2d65d309b55B217B5237657302386E75584"
+      ]
+    },
+    "adapters": {
+      "2": {
+        "name": "AchV2PairAdapterV3",
+        "address": "0x5Fd6768daC54F15d240B123e5eC33cce562001aE",
+        "txHash": "0x8582370086afd0346c2558447cc5bebfdf68336afca52cce7040b0e8913dd853",
+        "blockNumber": 35529177,
+        "note": "4 V2 factories; ACTFUN (0x96E4) removed"
+      },
+      "3": {
+        "name": "AchV3PoolAdapterV3",
+        "address": "0xe8dEE827a5B115CA51a7fb56c1b5422153F97E28",
+        "txHash": "0x74243bd28ce8ed32db232b9178d451f598c18e74ec45cb0805cc07b35aa5c4f7",
+        "blockNumber": 35529181,
+        "note": "13 V3 & Slipstream factories consolidated (includes Aero CL 0x7f83)"
+      },
+      "4": {
+        "name": "AchV4HookAdapterV3",
+        "address": "0x9f453057775116C9a8B61233e5B38d61c0B2d7E2",
+        "txHash": "0xdd9e6523c370abfee2d86d5328d7cee54e1f0dc0e957b32998aad6e6555efe57",
+        "blockNumber": 35529184,
+        "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951"
+      },
+      "5": {
+        "name": "AchLunyaPoolAdapterV3",
+        "address": "0x292CAa88f5D19943EB09cb157602cd1a5724EBC6",
+        "txHash": "0x22c6caf4005f0568a94e57a59a27b5cd6257d16c1827c1abf22f9d3638ce0e88",
+        "blockNumber": 35529189
+      },
+      "6": {
+        "name": "AchVirtualsBondingAdapterV3",
+        "address": "0xc3cC3D5001f3ae258F612714a6E0283d8a0155a9",
+        "txHash": "0x4329eeeb2d8732dd2937d04cf5bef209a2e58ac565b4d4b0a296d32680b78b35",
+        "blockNumber": 35529192
+      },
+      "8": {
+        "name": "AchInfinityCLAdapterV3",
+        "address": "0x1D852083bD8E2e776dA1716996Dd70FEc21216Ae",
+        "txHash": "0x48d766a4640b39cdac444d03fb970836143e83b0948867ea99a9fea7628ae3a0",
+        "blockNumber": 35529196,
+        "vault": "0x238a358808379702088667322f80aC48bAd5e6c4",
+        "poolManager": "0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b"
+      }
+    }
+  },
+  "broadcastArtifact": "broadcast/DeployArcV3.s.sol/5042/run-latest.json",
+  "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
+  "explorerVerified": false
+}

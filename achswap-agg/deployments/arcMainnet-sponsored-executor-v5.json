@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "release": "sponsored-executor-v5-2026-12",
+  "deployedAt": "2026-12-13T20:11:46Z",
+  "chainId": 5042,
+  "network": "arc-mainnet",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "operator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "replacesSponsoredExecutor": "0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A",
+  "governance": "Atomic 1-tx constructor deployment (zero bootstrap window). Ownable2Step Safe multisig is sole owner from block 0 for all additive allowlists, operator changes, rescues, and unpause(); Operator EOA is containment-only (pause + remove*).",
+  "features": [
+    "executeWithPermit: exact-amount EIP-2612 permit to Permit2 inside try/catch (front-run DoS immune), zero approval txs, zero gas in user wallet, zero standing allowance post-swap",
+    "execute: backwards-compatible 1-sig Permit2 PermitWitnessTransferFrom path",
+    "canonical low-s ECDSA check for EOA permit signatures with non-reverting EIP-1271 fallback for contract wallets",
+    "0x3600 ERC20 transfer for whole 6-decimal USDC outputs/refunds to neutralize EIP-7702 receive() gas bombs",
+    "exact spentIn emitted in SponsoredExecuted event"
+  ],
+  "contracts": {
+    "sponsoredExecutor": {
+      "name": "AchSponsoredExecutorV5",
+      "address": "0xc71698D0992749315BE73D23F23F1876A3997643",
+      "txHash": "0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d",
+      "blockNumber": 36202636,
+      "gasUsed": 3696606,
+      "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "inputs": [
+        "0x3600000000000000000000000000000000000000",
+        "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+        "0x171A4217b86A807A64eB94757Db6849fb4bDbAA0"
+      ],
+      "targets": [
+        "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0xA4072583658Fae592A3506A42431cb6316a8d40b"
+      ],
+      "spenders": [
+        "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0xA4072583658Fae592A3506A42431cb6316a8d40b"
+      ],
+      "relayers": [
+        "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+        "0x6e0df2d65d309b55B217B5237657302386E75584"
+      ]
+    }
+  },
+  "broadcastArtifact": "broadcast/DeployArcSponsoredV5.s.sol/5042/run-latest.json",
+  "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
+  "explorerVerified": false
+}
