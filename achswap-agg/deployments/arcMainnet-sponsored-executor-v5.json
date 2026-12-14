@@ -47,5 +47,5 @@
   },
   "broadcastArtifact": "broadcast/DeployArcSponsoredV5.s.sol/5042/run-latest.json",
   "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
-  "explorerVerified": false
+  "explorerVerified": true
 }

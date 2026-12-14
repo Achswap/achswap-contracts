@@ -274,5 +274,5 @@
   "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
   "actualDeployCostEth": "0.00017582",
   "actualDeployCostWei": "175819034017531",
-  "explorerVerified": false
+  "explorerVerified": true
 }
