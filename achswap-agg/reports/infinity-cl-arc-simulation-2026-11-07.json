@@ -1,0 +1,32 @@
+{
+  "checkedAt": "2026-11-07T17:54:05.314Z",
+  "chainId": 5042,
+  "passed": true,
+  "publicRPCOnly": true,
+  "nativeUSDCMocked": false,
+  "blacklistPolicyMocked": false,
+  "infinityContractsMocked": false,
+  "executorCodeMocked": false,
+  "registryOverrideSlot": "0x85aaa47b6dc46495bb8824fad4583769726fea36efd831a35556690b830a8fbe",
+  "simulatedAdapter": "0xe5c3A0BD44DB4031fAFFF107062Ec3CcB9f285F5",
+  "adapterRuntimeHash": "0xb28b3febd5074d7160ba41c761b4bb88061879d062f9796ce82d60147dc19eb1",
+  "stateOverridesOnly": true,
+  "transactionsSigned": 0,
+  "transactionsSent": 0,
+  "runs": [
+    {
+      "block": 30042646,
+      "blockHash": "0xb16ab9c35de43a39a5817e8ef737c21c364553bcca5e4011e5b61d1f2e0bc7f3",
+      "nativeIn": "100000000000000000",
+      "bought": "45234358082392",
+      "nativeReturned": "99482000000000000"
+    },
+    {
+      "block": 30046263,
+      "blockHash": "0x8b58c8a3d096530393ba0a307a3d4ae1e3cbf0c227b14de1c0d6976776b488b2",
+      "nativeIn": "100000000000000000",
+      "bought": "44740480760025",
+      "nativeReturned": "99482000000000000"
+    }
+  ]
+}

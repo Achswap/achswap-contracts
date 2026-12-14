@@ -1,0 +1,192 @@
+{
+  "checkedAt": "2026-11-07T17:23:31.546Z",
+  "chainId": 5042,
+  "block": 30042646,
+  "blockHash": "0xb16ab9c35de43a39a5817e8ef737c21c364553bcca5e4011e5b61d1f2e0bc7f3",
+  "confirmationDepth": 64,
+  "readOnly": true,
+  "privateRPCUsed": false,
+  "transactionsSent": 0,
+  "executor": "0xF69036De0e32566CfF7C79c29229D441cdE3e48E",
+  "configDelaySeconds": "172800",
+  "adapters": [
+    {
+      "id": 2,
+      "implementation": "0x7cd4a7379A818e7Cd3C1EBf268C61F2b1CB95036",
+      "active": true
+    },
+    {
+      "id": 3,
+      "implementation": "0x0a32f1222B1142fEEBEda1AD3576F062f68b701c",
+      "active": true
+    },
+    {
+      "id": 4,
+      "implementation": "0x3401A0c7E6F24fA48E8F531EB2172C08e4D7B89C",
+      "active": true
+    },
+    {
+      "id": 5,
+      "implementation": "0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9",
+      "active": true
+    },
+    {
+      "id": 6,
+      "implementation": "0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE",
+      "active": true
+    },
+    {
+      "id": 7,
+      "implementation": "0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34",
+      "active": true
+    }
+  ],
+  "configured": [
+    {
+      "id": 2,
+      "factories": [
+        "0x89e5DB8B5aA49aA85AC63f691524311AEB649eba",
+        "0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530",
+        "0x942Bd5BFdc5317C5507e326f8EB4BB6058AB5C10",
+        "0x96E4955fDE3f1aDDDC2C8202b23A319bb9CF5034",
+        "0x3648cc1323b4729e472cffdC570C6096565b0923"
+      ]
+    },
+    {
+      "id": 3,
+      "factories": [
+        "0xf0db7b58379503491d857dB50AC9ece64c653918",
+        "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+        "0x6307fc239C7964942c1BfFE51930E55606619c74",
+        "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+        "0x84169F9aDF4F5F0e483BfC350498a85b1d7eC638",
+        "0x389016a3c28150881FD91A0063109F7107c3F193",
+        "0x7282249282902e1f99c2CB0A04230091bd30FE3A",
+        "0xB09f790A1907a1db006e88F14C4f0168fBee9598",
+        "0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03",
+        "0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4",
+        "0xaa5865dC3A60b25D305226d66fd573021f0D8fFB",
+        "0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F"
+      ]
+    },
+    {
+      "id": 7,
+      "factories": [
+        "0xf0db7b58379503491d857dB50AC9ece64c653918",
+        "0xaE54BF4C8078BaAAf7e17f8e01659Ea470a989FC",
+        "0x6307fc239C7964942c1BfFE51930E55606619c74",
+        "0x5bfBCeb73d39F722B1cB83fD2F11736b28c1Be6d",
+        "0x84169F9aDF4F5F0e483BfC350498a85b1d7eC638",
+        "0x389016a3c28150881FD91A0063109F7107c3F193",
+        "0x7282249282902e1f99c2CB0A04230091bd30FE3A",
+        "0xB09f790A1907a1db006e88F14C4f0168fBee9598",
+        "0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03",
+        "0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4",
+        "0xaa5865dC3A60b25D305226d66fd573021f0D8fFB",
+        "0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F",
+        "0x7F83235643181E440433400a027618Cd50879751"
+      ]
+    },
+    {
+      "id": 4,
+      "poolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951"
+    }
+  ],
+  "contractCode": [
+    {
+      "label": "Pancake V3 common",
+      "address": "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Pancake V3 zkSync",
+      "address": "0x1BB72E0CbbEA93c08f535fc7856E0338D7F7a8aB",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Pancake V2 BSC",
+      "address": "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Pancake V2 Ethereum",
+      "address": "0x1097053Fd2ea711dad45caCcc45EfF7548fCB362",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Pancake V2 common",
+      "address": "0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Pancake V2 zkSync",
+      "address": "0xd03D8D566183F0086d8D09A84E1e30b58Dd5619d",
+      "bytes": 0,
+      "hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+    },
+    {
+      "label": "Infinity manager",
+      "address": "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b",
+      "bytes": 20885,
+      "hash": "0x3caf72836cb6603c6af03bba1578ec70ece8c3e5b1d0ef73667b5fbd74b02a0f"
+    },
+    {
+      "label": "Infinity vault",
+      "address": "0x238a358808379702088667322f80ac48bad5e6c4",
+      "bytes": 9260,
+      "hash": "0x79d6412f6d93607104d7c2fa76d4e5f5d77c29002187d818f24f04e54127e90b"
+    }
+  ],
+  "infinity": {
+    "manager": "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b",
+    "vault": "0x238a358808379702088667322f80ac48bad5e6c4",
+    "managerReportedVault": "0x238a358808379702088667322f80aC48bAd5e6c4",
+    "vaultMatches": true,
+    "poolId": "0x660f6042fb6f0c1f62cf2397397be889da8ef4a6ce64660da355e9ac6815d26c",
+    "poolKeyHashMatches": true,
+    "poolKey": [
+      "0x128cc466b61f542da60c70e3aa11c10e19b84edb",
+      "0x3600000000000000000000000000000000000000",
+      "0x0000000000000000000000000000000000000000",
+      "0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b",
+      90,
+      "0x0000000000000000000000000000000000000000000000000000000000010000"
+    ],
+    "sqrtPriceX96": "3712446846053422624515136",
+    "tick": "-199378",
+    "protocolFeePacked": "36873",
+    "lpFeePpm": "90",
+    "activeLiquidity": "502676155548"
+  },
+  "interfaceSelectors": {
+    "uniswapUnlock": "0x48c89491",
+    "infinityLock": "0x81548319",
+    "uniswapCallback": "0x91dd7346",
+    "infinityCallback": "0xab6291fe",
+    "pancakeV3Callback": "0x23a69e75"
+  },
+  "kyberSourceRestrictedQuote": {
+    "checkedAt": "2026-11-07T17:24:22.529Z",
+    "httpStatus": 200,
+    "code": 0,
+    "input": "1 USDC",
+    "amountOut": "441323375131835",
+    "routes": [
+      {
+        "pool": "0x660f6042fb6f0c1f62cf2397397be889da8ef4a6ce64660da355e9ac6815d26c",
+        "exchange": "pancake-infinity-cl",
+        "tokenIn": "0x3600000000000000000000000000000000000000",
+        "tokenOut": "0x128cc466b61f542da60c70e3aa11c10e19b84edb",
+        "amountIn": "1000000",
+        "amountOut": "441323375131835"
+      }
+    ],
+    "transactionBuilt": false,
+    "transactionSent": false
+  }
+}

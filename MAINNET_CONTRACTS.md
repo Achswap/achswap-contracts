@@ -1,15 +1,53 @@
-# AchSwap contracts on Arc Mainnet
+# AchSwap contracts on Arc Mainnet (5042) & Base Mainnet (8453)
 
-Network: **Arc Mainnet**, chain ID `5042`. Explorer: https://arc.etherscan.io (source) and
-https://explorer.arc.io.
+Networks:
+- **Arc Mainnet (`5042`)**: https://arc.etherscan.io (source) and https://explorer.arc.io
+- **Base Mainnet (`8453`, swap-only)**: https://basescan.org
 
-- Owner / administrator of the contracts below: `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`.
-- Fee recipient (treasury Safe, 2-of-3): `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`.
+Governance (Arc V3, Arc Gasless V5, Base 23-adapter):
+- **Owner (`Ownable2Step` Safe multisig, 2-of-3) & Fee recipient:** `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`
+- **Restricted Operator EOA:** `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`
 
-Every live contract below is source-verified on arc.etherscan.io. Retired contracts are listed at
-the end; nothing in the application uses them.
+All internal multi-pass pre-mainnet security audit fixes (Batches 1–14 + Gasless V5 contract, relayer, and calldata hardening) are completed and verified. Earlier Arc contracts (`AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`, V2/V3 DEX) are source-verified on `arc.etherscan.io`. The Arc V3, Arc Gasless V5, and Base 23-adapter deployments below are live and sealed on chain and queued for explorer verification.
 
-## Aggregator — AchRouteExecutorV2 (2026-10-20)
+## Arc Mainnet (`5042`) — AchRouteExecutorV3 (2026-12-09)
+
+Unified `v3` linear (`FLAG_SINGLE_PULL`) + `v4` topological DAG executor replacing `AchRouteExecutorV2`, consolidating all 13 Arc V3/Slipstream factories (including Aero CL `0x7F83`) into Adapter `3` and dropping ACTFUN from Adapter `2`. Protocol fee: **0 bps** on regular & Developer API swaps (`feeConfig().version = 1`; gasless collects 12 bps via partner slot). Record: `achswap-agg/deployments/arcMainnet-route-executor-v3.json`.
+
+| Contract | Adapter id | Address | Deployment tx (block) |
+| --- | ---: | --- | --- |
+| AchRouteExecutorV3 | — | `0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb` | `0xad902ff15e5190dffdec91d6e0e6591f9248de45ff03dfe2183e17a4342dc4ff` (35529169) |
+| AchV2PairAdapterV3 (4 factories; ACTFUN removed) | 2 | `0x5Fd6768daC54F15d240B123e5eC33cce562001aE` | `0x8582370086afd0346c2558447cc5bebfdf68336afca52cce7040b0e8913dd853` (35529177) |
+| AchV3PoolAdapterV3 (13 V3/Slipstream factories) | 3 | `0xe8dEE827a5B115CA51a7fb56c1b5422153F97E28` | `0x74243bd28ce8ed32db232b9178d451f598c18e74ec45cb0805cc07b35aa5c4f7` (35529181) |
+| AchV4HookAdapterV3 | 4 | `0x9f453057775116C9a8B61233e5B38d61c0B2d7E2` | `0xdd9e6523c370abfee2d86d5328d7cee54e1f0dc0e957b32998aad6e6555efe57` (35529184) |
+| AchLunyaPoolAdapterV3 | 5 | `0x292CAa88f5D19943EB09cb157602cd1a5724EBC6` | `0x22c6caf4005f0568a94e57a59a27b5cd6257d16c1827c1abf22f9d3638ce0e88` (35529189) |
+| AchVirtualsBondingAdapterV3 | 6 | `0xc3cC3D5001f3ae258F612714a6E0283d8a0155a9` | `0x4329eeeb2d8732dd2937d04cf5bef209a2e58ac565b4d4b0a296d32680b78b35` (35529192) |
+| AchInfinityCLAdapterV3 | 8 | `0x1D852083bD8E2e776dA1716996Dd70FEc21216Ae` | `0x48d766a4640b39cdac444d03fb970836143e83b0948867ea99a9fea7628ae3a0` (35529196) |
+
+Activation & bootstrap seal: `0x6aaea48a34248ceafe1906c911bd502ee83349355d55167348949c32f12a8422` (block `35529222`).
+
+## Arc Mainnet (`5042`) — Truly Gasless: AchSponsoredExecutorV5 (2026-12-14)
+
+Zero-approval-tx, zero-gas-required sponsored swap executor (`executeWithPermit` + backwards-compatible `execute`) for EOAs and Circle User-Controlled Wallets. Atomically applies an exact-amount (`order.amountIn`), Permit2-only, order-deadline-bound EIP-2612 `permit` inside `try/catch` (front-run DoS immune), pulls via `Permit2.permitWitnessTransferFrom`, and leaves `allowance == 0` afterward. Deployed atomically in **1 single transaction** with Safe `0x0dbd…BCf0` as `onlyOwner` from block 0 (zero bootstrap window) and containment-only operator `0x5820…DC11` (`pause` + `remove*`). Record: `achswap-agg/deployments/arcMainnet-sponsored-executor-v5.json`.
+
+| Contract | Address | Deployment tx (block) |
+| --- | --- | --- |
+| AchSponsoredExecutorV5 | `0xc71698D0992749315BE73D23F23F1876A3997643` | `0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d` (36202636) |
+| Superseded: AchSponsoredExecutorV4 | `0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A` | `0xf1bf1534b2147f8c60006f5c378258bca699adc23f5bb22bfd6078c79119b80b` (35529173) |
+
+Allowlisted inputs: `USDC (0x3600)`, `EURC (0xbEf5…21c1)`, `cirBTC (0x171A…bAA0)`. Targets & spenders: `AchRouteExecutorV3 (0xC787…c1Cb)`, KyberSwap (`0x6131…37b5`), LI.FI Diamond (`0xA407…d40b`). Relayers: `0x8bbB…19cC`, `0x6e0d…5584`.
+
+## Base Mainnet (`8453`, swap-only) — AchRouteExecutorBase (2026-12-11)
+
+Standalone 23-adapter Base swap executor covering **88 verified Base DEX sources** (IDs `2, 3, 4, 6, 8–26`), 0 bps protocol fee, Safe-owned (`0x0dbd…BCf0`), sealed bootstrap (blocks `69149018–69149315`). Supersedes earlier 19-adapter `0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9` and 6-adapter `0xA5187aA59AECe57aB22F633ABb2BFE9F30036102`. Gasless execution and AchSwap liquidity are not deployed on Base. **Agent Wallet (Automatic mode) on Base is next upcoming**; **Base Developer Portal / API expansion is on hold** pending full pool access across Base liquidity venues. Full 23-adapter manifest: `base/deployments/baseMainnet-route-executor.json`.
+
+| Contract | Address | Deployment / Activation tx (block) |
+| --- | --- | --- |
+| AchRouteExecutorBase | `0x57F8C5C1950E70162778EE9643A9455D830407e1` | Deploy `0xea16…d3eb` (69149018) · Activate `0xf4d8…563e` (69149315) |
+
+---
+
+## Historical — AchRouteExecutorV2 (2026-10-20 to 2026-12-09)
 
 The aggregator is **AchRouteExecutorV2** and its five adapters, which replaced AchRouteExecutor (below) for every AchSwap
 swap on 2026-10-20: the same sources, fee (**0.25%** of the output, paid on every swap directly to the Safe), limits,
@@ -28,6 +66,19 @@ through both: `achswap-agg/reports/gas/route-executor-v2-before-after.md`). All 
 | AchLunyaPoolAdapterV2 | 5 | `0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9` | `0xf3f80bd4099181ef8ca4af677c604fc342bdfcc5cffe0361be30a5dc031a1322` (26934061) |
 | AchVirtualsBondingAdapterV2 | 6 | `0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE` | `0x50f4291bcc5b2b72f2ed7a0240a397fef955fb85ce82f821c15b8bf9fc3b0370` (26934064) |
 | AchV3PoolAdapterV2 (adapter 3's factories + Aero CL 2026-10) | 7 | `0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34` | `0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442` (28525086) |
+| AchInfinityCLAdapterV2 (**scheduled, inactive**) | 8 | `0xFD12643beFdaec51f98A35fdf95920F63175b42D` | `0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80` (30047382) |
+
+Adapter 8 was scheduled by transaction
+`0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889`
+(block 30047492). Earliest activation: **2026-11-09 18:03:54 UTC / 10 November
+00:03:54 Asia/Dhaka**. The on-chain pending entry and early-activation rejection
+were verified; adapters 2–7 remain unchanged. This adapter supports hook-free,
+fixed-fee Infinity CL ERC20 pools under one immutable manager/vault. Runtime hash
+matches the tested build. After explicit public-source publication approval,
+ArcScan reports **Source Code Verified — Exact Match**, including its constructor
+arguments. No direct application source was enabled. Record:
+`achswap-agg/deployments/arcMainnet-infinity-cl-adapter.json`;
+scope and operations: `achswap-agg/docs/infinity-cl-adapter.md`.
 
 Adapter 7 (added 2026-10-30): the same contract and runtime bytecode as adapter 3, with Aerodrome's (Dromos) newer CL
 factory `0x7f83235643181e440433400a027618cd50879751` added to its thirteen factories; Aerodrome moved its main Arc pools

@@ -7,15 +7,20 @@ executor and the native-USDC liquidity helper. Hardhat, solc 0.8.24 (optimizer 2
 
 | Path | Contents |
 | --- | --- |
-| `src/AchRouteExecutor.sol` | The aggregator: executes split and multi-hop exact-input plans, one fee to the Safe |
-| `src/execution/` | Its adapters: native USDC alias, V2 pairs, V3/Slipstream pools, V4 pools, Lunya pools |
-| `src/AchSponsoredExecutorV3.sol` | Gasless swaps with one Permit2 witness signature |
+| `src/v3/AchRouteExecutorV3.sol` | Active Arc Mainnet (`5042`) V3 aggregator (`v3` linear + `v4` DAG, Safe-owned, 6 consolidated adapters) |
+| `src/v3/AchSponsoredExecutorV5.sol` | Active Arc Mainnet truly-gasless zero-approval-tx executor (`executeWithPermit` exact-amount EIP-2612 + Permit2, atomic 1-tx Safe-owned deployment) |
+| `src/v3/adapters/` | Consolidated Arc V3 adapters (IDs `2, 3, 4, 5, 6, 8`) |
+| `script/DeployArcV3.s.sol`, `script/DeployArcSponsoredV5.s.sol` | Foundry deployment scripts (`FOUNDRY_CONFIG=foundry.v3.toml`) |
+| `test-v3/` | Foundry unit, fuzz, and Arc Mainnet fork test suites |
+| `src/AchRouteExecutor.sol` | Earlier V1/V2 aggregators (retained for history/verification) |
+| `src/execution/` | Earlier V1/V2 execution adapters |
+| `src/AchSponsoredExecutorV3.sol` | Earlier V3 one-signature gasless executor |
 | `src/periphery/AchArcNativeUsdcAdapter.sol` | Liquidity and DEX swaps paid from the native USDC balance |
 | `src/lens/AchPoolLens.sol` | Read-only pool reader for off-chain tooling (never deployed; used through eth_call) |
 | `src/mocks/`, `src/execution/test/` | Test doubles and live-pool test harnesses |
 | `scripts/` | Deploy, verify, check and administer the live contracts |
-| `deployments/` | Deployment records (see its README) |
-| `docs/` | `aggregator.md`, `sponsored-executor-v3.md` |
+| `deployments/` | Deployment records (`arcMainnet-route-executor-v3.json`, `arcMainnet-sponsored-executor-v5.json`, historical records) |
+| `docs/` | `aggregator.md`, `sponsored-executor-v3.md`, `infinity-cl-adapter.md` |
 | `reports/security-review/` | Security reviews |
 | `archive/` | Retired contracts with their tests, scripts and docs (not compiled) |
 

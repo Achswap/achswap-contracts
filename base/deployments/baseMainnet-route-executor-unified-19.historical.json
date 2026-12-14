@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "status": "superseded",
+  "supersededBy": "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+  "release": "base-mainnet-route-executor-unified-19-2026-12",
+  "deployedAt": "2026-12-10T10:11:27Z",
+  "chainId": 8453,
+  "network": "base-mainnet",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "operator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "governance": "Ownable2Step Safe multisig owner + restricted Operator EOA (scheduleAdapter, cancelAdapter, pause, hook/vault deny-only). Bootstrap sealed (initialized=true, paused=false).",
+  "gaslessDeployed": false,
+  "supersedes": "0xA5187aA59AECe57aB22F633ABb2BFE9F30036102",
+  "protocolFee": {
+    "recipient": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "bps": 0,
+    "version": 1
+  },
+  "nativeAlias": "0x4200000000000000000000000000000000000006",
+  "nativeScale": "1",
+  "routeFormats": ["v3-linear", "v4-dag"],
+  "contracts": {
+    "routeExecutor": {
+      "name": "AchRouteExecutorBase",
+      "address": "0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9",
+      "txHash": "0xb7008883860b1f86f6b9258d479b9f1cc9af9ab9ee399b934d30ac5ff4601522",
+      "blockNumber": 68535289,
+      "activationTxHash": "0x3a0efe6ebd11e96f1d68d1ce4263a343a27ff92ec6f1672c2bb0ea361b59ff0d",
+      "activationBlockNumber": 68535556
+    },
+    "adapters": {
+      "2": {
+        "name": "AchV2PairAdapterBase",
+        "address": "0x91C1F5b362B52352ef720F74a3CD21A4dff70a28",
+        "txHash": "0x9864ea03723b45aee8aa0dd620c362d2de62902bbbadd29171e3ed6fa4bf2986",
+        "blockNumber": 68535296,
+        "factories": 11
+      },
+      "3": {
+        "name": "AchV3PoolAdapterBase",
+        "address": "0xe3d1a9Bb357b9bF240030be6A099d1fD462aF411",
+        "txHash": "0x69aba1cb64625621a9ff51579c1394750bfffeee10f4bef1b6aed0512ee1b439",
+        "blockNumber": 68535303,
+        "factories": 17
+      },
+      "4": {
+        "name": "AchV4HookAdapterBase",
+        "address": "0xC69051819703c514aF216d6A0B0eb4Ad17B028ca",
+        "txHash": "0x243f28d79db08c8c0d0d834eae3462c8f7385afaa5261072d3eb754c114a26ca",
+        "blockNumber": 68535310,
+        "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b"
+      },
+      "6": {
+        "name": "AchVirtualsBondingAdapterBase",
+        "address": "0xb32e6347f18653a0437C76ce13ADB5473d0F50E9",
+        "txHash": "0xd30ea47363713153eb8759f2aa2987c355dcfe72c3caa1f4d7b288610b42e472",
+        "blockNumber": 68535317,
+        "variants": ["V1", "V2", "V4"]
+      },
+      "8": {
+        "name": "AchInfinityCLAdapterBase",
+        "address": "0xD90d7E7c89aE8336438e061E58c6b2628f734F7D",
+        "txHash": "0xf4e145378dcce45b6dd02bfae640969bad55a5bde13425442bd06d8d7a7fb7da",
+        "blockNumber": 68535324,
+        "vault": "0x238a358808379702088667322f80aC48bAd5e6c4",
+        "poolManager": "0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b"
+      },
+      "9": {
+        "name": "AchSolidlyV2AdapterBase",
+        "address": "0x1f4Edcd0198901E858535cFA56592a6fB1b87271",
+        "txHash": "0xc33946f93c6ae623d95712d96ad37b3541a7414b361d67e2ef7540bc3280fee7",
+        "blockNumber": 68535331,
+        "factories": 6
+      },
+      "10": {
+        "name": "AchAlgebraAdapterBase",
+        "address": "0x600e6fA2CC9367e1624203C488B00f6505E86fcF",
+        "txHash": "0x44f194f5ff814d20457b97ed07ef09bfc777eec9a02c4ee6f117c20d7a64412f",
+        "blockNumber": 68535338,
+        "factories": 6
+      },
+      "11": {
+        "name": "AchCurveAdapterBase",
+        "address": "0x207D9454Fd10f4a61C0Be42E480407b4cDd82148",
+        "txHash": "0x7f54c6810d7475935a5c41b197b8957038086eaeb5b7846a297504c74411ec91",
+        "blockNumber": 68535344,
+        "factories": 5
+      },
+      "12": {
+        "name": "AchFluidDexT1AdapterBase",
+        "address": "0x85aA7201813520648d99A8CA8bB48c4A8f00D46E",
+        "txHash": "0xa841a5ecc4a63eb5029137e045be0536670faf92bd5f30d332761c7112ae12e0",
+        "blockNumber": 68535351,
+        "factory": "0x91716C4EDA1Fb55e84Bf8b4c7085f84285c19085"
+      },
+      "13": {
+        "name": "AchWooFiV2AdapterBase",
+        "address": "0xC2A459598725F1b474907825a3D5Bf234a7C149f",
+        "txHash": "0xe75b274ee0ad62f00b9a3f8637c46dbc8e8eaf1deb9906706dcaced0a7f2760e",
+        "blockNumber": 68535358,
+        "pool": "0x5520385bFcf07Ec87C4c53A7d8d65595Dff69FA4"
+      },
+      "14": {
+        "name": "AchDodoV2AdapterBase",
+        "address": "0xD7E163c4800D6e18719034F29684657c3605069f",
+        "txHash": "0xee7f69c665fe237c25c3a6282102471ed58de33356e2068d608a99bda2761676",
+        "blockNumber": 68535365,
+        "factories": 3
+      },
+      "15": {
+        "name": "AchMaverickV2AdapterBase",
+        "address": "0xbbEF373b80851B79EC5E17737e9A6F793A625EBD",
+        "txHash": "0x517d815cee37b084037214fd42805ba6098e465b743b85d5c4e1e9f88c8d10a8",
+        "blockNumber": 68535372,
+        "factory": "0x0A7e848Aca42d879EF06507Fca0E7b33A0a63c1e"
+      },
+      "16": {
+        "name": "AchSkyPSM3AdapterBase",
+        "address": "0x58f51fA9ecFF7292e53EdEc14f80db357371De30",
+        "txHash": "0x8b7236bbcf9f2a9735dec5c6b9fcc1ed302a8ad1a872f9b55b738e0e63eb18c4",
+        "blockNumber": 68535378,
+        "psm3": "0x1601843c5E9bC251A3272907010AFa41Fa18347E"
+      },
+      "17": {
+        "name": "AchBalancerV2AdapterBase",
+        "address": "0x9BAc1e749331DAA16F4060B1565b64b85e3Dd249",
+        "txHash": "0x2c4f7023c67febbe174b5745a87fa2c62d14d742a887c5abf7fbcd98d72337c8",
+        "blockNumber": 68535385,
+        "vault": "0xBA12222222228d8Ba445958a75a0704d566BF2C8"
+      },
+      "18": {
+        "name": "AchBalancerV3AdapterBase",
+        "address": "0x53B38d939A51c38EC348BF635D754e233B913842",
+        "txHash": "0x84e97d6a0df43dd08b6a1308ae596f8d0a0ac52648ff05e3ed47203607d889b7",
+        "blockNumber": 68535392,
+        "vaults": [
+          "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+          "0xFF00009C1A83Ec25434522ef355b99e9a70000FF"
+        ]
+      },
+      "19": {
+        "name": "AchInfinityBinAdapterBase",
+        "address": "0x8FAEc1AAD68Ca936855bbdF396001Ffdbc4177D8",
+        "txHash": "0x063d3b89449245951ce75ac044e2694565ac41b54f77b7d0b192234e80e82415",
+        "blockNumber": 68535399,
+        "vault": "0x238a358808379702088667322f80aC48bAd5e6c4",
+        "poolManager": "0xC697d2898e0D09264376196696c51D7aBbbAA4a9"
+      },
+      "20": {
+        "name": "AchERC4626AdapterBase",
+        "address": "0x25fe75d4B9C3c2983F03c5B9Fb2e6017c9a6b322",
+        "txHash": "0x6639742afc6d76d23f5897d424ff96f328bdfcdd5b0825be7f5b6b96ab534db9",
+        "blockNumber": 68535406,
+        "vaults": 7
+      },
+      "21": {
+        "name": "AchMetricAdapterBase",
+        "address": "0x9b8539CAdD4029d61Df6FcC75c4985BA9ff87d26",
+        "txHash": "0x2fcedde9e3fc585f263435b6a69adaae6402790410bb7a87af1cd7bc658ba4dc",
+        "blockNumber": 68535412,
+        "factory": "0x2a53833cc95548cf52c7b159110e22D3a9018f32"
+      },
+      "22": {
+        "name": "AchOracleAmmAdapterBase",
+        "address": "0x723C57636470058be3a5F720E19f43E261910792",
+        "txHash": "0x86011cdb95c8c8b47d5cd16039297b946ef2ca0ab8fa1eaf6845ebdb13c05c6f",
+        "blockNumber": 68535420,
+        "venues": ["ElfoMofi", "LiquidFi", "Spire"]
+      }
+    }
+  },
+  "broadcastArtifact": "broadcast/DeployBase.s.sol/8453/run-1796897432169.json",
+  "broadcastArtifactSha256": "1c931ea738c7b48f6dcc0f162edd61fdb17154276b6e986d7f98d60279d45e96",
+  "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
+  "actualDeployCostEth": "0.00015037",
+  "explorerVerified": false
+}

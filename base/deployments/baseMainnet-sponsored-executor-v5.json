@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "active",
+  "release": "base-mainnet-sponsored-executor-v5-2026-12",
+  "deployedAt": "2026-12-13T23:57:02Z",
+  "chainId": 8453,
+  "network": "base-mainnet",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "operator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "governance": "Atomic 1-tx constructor deployment (zero bootstrap window). Ownable2Step Safe multisig is sole owner from block 0 for all additive allowlists, operator changes, rescues, and unpause(); Operator EOA is containment-only (pause + remove*).",
+  "features": [
+    "executeWithPermit: exact-amount EIP-2612 permit to Permit2 inside try/catch (front-run DoS immune), zero approval txs, zero ETH gas in user wallet, zero standing allowance post-swap",
+    "execute: backwards-compatible 1-sig Permit2 PermitWitnessTransferFrom path",
+    "strictly zero-approval allowlisted ERC-20 inputs (USDC, EURC, cbBTC — cbETH omitted because it lacks EIP-2612 permit)",
+    "supports ERC-20 and native ETH (address(0)) outputs with exact recipient balance-delta enforcement",
+    "strict order.value == 0 validation (no native msg.value forwarded by relayer)",
+    "canonical low-s ECDSA check for EOA permit signatures with non-reverting EIP-1271 fallback for contract wallets",
+    "exact spentIn emitted in SponsoredExecuted event, 512-byte revert copy cap, transient reentrancy guard"
+  ],
+  "contracts": {
+    "sponsoredExecutor": {
+      "name": "AchSponsoredExecutorBaseV5",
+      "address": "0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784",
+      "txHash": "0xd6b25407caa83b617e068fbe4f8d2a59569f5567a0b572a6b73bd32412f78ad0",
+      "blockNumber": 70079234,
+      "gasUsed": 3532152,
+      "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "inputs": [
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42",
+        "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf"
+      ],
+      "targets": [
+        "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE"
+      ],
+      "spenders": [
+        "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+        "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+        "0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE"
+      ],
+      "relayers": [
+        "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+        "0x6e0df2d65d309b55B217B5237657302386E75584"
+      ]
+    }
+  },
+  "broadcastArtifact": "broadcast/DeployBaseSponsoredV5.s.sol/8453/run-latest.json",
+  "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
+  "actualDeployCostEth": "0.00002188",
+  "actualDeployCostWei": "21876796876478",
+  "explorerVerified": true,
+  "verifiers": {
+    "basescan": "verified",
+    "sourcify": "exact_match"
+  }
+}

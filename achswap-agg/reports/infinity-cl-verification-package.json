@@ -1,0 +1,21 @@
+{
+  "address": "0xFD12643beFdaec51f98A35fdf95920F63175b42D",
+  "chainId": 5042,
+  "compiler": "v0.8.24+commit.e11b9ed9",
+  "fullyQualifiedName": "src/v2/AchInfinityCLAdapterV2.sol:AchInfinityCLAdapterV2",
+  "sources": [
+    "src/interfaces/IInfinityCL.sol",
+    "src/interfaces/IShared.sol",
+    "src/v2/AchInfinityCLAdapterV2.sol",
+    "src/v2/RouteAdapterV2Base.sol"
+  ],
+  "sourceInputFile": "reports/infinity-cl-verification-input.json",
+  "sourceInputSha256": "8a6cd523b0af05d05308bb9676ca6c9b6067bec9800788e563fdcc929c9eee69",
+  "constructorArguments": "000000000000000000000000f69036de0e32566cff7c79c29229d441cde3e48e000000000000000000000000a0ffb9c1ce1fe56963b0321b32e7a0302114058b000000000000000000000000238a358808379702088667322f80ac48bad5e6c4",
+  "license": "GPL-3.0",
+  "licenseType": "5",
+  "creationBytecodeHash": "0xbd89dfb479572bc2838585c301b6fe936ce7a8574644089194e0fba54dacfebb",
+  "restrictedBuildMatches": true,
+  "checkedAt": "2026-11-07T18:33:51.727Z",
+  "requestSent": false
+}

@@ -1,5 +1,50 @@
 # AchSwap contracts — context
 
+## 2026-12-14: Arc V3, Zero-Approval Gasless V5, and Base 23-Adapter Executor (`feat/base`)
+
+All internal multi-pass contract and application security audit fixes (Batches 1–14 plus Gasless V5 contract/relayer hardening) are complete.
+
+- **Arc Mainnet (`5042`) — `AchRouteExecutorV3`** (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`, block `35529169`) with 6 consolidated V3 adapters (IDs `2, 3, 4, 5, 6, 8`) in `achswap-agg/src/v3/` (`DeployArcV3.s.sol`, manifest `achswap-agg/deployments/arcMainnet-route-executor-v3.json`).
+  - Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` is `onlyOwner`; restricted containment operator `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` can schedule/cancel adapter upgrades and trigger emergency pause (pause-only / V4 deny-only), while only the Safe activates upgrades after the timelock and unpauses.
+  - `feeConfig()` is `0` bps on regular swaps today.
+- **Arc Mainnet (`5042`) — `AchSponsoredExecutorV5`** (`0xc71698D0992749315BE73D23F23F1876A3997643`, atomic single-tx deploy `0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d`, block `36202636`, manifest `achswap-agg/deployments/arcMainnet-sponsored-executor-v5.json`).
+  - Truly zero-approval-transaction gasless swaps for standard EOAs via `executeWithPermit` (EIP-2612 permit for exact `amountIn` + EIP-712 `SponsoredSwapOrder` signature, with optional Permit2 fallback for non-permit tokens). Zero standing token allowance and `$0.00` user gas.
+  - Hardened against permit front-running (try/catch permit + exact-amount allowance check), approval-residue / arbitrary-call drains (allowlisted swap targets + spenders, selector-validated calls, post-swap approval reset to `0`, EIP-712 target & `callDataHash` binding, `nonReentrant`), and Safe ownership from block 0 (`owner() == 0x0dbd…BCf0`).
+  - Verified with 16/16 Foundry tests (`AchSponsoredExecutorV5.t.sol` + `AchSponsoredExecutorV5Fork.t.sol`) and 26/26 live Arc Mainnet read-only proofs across USDC (`0x3600`), EURC, and cirBTC.
+- **Base Mainnet (`8453`) — `AchRouteExecutorBase`** (`0x57F8C5C1950E70162778EE9643A9455D830407e1`, deployed across blocks `69149018–69149315`, manifest `base/deployments/baseMainnet-route-executor.json`) in its isolated `base/` Foundry workspace.
+  - 23 active protocol adapters (`1–23`, covering 88 indexed Base DEX sources), `0` bps regular swap fee, Safe `0x0dbd…BCf0` as `onlyOwner`, containment operator `0x5820…DC11`, completely isolated from `achswap-agg/`.
+- **Roadmap:**
+  - **Next upcoming:** Base Mainnet Agent Wallet (Automatic mode) integration.
+  - **On hold:** Base Mainnet Developer Portal & Developer API expansion (long onboarding process pending full access across all Base pools; Arc Mainnet Developer API/Portal remain live).
+
+## 2026-11-07: Infinity CL adapter 8 work
+
+The maintainer authorized building, testing, deploying and registering an Infinity
+CL adapter on the current executor. Implementation and limits are documented in
+[`achswap-agg/docs/infinity-cl-adapter.md`](achswap-agg/docs/infinity-cl-adapter.md).
+The manager/vault come from Kyber's observed Arc Infinity source, not the empty
+published Pancake V2/V3 factory addresses. Tests distinguish the local fork's USDC
+fixtures from real-Arc read-only simulations using the actual native precompiles.
+Live transaction identities and registry status belong only in the deployment
+record after they are observed. A pending registration must not be called active;
+the existing two-day delay and separate application-routing release remain required.
+
+Observed release: adapter **8** deployed at
+`0xFD12643beFdaec51f98A35fdf95920F63175b42D`, creation transaction
+`0xd5671aeeb8e4dd4cb4ee19fd423b7d2dd182d79c10110ff96944ae336b719f80`.
+Scheduled by `0x7ce808f51cf67152d1a15b67662b32af3184013852a881be2d04b5bf70799889`;
+earliest activation is **10 November 2026 00:03:54 Asia/Dhaka**. It is not active.
+Full suite: 144 passing; the separate local real-manager fork test and public Arc
+native-USDC round trips passed. A further public simulation used the deployed
+adapter's actual code without overriding it. Read-only smoke checks confirmed
+both receipts, exact runtime, early-activation rejection and unchanged adapters 2–7.
+Public source publication was explicitly approved. ArcScan now reports **Source
+Code Verified — Exact Match** for the deployed address. Only the exact adapter and
+three imported dependencies were submitted; their restricted compiler input
+reproduces the original creation/runtime bytecode. No key was saved or published.
+Fresh Arc reads at block 30,051,429 still find no code at the six published Pancake
+V2/V3 factory variants. Infinity is a distinct protocol, not a V2/V3 deployment.
+
 Current state as of 2026-10-20. Addresses: [`MAINNET_CONTRACTS.md`](MAINNET_CONTRACTS.md). History
 before this release: `achswap-agg/archive/docs/CONTEXT-2026-09.md`.
 

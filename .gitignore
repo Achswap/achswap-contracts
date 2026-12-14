@@ -15,6 +15,10 @@ typechain-types/
 foundry-out/
 crytic-export/
 out/
+achswap-agg/out-v3/
+achswap-agg/cache-v3/
+broadcast/
+*.recovery.lock
 
 # RWA test harness build output + junction to ../Rwa+ADPOTOR (do not commit the junction)
 achswap-agg/artifacts-rwa/
