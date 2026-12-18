@@ -128,7 +128,7 @@ contract AchPQSignatureEnforcerTest is Test {
 
         // Legitimate execution succeeds
         dm.callBeforeHook(terms, args, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
-        assertTrue(enforcer.usedNonces(aliceAccount, delHashA, 7));
+        assertTrue(enforcer.usedNonces(aliceAccount, delHashA, keccak256(terms), 7));
 
         // Same-nonce replay / nonce-race immediately reverts NonceAlreadyUsed
         vm.expectRevert(
@@ -193,5 +193,70 @@ contract AchPQSignatureEnforcerTest is Test {
         bytes memory ambiguous = abi.encode(pk1, uint256(1), address(registry));
         vm.expectRevert(AchPQSignatureEnforcer.AmbiguousTerms.selector);
         dm.callBeforeHook(ambiguous, abi.encode(uint256(1), block.timestamp + 60, new bytes(7856)), bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+    }
+
+    function test_sol06_rejectsInvalidTermsLengthAndZeroMinKeyEpoch() public {
+        uint256 dl = block.timestamp + 300;
+        bytes memory dummyArgs = abi.encode(uint256(1), dl, new bytes(7856));
+
+        // 1. Shorter than 96 bytes (64 bytes) reverts InvalidTerms
+        bytes memory shortTerms = abi.encode(pk1, uint256(1));
+        vm.expectRevert(AchPQSignatureEnforcer.InvalidTerms.selector);
+        dm.callBeforeHook(shortTerms, dummyArgs, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+
+        // 2. Longer than 96 bytes (97 bytes with trailing padding) reverts InvalidTerms in beforeAllHook AND beforeHook
+        bytes memory paddedTerms = abi.encodePacked(abi.encode(pk1, uint256(1), address(0)), bytes1(0x00));
+        vm.expectRevert(AchPQSignatureEnforcer.InvalidTerms.selector);
+        dm.callBeforeHook(paddedTerms, dummyArgs, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+
+        vm.prank(address(dm));
+        vm.expectRevert(AchPQSignatureEnforcer.InvalidTerms.selector);
+        enforcer.beforeHook(paddedTerms, dummyArgs, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+
+        // 3. minKeyEpoch == 0 reverts InvalidTerms in pinned-key mode
+        bytes memory zeroEpochPinned = abi.encode(pk1, uint256(0), address(0));
+        vm.expectRevert(AchPQSignatureEnforcer.InvalidTerms.selector);
+        dm.callBeforeHook(zeroEpochPinned, dummyArgs, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+
+        // 4. minKeyEpoch == 0 reverts InvalidTerms in registry-backed mode
+        _registerAlice(pk1);
+        bytes memory zeroEpochRegistry = abi.encode(bytes32(0), uint256(0), address(registry));
+        vm.expectRevert(AchPQSignatureEnforcer.InvalidTerms.selector);
+        dm.callBeforeHook(zeroEpochRegistry, dummyArgs, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+    }
+
+    function test_sol06_dualEnforcerCaveatsOnSameDelegationUseIndependentNonces() public {
+        uint256 dl = block.timestamp + 300;
+        uint256 sharedNonce = 1;
+
+        bytes memory termsA = abi.encode(pk1, uint256(1), address(0));
+        bytes memory termsB = abi.encode(pk2, uint256(1), address(0));
+        assertTrue(keccak256(termsA) != keccak256(termsB));
+
+        bytes32 digest = enforcer.computeExecutionDigest(
+            delHashA, aliceAccount, relayer, bytes32(0), swapCalldata, sharedNonce, dl, 1
+        );
+        bytes memory argsA = abi.encode(sharedNonce, dl, _sign(pk1, digest));
+        bytes memory argsB = abi.encode(sharedNonce, dl, _sign(pk2, digest));
+
+        // Caveat A consumes pqNonce = 1 under keccak256(termsA)
+        dm.callBeforeHook(termsA, argsA, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+        assertTrue(enforcer.usedNonces(aliceAccount, delHashA, keccak256(termsA), sharedNonce));
+        assertFalse(enforcer.usedNonces(aliceAccount, delHashA, keccak256(termsB), sharedNonce));
+
+        // Caveat B on the SAME delegation can ALSO consume pqNonce = 1 under keccak256(termsB) without colliding!
+        dm.callBeforeHook(termsB, argsB, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+        assertTrue(enforcer.usedNonces(aliceAccount, delHashA, keccak256(termsB), sharedNonce));
+
+        // Replaying Caveat A or Caveat B with pqNonce = 1 reverts NonceAlreadyUsed
+        vm.expectRevert(
+            abi.encodeWithSelector(AchPQSignatureEnforcer.NonceAlreadyUsed.selector, aliceAccount, delHashA, sharedNonce)
+        );
+        dm.callBeforeHook(termsA, argsA, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(AchPQSignatureEnforcer.NonceAlreadyUsed.selector, aliceAccount, delHashA, sharedNonce)
+        );
+        dm.callBeforeHook(termsB, argsB, bytes32(0), swapCalldata, delHashA, aliceAccount, relayer);
     }
 }

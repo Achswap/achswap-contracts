@@ -8,21 +8,24 @@ import {AchPQVerifier} from "./AchPQVerifier.sol";
 /// @notice Zero-custody, permissionless SLH-DSA-SHA2-128s key registry and sandbox
 ///         attestation contract on Arc Mainnet (chainId 5042).
 /// @dev Security lifecycle invariants (Gate G4):
-///      1. Enrollment requires Proof of Possession (PoP) by the PQ key bound to
-///         (account, chainId, address(this), nonce, deadline, keyEpoch).
+///      1. Enrollment is ONE-TIME via ECDSA and requires Proof of Possession (PoP) by
+///         the PQ key bound to (account, chainId, address(this), nonce, deadline, keyEpoch).
 ///         NOTE: Initial enrollment is only as trustworthy as the enrolling account's
 ///         existing authentication (e.g., ECDSA).
-///      2. Once a PQ key is active for an account, ECDSA-only calls CANNOT overwrite,
-///         rotate, or revoke it. Rotation requires BOTH authorization by the active PQ
-///         key AND Proof of Possession by the new PQ key. Revocation requires
-///         authorization by the active PQ key.
+///      2. Once a PQ key has EVER been enrolled for an account (`keyEpoch[account] != 0`),
+///         ECDSA-only calls CANNOT overwrite, re-register, rotate, or revoke it. Rotation
+///         requires BOTH authorization by the active PQ key AND Proof of Possession by the
+///         new PQ key. Revocation requires authorization by the active PQ key and leaves an
+///         irrevocable PQ tombstone so compromised ECDSA keys can never back-run `revokeKey`
+///         with `registerKey` (use `rotateKey` to transition keys).
 ///      3. Every registration, rotation, and revocation increments `keyEpoch[account]`
 ///         and `nonces[account]`, cleanly invalidating prior-epoch signatures.
 ///      4. Recovery policy disclosure: This registry intentionally provides NO ECDSA
 ///         override/backdoor. Losing the registered PQ private key permanently prevents
 ///         rotating or revoking that account's entry in this registry.
-///      5. Attestations prove cryptographic validity of (digest, publicKey) only — NOT
-///         real-world identity or wallet-wide post-quantum security.
+///      5. Attestations prove cryptographic validity of (digest, publicKey) bound to
+///         (account, publicKey, payloadHash) — NOT real-world identity or wallet-wide
+///         post-quantum security.
 contract AchPQKeyRegistry {
     string public constant PURPOSE_REGISTER_POP = "ACH_PQ_KEY_REGISTER_POP";
     string public constant PURPOSE_ROTATE = "ACH_PQ_KEY_ROTATE";
@@ -53,6 +56,7 @@ contract AchPQKeyRegistry {
     );
 
     error KeyAlreadyRegistered(address account);
+    error KeyAlreadyInitialized(address account);
     error KeyNotRegistered(address account);
     error ZeroPublicKey();
     error SamePublicKey();
@@ -73,13 +77,15 @@ contract AchPQKeyRegistry {
     }
 
     /// @notice Enrolls an initial SLH-DSA-SHA2-128s public key for `msg.sender` with Proof of Possession.
-    /// @dev Reverts if `msg.sender` already has an active PQ key (prevents ECDSA overwrite).
+    /// @dev One-time ECDSA enrollment: reverts if `msg.sender` already has an active PQ key
+    ///      (`KeyAlreadyRegistered`) or has previously enrolled and revoked (`KeyAlreadyInitialized`).
     function registerKey(
         bytes calldata publicKey,
         uint256 deadline,
         bytes calldata popSignature
     ) external {
         if (_activeKey[msg.sender] != bytes32(0)) revert KeyAlreadyRegistered(msg.sender);
+        if (keyEpoch[msg.sender] != 0) revert KeyAlreadyInitialized(msg.sender);
         if (block.timestamp > deadline) revert DeadlineExpired(deadline, block.timestamp);
         if (publicKey.length != AchPQVerifier.PUBLIC_KEY_LENGTH) {
             revert AchPQVerifier.InvalidPublicKeyLength(publicKey.length);
@@ -191,7 +197,8 @@ contract AchPQKeyRegistry {
         emit PQKeyRotated(account, oldPkWord, newPkWord, nextEpoch, nonce);
     }
 
-    /// @notice Revokes `account`'s active PQ key. Requires authorization from the active PQ key.
+    /// @notice Revokes `account`'s active PQ key permanently (irrevocable PQ tombstone).
+    ///         Requires authorization from the active PQ key. To transition keys, use `rotateKey`.
     function revokeKey(
         address account,
         uint256 deadline,
@@ -223,8 +230,30 @@ contract AchPQKeyRegistry {
         emit PQKeyRevoked(account, oldPkWord, curEpoch + 1, nonce);
     }
 
+    /// @notice Computes the canonical attestation digest bound to `(account, publicKey, payloadHash)`.
+    function computeAttestDigest(
+        address account,
+        bytes32 publicKey,
+        uint256 nonce,
+        uint256 deadline,
+        bytes32 payloadHash,
+        uint256 epoch
+    ) public view returns (bytes32) {
+        bytes32 boundPayloadHash = keccak256(abi.encode(account, publicKey, payloadHash));
+        return AchPQVerifier.computeDigestV1(
+            block.chainid,
+            address(this),
+            PURPOSE_ATTEST,
+            nonce,
+            deadline,
+            boundPayloadHash,
+            epoch
+        );
+    }
+
     /// @notice Records a verifiable on-chain PQ attestation for a registered account.
-    /// @dev Proves signature validity over `(digest, activeKey[account])` only.
+    /// @dev Proves signature validity over `(digest, activeKey[account])` bound to
+    ///      `(account, activeKey[account], payloadHash)` only.
     function attest(
         address account,
         bytes32 payloadHash,
@@ -237,15 +266,7 @@ contract AchPQKeyRegistry {
 
         uint256 nonce = nonces[account];
         uint256 curEpoch = keyEpoch[account];
-        digest = AchPQVerifier.computeDigestV1(
-            block.chainid,
-            address(this),
-            PURPOSE_ATTEST,
-            nonce,
-            deadline,
-            payloadHash,
-            curEpoch
-        );
+        digest = computeAttestDigest(account, pkWord, nonce, deadline, payloadHash, curEpoch);
         if (!AchPQVerifier.verifyDigest(abi.encodePacked(pkWord), digest, pqSignature)) {
             revert InvalidPQSignature();
         }

@@ -6,12 +6,34 @@ import {AchPQVerifier} from "../src/AchPQVerifier.sol";
 import {AchPQSafeGuard, ISafeGuardV141, ISafeV141, SafeOperation} from "../src/AchPQSafeGuard.sol";
 import {MockArcPQPrecompile} from "./mocks/MockArcPQPrecompile.sol";
 
-/// @notice Disposable Safe v1.4.1 execution harness reproducing Safe v1.4.1's exact
-///         nonce-increment-before-checkTransaction and checkAfterExecution lifecycle.
+/// @notice Minimal ERC-20 token used to test Safe v1.4.1 ERC-20 gas refund (`handlePayment`).
+contract MockRefundToken {
+    mapping(address => uint256) public balanceOf;
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "ERC20: insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+}
+
+/// @notice Disposable Safe v1.4.1 execution harness faithfully reproducing Safe v1.4.1's
+///         nonce-increment-before-checkTransaction, GS013 check, handlePayment (native & ERC-20),
+///         StorageAccessible.getStorageAt, and checkAfterExecution lifecycle.
 contract DisposableSafeV141 is ISafeV141 {
+    bytes32 internal constant FALLBACK_HANDLER_STORAGE_SLOT =
+        0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5;
+
     uint256 public override nonce;
     address public guard;
     mapping(address => bool) public modules;
+
+    receive() external payable {}
 
     function setGuard(address _guard) external {
         require(msg.sender == address(this), "only self");
@@ -27,6 +49,26 @@ contract DisposableSafeV141 is ISafeV141 {
     function enableModule(address module) external {
         require(msg.sender == address(this), "only self");
         modules[module] = true;
+    }
+
+    /// @dev Test helper writing Safe v1.4.1's exact FallbackManager storage slot.
+    function setFallbackHandlerForTest(address handler) external {
+        bytes32 slot = FALLBACK_HANDLER_STORAGE_SLOT;
+        assembly {
+            sstore(slot, handler)
+        }
+    }
+
+    /// @inheritdoc ISafeV141
+    function getStorageAt(uint256 offset, uint256 length) external view override returns (bytes memory) {
+        bytes memory result = new bytes(length * 32);
+        for (uint256 index = 0; index < length; index++) {
+            assembly {
+                let word := sload(add(offset, index))
+                mstore(add(add(result, 0x20), mul(index, 0x20)), word)
+            }
+        }
+        return result;
     }
 
     function getTransactionHash(
@@ -46,30 +88,91 @@ contract DisposableSafeV141 is ISafeV141 {
         return keccak256(abi.encode(partA, partB));
     }
 
+    function _handlePayment(
+        uint256 gasUsed,
+        uint256 baseGas,
+        uint256 gasPrice,
+        address gasToken,
+        address payable refundReceiver
+    ) internal returns (uint256 payment) {
+        address payable receiver = refundReceiver == address(0) ? payable(tx.origin) : refundReceiver;
+        if (gasToken == address(0)) {
+            uint256 effectiveGasPrice = gasPrice < tx.gasprice ? gasPrice : tx.gasprice;
+            payment = (gasUsed + baseGas) * effectiveGasPrice;
+            (bool sent,) = receiver.call{value: payment}("");
+            require(sent, "GS011");
+        } else {
+            payment = (gasUsed + baseGas) * gasPrice;
+            (bool ok, bytes memory ret) = gasToken.call(
+                abi.encodeWithSignature("transfer(address,uint256)", receiver, payment)
+            );
+            require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "GS012");
+        }
+    }
+
+    function _executeCall(
+        address to,
+        uint256 value,
+        bytes calldata data,
+        SafeOperation.Operation operation,
+        uint256 callGas
+    ) internal returns (bool success) {
+        if (operation == SafeOperation.Operation.Call) {
+            (success,) = to.call{value: value, gas: callGas}(data);
+        } else {
+            (success,) = to.delegatecall{gas: callGas}(data);
+        }
+    }
+
     function execTransaction(
         address to,
         uint256 value,
         bytes calldata data,
-        SafeOperation.Operation operation
-    ) external returns (bool success) {
-        uint256 txNonce = nonce;
-        bytes32 txHash = getTransactionHash(
-            to, value, data, operation, 0, 0, 0, address(0), address(0), txNonce
-        );
-        // Safe v1.4.1 increments nonce BEFORE calling checkTransaction!
-        nonce = txNonce + 1;
+        SafeOperation.Operation operation,
+        uint256 safeTxGas,
+        uint256 baseGas,
+        uint256 gasPrice,
+        address gasToken,
+        address payable refundReceiver
+    ) public returns (bool success) {
+        bytes32 txHash;
+        {
+            uint256 txNonce = nonce;
+            txHash = getTransactionHash(
+                to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver, txNonce
+            );
+            // Safe v1.4.1 increments nonce BEFORE calling checkTransaction!
+            nonce = txNonce + 1;
+        }
 
         address g = guard;
         if (g != address(0)) {
             ISafeGuardV141(g).checkTransaction(
-                to, value, data, operation, 0, 0, 0, address(0), payable(address(0)), "", msg.sender
+                to,
+                value,
+                data,
+                operation,
+                safeTxGas,
+                baseGas,
+                gasPrice,
+                gasToken,
+                refundReceiver,
+                "",
+                msg.sender
             );
         }
 
-        if (operation == SafeOperation.Operation.Call) {
-            (success,) = to.call{value: value}(data);
-        } else {
-            (success,) = to.delegatecall(data);
+        {
+            uint256 gasUsed = gasleft();
+            success = _executeCall(to, value, data, operation, gasPrice == 0 ? gasleft() : safeTxGas);
+            gasUsed = gasUsed - gasleft();
+
+            // Safe v1.4.1 GS013: if both safeTxGas and gasPrice are 0, inner tx must succeed
+            require(success || safeTxGas != 0 || gasPrice != 0, "GS013");
+
+            if (gasPrice > 0) {
+                _handlePayment(gasUsed, baseGas, gasPrice, gasToken, refundReceiver);
+            }
         }
 
         if (g != address(0)) {
@@ -77,11 +180,38 @@ contract DisposableSafeV141 is ISafeV141 {
         }
     }
 
+    function execTransaction(
+        address to,
+        uint256 value,
+        bytes calldata data,
+        SafeOperation.Operation operation
+    ) external returns (bool success) {
+        return execTransaction(to, value, data, operation, 0, 0, 0, address(0), payable(address(0)));
+    }
+
     /// @dev Helper only for initial setup before guard is attached.
     function initGuard(address _guard) external {
         require(guard == address(0), "guard already set");
         require(AchPQSafeGuard(_guard).supportsInterface(0xe6d7a83a), "invalid guard");
         guard = _guard;
+    }
+
+    /// @dev Helper to test checkAfterExecution(txHash, false) guard enforcement directly.
+    function simulateFailedExecutionAfterCheck(
+        address to,
+        uint256 value,
+        bytes calldata data,
+        SafeOperation.Operation operation
+    ) external {
+        uint256 txNonce = nonce;
+        bytes32 txHash = getTransactionHash(
+            to, value, data, operation, 0, 0, 0, address(0), address(0), txNonce
+        );
+        nonce = txNonce + 1;
+        ISafeGuardV141(guard).checkTransaction(
+            to, value, data, operation, 0, 0, 0, address(0), payable(address(0)), "", msg.sender
+        );
+        ISafeGuardV141(guard).checkAfterExecution(txHash, false);
     }
 }
 
@@ -215,12 +345,30 @@ contract AchPQSafeGuardTest is Test {
         vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.OnlyRecoveryCanceler.selector, attacker));
         guard.cancelEmergencyDisable();
 
-        // Independent recoveryCanceler cancels immediately!
+        // Independent recoveryCanceler cancels immediately and starts 24h requeue cooldown!
         vm.prank(canceler);
         guard.cancelEmergencyDisable();
         assertEq(guard.recoveryQueuedAt(), 0);
+        uint256 cooldownUntil = block.timestamp + guard.RECOVERY_REQUEUE_COOLDOWN();
+        assertEq(guard.recoveryCooldownUntil(), cooldownUntil);
 
-        // Compromised ECDSA re-queues; now 2-of-3 PQ quorum cancels permissionlessly!
+        // Re-queueing during cooldown is blocked (both via Safe execTransaction and direct Safe call)
+        bytes32 blockedHash = _txHash(address(guard), 0, queueData, SafeOperation.Operation.Call, safe.nonce());
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, blockedHash));
+        safe.execTransaction(address(guard), 0, queueData, SafeOperation.Operation.Call);
+
+        vm.prank(address(safe));
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.RecoveryCooldownActive.selector, cooldownUntil));
+        guard.queueEmergencyDisable();
+
+        // Still blocked 1 second before cooldown ends
+        vm.warp(cooldownUntil - 1);
+        vm.prank(address(safe));
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.RecoveryCooldownActive.selector, cooldownUntil));
+        guard.queueEmergencyDisable();
+
+        // Warp past 24h cooldown -> compromised ECDSA re-queues; 2-of-3 PQ quorum cancels permissionlessly!
+        vm.warp(cooldownUntil);
         assertTrue(safe.execTransaction(address(guard), 0, queueData, SafeOperation.Operation.Call));
         uint256 dl = block.timestamp + 1 hours;
         bytes32 cancelDigest = AchPQVerifier.computeDigestV1(
@@ -229,6 +377,13 @@ contract AchPQSafeGuardTest is Test {
         );
         guard.cancelEmergencyDisableWithPQ(dl, 0, _sign(keys[0], cancelDigest), 2, _sign(keys[2], cancelDigest));
         assertEq(guard.recoveryQueuedAt(), 0);
+
+        // PQ cancellation also enforces the 24h requeue cooldown
+        uint256 pqCooldownUntil = block.timestamp + guard.RECOVERY_REQUEUE_COOLDOWN();
+        assertEq(guard.recoveryCooldownUntil(), pqCooldownUntil);
+        vm.prank(address(safe));
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.RecoveryCooldownActive.selector, pqCooldownUntil));
+        guard.queueEmergencyDisable();
     }
 
     function test_recoveryDrill_totalPQLoss_timelockBoundaries_andNarrowSetGuardZeroOnly() public {
@@ -262,5 +417,192 @@ contract AchPQSafeGuardTest is Test {
         bytes memory removeGuard = abi.encodeWithSelector(guard.SET_GUARD_SELECTOR(), address(0));
         assertTrue(safe.execTransaction(address(safe), 0, removeGuard, SafeOperation.Operation.Call));
         assertEq(safe.guard(), address(0));
+    }
+
+    function _assertRecoveryRefundParamsBlocked(
+        address target,
+        bytes memory data,
+        MockRefundToken usdc
+    ) internal {
+        // 1. Non-zero safeTxGas
+        bytes32 h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 100_000, 0, 0, address(0), address(0), safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 100_000, 0, 0, address(0), payable(address(0)));
+
+        // 2. Non-zero baseGas
+        h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 0, 1, 0, address(0), address(0), safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 0, 1, 0, address(0), payable(address(0)));
+
+        // 3. Non-zero gasPrice (native refund drain attempt)
+        h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 0, 0, 1 gwei, address(0), address(0), safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 0, 0, 1 gwei, address(0), payable(address(0)));
+
+        // 4. Non-zero gasToken
+        h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 0, 0, 0, address(usdc), address(0), safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 0, 0, 0, address(usdc), payable(address(0)));
+
+        // 5. Non-zero refundReceiver
+        h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 0, 0, 0, address(0), attacker, safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 0, 0, 0, address(0), payable(attacker));
+
+        // 6. Full Safe v1.4.1 ERC-20 refund drain payload (baseGas + gasPrice + gasToken + refundReceiver)
+        h = safe.getTransactionHash(
+            target, 0, data, SafeOperation.Operation.Call, 0, 1_000_000, 1e6, address(usdc), attacker, safe.nonce()
+        );
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.MissingOrExpiredPQApproval.selector, h));
+        safe.execTransaction(target, 0, data, SafeOperation.Operation.Call, 0, 1_000_000, 1e6, address(usdc), payable(attacker));
+    }
+
+    function test_sol01_recoveryCallsBlockAllNonZeroGasAndRefundParams_andPreventTreasuryDrain() public {
+        MockRefundToken usdc = new MockRefundToken();
+        usdc.mint(address(safe), 1_000_000_000e6);
+        vm.deal(address(safe), 100 ether);
+        vm.txGasPrice(10 gwei);
+
+        // Stage 1: queueEmergencyDisable with any non-zero gas/refund parameter reverts MissingOrExpiredPQApproval
+        bytes memory queueData = abi.encodeCall(AchPQSafeGuard.queueEmergencyDisable, ());
+        _assertRecoveryRefundParamsBlocked(address(guard), queueData, usdc);
+        assertEq(usdc.balanceOf(attacker), 0);
+        assertEq(attacker.balance, 0);
+
+        // Legitimate zero-param queue succeeds
+        assertTrue(safe.execTransaction(address(guard), 0, queueData, SafeOperation.Operation.Call));
+        vm.warp(guard.recoveryUnlockTime());
+
+        // Stage 2: executeEmergencyDisable with any non-zero gas/refund parameter reverts MissingOrExpiredPQApproval
+        bytes memory execData = abi.encodeCall(AchPQSafeGuard.executeEmergencyDisable, ());
+        _assertRecoveryRefundParamsBlocked(address(guard), execData, usdc);
+        assertEq(usdc.balanceOf(attacker), 0);
+        assertEq(attacker.balance, 0);
+
+        // Legitimate zero-param execute succeeds
+        assertTrue(safe.execTransaction(address(guard), 0, execData, SafeOperation.Operation.Call));
+
+        // Stage 3: setGuard(address(0)) with any non-zero gas/refund parameter reverts MissingOrExpiredPQApproval
+        bytes memory removeGuardData = abi.encodeWithSelector(guard.SET_GUARD_SELECTOR(), address(0));
+        _assertRecoveryRefundParamsBlocked(address(safe), removeGuardData, usdc);
+        assertEq(usdc.balanceOf(attacker), 0);
+        assertEq(attacker.balance, 0);
+
+        // Sanity check: DisposableSafeV141 handlePayment DOES pay ERC-20 & native refunds when legitimately PQ-approved
+        bytes memory feeData = abi.encodeCall(DummyProtocolTarget.setFeeBps, (15));
+        bytes32 approvedRefundHash = safe.getTransactionHash(
+            address(executor), 0, feeData, SafeOperation.Operation.Call, 100_000, 10_000, 100, address(usdc), relayer, safe.nonce()
+        );
+        _approveTx(approvedRefundHash, block.timestamp + 1 hours, 0, 1);
+        assertTrue(
+            safe.execTransaction(
+                address(executor), 0, feeData, SafeOperation.Operation.Call, 100_000, 10_000, 100, address(usdc), payable(relayer)
+            )
+        );
+        assertGt(usdc.balanceOf(relayer), 0);
+
+        uint256 relayerNativeBefore = relayer.balance;
+        bytes memory feeData2 = abi.encodeCall(DummyProtocolTarget.setFeeBps, (20));
+        bytes32 approvedNativeRefundHash = safe.getTransactionHash(
+            address(executor), 0, feeData2, SafeOperation.Operation.Call, 100_000, 10_000, 1 gwei, address(0), relayer, safe.nonce()
+        );
+        _approveTx(approvedNativeRefundHash, block.timestamp + 1 hours, 0, 2);
+        assertTrue(
+            safe.execTransaction(
+                address(executor), 0, feeData2, SafeOperation.Operation.Call, 100_000, 10_000, 1 gwei, address(0), payable(relayer)
+            )
+        );
+        assertGt(relayer.balance, relayerNativeBefore);
+    }
+
+    function test_sol01_failedRecoveryExecutionRevertsRecoveryExecutionFailed_andOutOfOrderCheckAfterReverts() public {
+        bytes memory queueData = abi.encodeCall(AchPQSafeGuard.queueEmergencyDisable, ());
+
+        // Failed recovery execution must revert RecoveryExecutionFailed in checkAfterExecution
+        vm.expectRevert(AchPQSafeGuard.RecoveryExecutionFailed.selector);
+        safe.simulateFailedExecutionAfterCheck(address(guard), 0, queueData, SafeOperation.Operation.Call);
+
+        // Calling checkAfterExecution when not in execution must revert UnexpectedTxHash
+        bytes32 bogusHash = keccak256("out-of-order");
+        vm.prank(address(safe));
+        vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.UnexpectedTxHash.selector, bytes32(0), bogusHash));
+        guard.checkAfterExecution(bogusHash, true);
+    }
+
+    function test_sol04_isSafeFallbackHandlerClearedReadsSafeStorageSlot() public {
+        assertEq(guard.FALLBACK_HANDLER_SLOT(), keccak256("fallback_manager.handler.address"));
+        assertEq(
+            guard.FALLBACK_HANDLER_SLOT(),
+            0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5
+        );
+        assertTrue(guard.isSafeFallbackHandlerCleared());
+
+        // Set CompatibilityFallbackHandler (0xfd07...ec99) -> helper reports false
+        safe.setFallbackHandlerForTest(0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99);
+        assertFalse(guard.isSafeFallbackHandlerCleared());
+
+        // Clear fallback handler to address(0) -> helper reports true
+        safe.setFallbackHandlerForTest(address(0));
+        assertTrue(guard.isSafeFallbackHandlerCleared());
+    }
+
+    function test_sol05_blocksDeadlineDowngradeAndPostConsumptionResurrection() public {
+        bytes memory data = abi.encodeCall(DummyProtocolTarget.setFeeBps, (42));
+        bytes32 txHash = _txHash(address(executor), 0, data, SafeOperation.Operation.Call, 0);
+
+        uint256 dlShort = block.timestamp + 1 hours;
+        uint256 dlLong = block.timestamp + 2 hours;
+        uint256 dlLonger = block.timestamp + 3 hours;
+        uint256 dlAfter = block.timestamp + 4 hours;
+
+        // Submit longer deadline first
+        _approveTx(txHash, dlLong, 0, 1);
+        assertEq(guard.approvedTxDeadline(1, txHash), dlLong);
+
+        // Replaying shorter deadline reverts DeadlineNotExtended
+        {
+            bytes32 shortDigest = guard.computeApprovalDigest(txHash, dlShort);
+            bytes memory shortSig0 = _sign(keys[0], shortDigest);
+            bytes memory shortSig1 = _sign(keys[1], shortDigest);
+            vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.DeadlineNotExtended.selector, dlLong, dlShort));
+            guard.approveTransaction(txHash, dlShort, 0, shortSig0, 1, shortSig1);
+        }
+
+        // Replaying equal deadline also reverts DeadlineNotExtended
+        {
+            bytes32 longDigest = guard.computeApprovalDigest(txHash, dlLong);
+            bytes memory longSig0 = _sign(keys[0], longDigest);
+            bytes memory longSig1 = _sign(keys[1], longDigest);
+            vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.DeadlineNotExtended.selector, dlLong, dlLong));
+            guard.approveTransaction(txHash, dlLong, 0, longSig0, 1, longSig1);
+        }
+
+        // Strictly extending deadline succeeds
+        _approveTx(txHash, dlLonger, 0, 2);
+        assertEq(guard.approvedTxDeadline(1, txHash), dlLonger);
+
+        // Execute and consume approval
+        assertTrue(safe.execTransaction(address(executor), 0, data, SafeOperation.Operation.Call));
+        assertEq(guard.approvedTxDeadline(1, txHash), 0);
+        assertTrue(guard.consumedTx(1, txHash));
+
+        // Post-consumption resurrection (even with fresh valid signatures and longer deadline) reverts TxAlreadyConsumed
+        {
+            bytes32 afterDigest = guard.computeApprovalDigest(txHash, dlAfter);
+            bytes memory afterSig0 = _sign(keys[0], afterDigest);
+            bytes memory afterSig1 = _sign(keys[1], afterDigest);
+            vm.expectRevert(abi.encodeWithSelector(AchPQSafeGuard.TxAlreadyConsumed.selector, txHash));
+            guard.approveTransaction(txHash, dlAfter, 0, afterSig0, 1, afterSig1);
+        }
     }
 }

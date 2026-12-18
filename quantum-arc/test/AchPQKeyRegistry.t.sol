@@ -12,6 +12,8 @@ contract AchPQKeyRegistryTest is Test {
 
     address internal alice = address(0xA11CE);
     address internal bob = address(0xB0B);
+    address internal eve = address(0xE7E);
+    address internal accountB = address(0xACCB);
     address internal relayer = address(0x9E1A);
 
     bytes internal pk1 = abi.encodePacked(bytes32(uint256(0x1111)));
@@ -133,21 +135,13 @@ contract AchPQKeyRegistryTest is Test {
 
         // Replaying old-key attestation from epoch 1 fails
         bytes32 payload = keccak256("stale-epoch-payload");
-        bytes32 staleDigest = AchPQVerifier.computeDigestV1(
-            block.chainid,
-            address(registry),
-            registry.PURPOSE_ATTEST(),
-            2,
-            dl,
-            payload,
-            1
-        );
+        bytes32 staleDigest = registry.computeAttestDigest(alice, bytes32(pk1), 2, dl, payload, 1);
         bytes memory staleSig = _signDigest(pk1, staleDigest);
         vm.expectRevert(AchPQKeyRegistry.InvalidPQSignature.selector);
         registry.attest(alice, payload, dl, staleSig);
     }
 
-    function test_revokeKey_requiresActivePQKey_andAllowsCleanReEnrollmentAtHigherEpoch() public {
+    function test_revokeKey_requiresActivePQKey_andActsAsIrrevocableTombstone() public {
         uint256 dl = block.timestamp + 1 hours;
         _register(alice, pk1, dl);
 
@@ -172,10 +166,23 @@ contract AchPQKeyRegistryTest is Test {
         assertEq(registry.keyEpoch(alice), 2);
         assertEq(registry.nonces(alice), 2);
 
-        // Fresh enrollment now succeeds at epoch 3
-        _register(alice, pk3, dl);
-        assertEq(registry.activeKey(alice), bytes32(pk3));
-        assertEq(registry.keyEpoch(alice), 3);
+        // SOL-03: registerKey after revokeKey reverts KeyAlreadyInitialized (irrevocable PQ tombstone)
+        bytes32 reRegDigest = AchPQVerifier.computeDigestV1(
+            block.chainid,
+            address(registry),
+            registry.PURPOSE_REGISTER_POP(),
+            2,
+            dl,
+            keccak256(abi.encode(alice, bytes32(pk3))),
+            3
+        );
+        bytes memory reRegSig = _signDigest(pk3, reRegDigest);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSelector(AchPQKeyRegistry.KeyAlreadyInitialized.selector, alice));
+        registry.registerKey(pk3, dl, reRegSig);
+
+        assertEq(registry.activeKey(alice), bytes32(0));
+        assertEq(registry.keyEpoch(alice), 2);
     }
 
     function test_attest_replayAndCrossChainAndExpiryProtection() public {
@@ -183,15 +190,7 @@ contract AchPQKeyRegistryTest is Test {
         _register(alice, pk1, dl);
 
         bytes32 payload = keccak256("hello-arc-pq");
-        bytes32 attDigest = AchPQVerifier.computeDigestV1(
-            block.chainid,
-            address(registry),
-            registry.PURPOSE_ATTEST(),
-            1,
-            dl,
-            payload,
-            1
-        );
+        bytes32 attDigest = registry.computeAttestDigest(alice, bytes32(pk1), 1, dl, payload, 1);
         bytes memory sig = _signDigest(pk1, attDigest);
 
         // Succeeds once
@@ -209,7 +208,42 @@ contract AchPQKeyRegistryTest is Test {
         registry.attest(alice, payload, dl, sig);
     }
 
-    function test_malformedLengthsAndAbsentPrecompileFailClosed() public {
+    function test_sol02_attestDigestBindsAccountAndPublicKey_preventsCrossAccountSpoofingAndReplay() public {
+        uint256 dl = block.timestamp + 1 hours;
+        bytes32 payload = keccak256("shared-attestation-payload");
+
+        // (a) Eve attesting the same payloadHash produces a DIFFERENT digest and NEVER marks Alice's digest
+        _register(alice, pk1, dl);
+        _register(eve, pk2, dl);
+
+        bytes32 aliceDigest = registry.computeAttestDigest(alice, bytes32(pk1), 1, dl, payload, 1);
+        bytes32 eveDigest = registry.computeAttestDigest(eve, bytes32(pk2), 1, dl, payload, 1);
+        assertTrue(aliceDigest != eveDigest);
+
+        bytes32 returnedEve = registry.attest(eve, payload, dl, _signDigest(pk2, eveDigest));
+        assertEq(returnedEve, eveDigest);
+        assertTrue(registry.attestationRecorded(eveDigest));
+        assertFalse(registry.attestationRecorded(aliceDigest));
+
+        // (b) Even when accountB shares the EXACT same PQ public key, nonce=1, and epoch=1 as Alice,
+        //     replaying Alice's signature against accountB reverts InvalidPQSignature!
+        _register(accountB, pk1, dl);
+        assertEq(registry.activeKey(accountB), registry.activeKey(alice));
+        assertEq(registry.nonces(accountB), registry.nonces(alice));
+        assertEq(registry.keyEpoch(accountB), registry.keyEpoch(alice));
+
+        bytes memory aliceSig = _signDigest(pk1, aliceDigest);
+        vm.expectRevert(AchPQKeyRegistry.InvalidPQSignature.selector);
+        registry.attest(accountB, payload, dl, aliceSig);
+        assertFalse(registry.attestationRecorded(aliceDigest));
+
+        // Alice's own attestation with that exact signature succeeds
+        bytes32 returnedAlice = registry.attest(alice, payload, dl, aliceSig);
+        assertEq(returnedAlice, aliceDigest);
+        assertTrue(registry.attestationRecorded(aliceDigest));
+    }
+
+    function test_malformedLengthsAbsentPrecompileAndNonCanonicalReturnFailClosed() public {
         uint256 dl = block.timestamp + 1 hours;
 
         // 31-byte pk reverts InvalidPublicKeyLength
@@ -222,10 +256,27 @@ contract AchPQKeyRegistryTest is Test {
         vm.expectRevert(abi.encodeWithSelector(AchPQVerifier.InvalidSignatureLength.selector, 7855));
         registry.registerKey(pk1, dl, new bytes(7855));
 
+        // Hardening Note 2: non-canonical precompile word (e.g. 0x...02) reverts PrecompileCallFailed
+        NonCanonicalPrecompileMock brokenPrecompile = new NonCanonicalPrecompileMock();
+        vm.etch(AchPQVerifier.PQ_PRECOMPILE, address(brokenPrecompile).code);
+        vm.prank(alice);
+        vm.expectRevert(AchPQVerifier.PrecompileCallFailed.selector);
+        registry.registerKey(pk1, dl, new bytes(7856));
+
         // Absent precompile (e.g. non-Arc chain with empty code at 0x1800..0004) fails closed
         vm.etch(AchPQVerifier.PQ_PRECOMPILE, "");
         vm.prank(alice);
         vm.expectRevert(AchPQVerifier.PrecompileCallFailed.selector);
         registry.registerKey(pk1, dl, new bytes(7856));
+    }
+}
+
+/// @notice Malformed precompile returning a non-canonical bool word (2) to verify Hardening Note 2.
+contract NonCanonicalPrecompileMock {
+    fallback() external {
+        assembly {
+            mstore(0x00, 2)
+            return(0x00, 0x20)
+        }
     }
 }

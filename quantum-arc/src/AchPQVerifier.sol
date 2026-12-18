@@ -76,6 +76,9 @@ library AchPQVerifier {
         if (!ok || ret.length != 32) {
             revert PrecompileCallFailed();
         }
-        return abi.decode(ret, (bool));
+        bytes32 word = abi.decode(ret, (bytes32));
+        if (word == bytes32(uint256(1))) return true;
+        if (word == bytes32(0)) return false;
+        revert PrecompileCallFailed();
     }
 }

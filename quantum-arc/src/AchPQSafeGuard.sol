@@ -14,6 +14,8 @@ library SafeOperation {
 interface ISafeV141 {
     function nonce() external view returns (uint256);
 
+    function getStorageAt(uint256 offset, uint256 length) external view returns (bytes memory);
+
     function getTransactionHash(
         address to,
         uint256 value,
@@ -83,9 +85,15 @@ contract AchPQSafeGuard is ISafeGuardV141 {
     bytes4 public constant ENABLE_MODULE_SELECTOR = 0x610b5925; // enableModule(address)
     bytes4 public constant SET_GUARD_SELECTOR = 0xe19a9dd9; // setGuard(address)
 
+    /// @notice Safe v1.4.1 fallback handler storage slot:
+    ///         keccak256("fallback_manager.handler.address")
+    ///         == 0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5
+    bytes32 public constant FALLBACK_HANDLER_SLOT = keccak256("fallback_manager.handler.address");
+
     uint256 public constant MIN_RECOVERY_DELAY = 3 days;
     uint256 public constant MAX_RECOVERY_DELAY = 30 days;
     uint256 public constant MAX_APPROVAL_TTL = 7 days;
+    uint256 public constant RECOVERY_REQUEUE_COOLDOWN = 24 hours;
 
     string public constant PURPOSE_TX_APPROVAL = "ACH_PQ_SAFE_TX_APPROVAL";
     string public constant PURPOSE_ROTATE_QUORUM = "ACH_PQ_SAFE_ROTATE_QUORUM";
@@ -102,10 +110,13 @@ contract AchPQSafeGuard is ISafeGuardV141 {
 
     /// @notice approvedTxDeadline[keyEpoch][safeTxHash] = deadline (0 means unapproved)
     mapping(uint256 => mapping(bytes32 => uint256)) public approvedTxDeadline;
+    /// @notice consumedTx[keyEpoch][safeTxHash] = true once a PQ-approved Safe tx has been consumed
+    mapping(uint256 => mapping(bytes32 => bool)) public consumedTx;
 
     /// @notice Recovery state machine
     uint256 public recoveryQueuedAt;
     uint256 public recoveryUnlockTime;
+    uint256 public recoveryCooldownUntil;
     bool public emergencyDisabled;
 
     /// @dev Execution lock checked across checkTransaction -> checkAfterExecution
@@ -137,13 +148,17 @@ contract AchPQSafeGuard is ISafeGuardV141 {
     error MissingOrExpiredPQApproval(bytes32 safeTxHash);
     error InvalidKeyIndices(uint8 a, uint8 b);
     error InvalidApprovalDeadline(uint256 deadline);
+    error TxAlreadyConsumed(bytes32 safeTxHash);
+    error DeadlineNotExtended(uint256 currentDeadline, uint256 newDeadline);
     error InvalidPQSignature(uint8 signerSlot);
     error InvalidNewKeyPoP(uint8 newKeySlot);
     error ReentrancyBlocked();
     error UnexpectedTxHash(bytes32 expected, bytes32 actual);
+    error RecoveryExecutionFailed();
     error RecoveryAlreadyQueued();
     error RecoveryNotQueued();
     error RecoveryTimelockActive(uint256 unlockTime, uint256 currentTime);
+    error RecoveryCooldownActive(uint256 cooldownUntil);
     error RecoveryAlreadyExecuted();
 
     constructor(
@@ -168,6 +183,16 @@ contract AchPQSafeGuard is ISafeGuardV141 {
 
     function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
         return interfaceId == SAFE_GUARD_INTERFACE_ID || interfaceId == ERC165_INTERFACE_ID;
+    }
+
+    /// @notice Returns true iff Safe v1.4.1's fallback handler storage slot is bytes32(0).
+    /// @dev Safe v1.4.1's default CompatibilityFallbackHandler validates EIP-1271 signatures
+    ///      using ECDSA owners only, bypassing Guard.checkTransaction. Governance MUST verify
+    ///      this returns true (or install a PQ-aware fallback handler) before enabling this guard.
+    function isSafeFallbackHandlerCleared() external view returns (bool) {
+        bytes memory raw = ISafeV141(safe).getStorageAt(uint256(FALLBACK_HANDLER_SLOT), 1);
+        if (raw.length != 32) return false;
+        return abi.decode(raw, (bytes32)) == bytes32(0);
     }
 
     function _validateDistinctKeys(bytes32[3] memory keys) internal pure {
@@ -216,6 +241,8 @@ contract AchPQSafeGuard is ISafeGuardV141 {
 
     /// @notice Pre-approves a Safe transaction hash using 2-of-3 cold SLH-DSA-SHA2-128s keys.
     /// @dev Permissionlessly relayable so cold PQ signers can sign offline and submit via any account.
+    ///      Prevents post-consumption resurrection (`TxAlreadyConsumed`) and deadline downgrades
+    ///      (`DeadlineNotExtended`).
     function approveTransaction(
         bytes32 safeTxHash,
         uint256 deadline,
@@ -228,11 +255,20 @@ contract AchPQSafeGuard is ISafeGuardV141 {
             revert InvalidApprovalDeadline(deadline);
         }
 
+        uint256 curEpoch = keyEpoch;
+        if (consumedTx[curEpoch][safeTxHash]) {
+            revert TxAlreadyConsumed(safeTxHash);
+        }
+        uint256 currentDeadline = approvedTxDeadline[curEpoch][safeTxHash];
+        if (deadline <= currentDeadline) {
+            revert DeadlineNotExtended(currentDeadline, deadline);
+        }
+
         bytes32 digest = computeApprovalDigest(safeTxHash, deadline);
         _verifyTwoOfThree(digest, keyIndexA, sigA, keyIndexB, sigB);
 
-        approvedTxDeadline[keyEpoch][safeTxHash] = deadline;
-        emit PQTransactionApproved(safeTxHash, keyEpoch, deadline, keyIndexA, keyIndexB);
+        approvedTxDeadline[curEpoch][safeTxHash] = deadline;
+        emit PQTransactionApproved(safeTxHash, curEpoch, deadline, keyIndexA, keyIndexB);
     }
 
     function _verifyNewKeyPoPs(
@@ -312,6 +348,7 @@ contract AchPQSafeGuard is ISafeGuardV141 {
         if (msg.sender != safe) revert OnlySafe(msg.sender);
         if (emergencyDisabled) revert RecoveryAlreadyExecuted();
         if (recoveryQueuedAt != 0) revert RecoveryAlreadyQueued();
+        if (block.timestamp < recoveryCooldownUntil) revert RecoveryCooldownActive(recoveryCooldownUntil);
 
         recoveryQueuedAt = block.timestamp;
         recoveryUnlockTime = block.timestamp + recoveryDelay;
@@ -325,6 +362,7 @@ contract AchPQSafeGuard is ISafeGuardV141 {
 
         recoveryQueuedAt = 0;
         recoveryUnlockTime = 0;
+        recoveryCooldownUntil = block.timestamp + RECOVERY_REQUEUE_COOLDOWN;
         emit EmergencyDisableCanceled(msg.sender, false);
     }
 
@@ -356,6 +394,7 @@ contract AchPQSafeGuard is ISafeGuardV141 {
         governanceNonce = nonce + 1;
         recoveryQueuedAt = 0;
         recoveryUnlockTime = 0;
+        recoveryCooldownUntil = block.timestamp + RECOVERY_REQUEUE_COOLDOWN;
         emit EmergencyDisableCanceled(msg.sender, true);
     }
 
@@ -376,13 +415,31 @@ contract AchPQSafeGuard is ISafeGuardV141 {
 
     // ── Safe v1.4.1 Guard Hooks ──────────────────────────────────────────────────────────────
 
-    function _isNarrowRecoveryCall(address to, uint256 value, bytes memory data) internal view returns (bool) {
-        if (value != 0) return false;
+    function _isNarrowRecoveryCall(
+        address to,
+        uint256 value,
+        bytes memory data,
+        uint256 safeTxGas,
+        uint256 baseGas,
+        uint256 gasPrice,
+        address gasToken,
+        address refundReceiver
+    ) internal view returns (bool) {
+        if (
+            value != 0 ||
+            safeTxGas != 0 ||
+            baseGas != 0 ||
+            gasPrice != 0 ||
+            gasToken != address(0) ||
+            refundReceiver != address(0)
+        ) {
+            return false;
+        }
         bytes32 dataHash = keccak256(data);
 
         // 1. Safe calling guard.queueEmergencyDisable() (exact 4-byte calldata)
         if (to == address(this) && dataHash == keccak256(abi.encodeWithSelector(this.queueEmergencyDisable.selector))) {
-            return !emergencyDisabled && recoveryQueuedAt == 0;
+            return !emergencyDisabled && recoveryQueuedAt == 0 && block.timestamp >= recoveryCooldownUntil;
         }
 
         // 2. Safe calling guard.executeEmergencyDisable() AFTER timelock elapsed
@@ -403,6 +460,11 @@ contract AchPQSafeGuard is ISafeGuardV141 {
         uint256 value,
         bytes memory data,
         SafeOperation.Operation operation,
+        uint256 safeTxGas,
+        uint256 baseGas,
+        uint256 gasPrice,
+        address gasToken,
+        address refundReceiver,
         bytes32 safeTxHash
     ) internal {
         // Hard default-deny #1: NEVER permit DelegateCall (blocks MultiSend & arbitrary delegatecall bypass)
@@ -417,7 +479,7 @@ contract AchPQSafeGuard is ISafeGuardV141 {
             if (sel == ENABLE_MODULE_SELECTOR) revert ModuleEnablingForbidden();
         }
 
-        if (_isNarrowRecoveryCall(to, value, data)) {
+        if (_isNarrowRecoveryCall(to, value, data, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver)) {
             _inExecution = true;
             _expectedTxHash = safeTxHash;
             _expectingRecoveryExec = true;
@@ -430,8 +492,9 @@ contract AchPQSafeGuard is ISafeGuardV141 {
             revert MissingOrExpiredPQApproval(safeTxHash);
         }
 
-        // Consume approval atomically on execution
+        // Consume approval atomically on execution and prevent resurrection within this epoch
         delete approvedTxDeadline[curEpoch][safeTxHash];
+        consumedTx[curEpoch][safeTxHash] = true;
         _inExecution = true;
         _expectedTxHash = safeTxHash;
         _expectingRecoveryExec = false;
@@ -470,14 +533,28 @@ contract AchPQSafeGuard is ISafeGuardV141 {
             ISafeV141(safe).nonce() - 1
         );
 
-        _enforcePolicyAndConsume(to, value, data, operation, safeTxHash);
+        _enforcePolicyAndConsume(
+            to,
+            value,
+            data,
+            operation,
+            safeTxGas,
+            baseGas,
+            gasPrice,
+            gasToken,
+            refundReceiver,
+            safeTxHash
+        );
     }
 
     /// @inheritdoc ISafeGuardV141
-    function checkAfterExecution(bytes32 txHash, bool) external override {
+    function checkAfterExecution(bytes32 txHash, bool success) external override {
         if (msg.sender != safe) revert OnlySafe(msg.sender);
-        if (_inExecution && _expectedTxHash != txHash) {
+        if (!_inExecution || _expectedTxHash != txHash) {
             revert UnexpectedTxHash(_expectedTxHash, txHash);
+        }
+        if (_expectingRecoveryExec && !success) {
+            revert RecoveryExecutionFailed();
         }
         _inExecution = false;
         _expectedTxHash = bytes32(0);
