@@ -1,0 +1,17 @@
+{
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "contract": "AchPQKeyRegistry",
+  "address": "0xd3603c7C55352bc18081AEeD5bDA11E5b869b5cf",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "txHash": "0x018ea5c6894672755af8a9ed38f73b61e2537453d06af94bfea9045c1e57db8c",
+  "blockNumber": 36962791,
+  "gasUsed": 1133787,
+  "solc": "0.8.24",
+  "optimizerRuns": 200,
+  "evmVersion": "cancun",
+  "viaIR": false,
+  "precompile": "0x1800000000000000000000000000000000000004",
+  "sourcify": "exact_match",
+  "deployedAt": "2026-12-18T06:16:00Z"
+}
