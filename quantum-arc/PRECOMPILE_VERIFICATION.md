@@ -52,11 +52,12 @@ interface IArcPQSignatureVerify {
 
 - **Script:** `quantum-arc/scripts/probe-pq-precompile.mjs`
 - **RPC Host:** `rpc.mainnet.arc.io` (public Arc Mainnet RPC, zero credentials)
-- **Runtime:** Node `v26.3.0`, OpenSSL `3.5.6`, `@noble/post-quantum@0.5.4`
+- **Runtime:** Node `v26.3.0`, OpenSSL `3.5.6`, `@noble/post-quantum@0.8.0` (upgraded from initial `0.5.4` probe)
 - **Network Confirmed:** `eth_chainId` = `5042` (Arc Mainnet)
 - **Pinned Runs:**
-  1. **Full Matrix + Gas + 5-Iteration Benchmarks:** `2026-12-17T22:22:42Z`, Block **`#36906019`** (`0x2332423`), Gas Price `25 gwei` (`25,000,000,000 wei`). Confirmed all cryptographic/gas/benchmark findings and revealed `<4B` calldata reverts with `Input too short` (more specific than `Invalid selector`).
-  2. **Clean Exit-0 Verification Run (`--skip-bench`):** `2026-12-17T22:28:06Z`, Block **`#36906666`** (`0x23326aa`), Gas Price `25 gwei`. **25 / 25 assertions passed (exit code `0`)**.
+  1. **Initial Full Matrix + Gas + 5-Iteration Benchmarks (`@noble/post-quantum@0.5.4`):** `2026-12-17T22:22:42Z`, Block **`#36906019`** (`0x2332423`), Gas Price `25 gwei` (`25,000,000,000 wei`). Confirmed all cryptographic/gas/benchmark findings and revealed `<4B` calldata reverts with `Input too short` (more specific than `Invalid selector`).
+  2. **Clean Exit-0 Verification Run (`--skip-bench`, `@noble/post-quantum@0.5.4`):** `2026-12-17T22:28:06Z`, Block **`#36906666`** (`0x23326aa`), Gas Price `25 gwei`. **25 / 25 assertions passed (exit code `0`)**.
+  3. **Upgraded Full Matrix + Gas + 5-Iteration Benchmarks (`@noble/post-quantum@0.8.0`):** `2026-12-20T13:53:48Z`, Block **`#37363348`** (`0x23a1e94`), Gas Price `25 gwei`. **25 / 25 assertions passed (exit code `0`)** with identical gas costs and ~10× faster pure-JS signing.
 
 ---
 
@@ -66,7 +67,7 @@ Two completely independent FIPS 205 (`SLH-DSA-SHA2-128s`) implementations were c
 
 | Check | Result |
 |---|---|
-| `@noble/post-quantum@0.5.4` key & sig sizes | `pk = 32 B`, `sk = 64 B`, `sig = 7,856 B` |
+| `@noble/post-quantum@0.8.0` key & sig sizes | `pk = 32 B`, `sk = 64 B`, `sig = 7,856 B` |
 | Node `v26.3.0` / OpenSSL `3.5.6` key & sig sizes | `pk = 32 B` (trailing 32 B of 50 B SPKI), `sig = 7,856 B` |
 | `@noble` verifies OpenSSL `3.5.6` signature | **`true`** |
 | OpenSSL `3.5.6` verifies `@noble` Pure signature (`ctx = ""`) | **`true`** |
@@ -135,22 +136,22 @@ Measured directly against `0x1800000000000000000000000000000000000004` on Arc Ma
 
 ## 7. Local Signing & Verification Benchmarks (Critical for Gate `G3` & Extension UX)
 
-Measured over 5 iterations on this Windows x64 workstation (Node `v26.3.0`, OpenSSL `3.5.6`, `@noble/post-quantum@0.5.4`):
+Measured over 5 iterations on this Windows x64 workstation (AMD Ryzen 5 PRO 3500U, Node `v26.3.0`, OpenSSL `3.5.6`, `@noble/post-quantum@0.8.0`):
 
 | Implementation & Operation | Min (ms) | Median (ms) | Avg (ms) | Max (ms) |
 |---|---:|---:|---:|---:|
-| `@noble/post-quantum` `keygen` (pure JS) | 1,690.7 | **1,916.5** | 1,897.6 | 1,998.0 |
-| `@noble/post-quantum` `sign` deterministic 32 B (pure JS) | 13,576.6 | **13,814.2** | 13,990.5 | 14,548.9 |
-| `@noble/post-quantum` `sign` hedged 32 B (pure JS) | 12,620.7 | **13,128.1** | 13,422.9 | 14,424.6 |
-| `@noble/post-quantum` `verify` 32 B (pure JS) | 5.3 | **5.3** | 5.4 | 5.9 |
-| OpenSSL `3.5.6` `keygen` (native C) | 58.5 | **136.5** | 121.0 | 146.2 |
-| OpenSSL `3.5.6` `sign` 32 B (native C) | 829.1 | **994.7** | 973.2 | 1,058.4 |
-| OpenSSL `3.5.6` `verify` 32 B (native C) | 1.1 | **1.1** | 1.2 | 1.3 |
+| `@noble/post-quantum@0.8.0` `keygen` (pure JS) | 154.4 | **159.4** | 162.7 | 178.1 |
+| `@noble/post-quantum@0.8.0` `sign` deterministic 32 B (pure JS) | 1,160.5 | **1,375.8** | 1,364.8 | 1,559.5 |
+| `@noble/post-quantum@0.8.0` `sign` hedged 32 B (pure JS) | 1,130.5 | **1,164.6** | 1,209.7 | 1,356.7 |
+| `@noble/post-quantum@0.8.0` `verify` 32 B (pure JS) | 1.6 | **1.7** | 1.7 | 1.7 |
+| OpenSSL `3.5.6` `keygen` (native C) | 65.4 | **65.9** | 68.7 | 74.6 |
+| OpenSSL `3.5.6` `sign` 32 B (native C) | 650.7 | **675.0** | 755.0 | 985.3 |
+| OpenSSL `3.5.6` `verify` 32 B (native C) | 0.7 | **1.1** | 1.3 | 2.9 |
 
-**Architectural Implications (Must Apply in Steps 2–5):**
-1. **Browser Extension (`Arc PQ Signer`, Step 2):** Pure-JS `SLH-DSA-SHA2-128s` signing takes **~13–14 seconds** on a desktop CPU (longer on low-power laptops). Never execute signing on the popup UI thread — run crypto inside a dedicated worker/offscreen context with explicit signing progress UX, and evaluate a compiled FIPS 205 WASM backend (cross-checked against `@noble` + OpenSSL + Arc Mainnet vectors) to bring browser signing closer to ~1–2 seconds without weakening any cryptographic parameters.
-2. **Backend Agent Co-Signer (Step 4):** On Node 24/26 Linux VPS (OpenSSL 3.5+), use native async `node:crypto` (`crypto.sign` with `slh-dsa-sha2-128s` on libuv's worker pool) for **~1.0 s** non-blocking signing instead of ~13.8 s pure JS.
-3. **Verification Everywhere:** Off-chain verification takes only **1.1–5.3 ms**, making client-side pre-flight signature verification essentially free before submitting any Arc transaction.
+**Architectural Implications (Applied in Steps 2–5):**
+1. **Browser Extension (`Arc PQ Signer`, Step 2):** Upgrading from `@noble/post-quantum@0.5.4` (~13.8 s deterministic / ~13.1 s hedged) to **`@noble/post-quantum@0.8.0`** cut pure-JS `SLH-DSA-SHA2-128s` signing down to **~1.16–1.38 seconds median** (~10× speedup on the same hardware without weakening any cryptographic parameters). Signing still runs inside a dedicated worker/offscreen context so the popup UI stays responsive on slower CPUs.
+2. **Backend Agent Co-Signer (Step 4):** On Node 24/26 Linux VPS (OpenSSL 3.5+), native async `node:crypto` (`crypto.sign` with `slh-dsa-sha2-128s` on libuv's worker pool) signs in **~0.68 s** non-blocking.
+3. **Verification Everywhere:** Off-chain verification takes only **1.1–1.7 ms**, making client-side pre-flight signature verification essentially free before submitting any Arc transaction.
 
 ---
 

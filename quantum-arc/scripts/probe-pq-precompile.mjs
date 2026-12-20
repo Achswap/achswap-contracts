@@ -9,7 +9,7 @@
  * Network:            Arc Mainnet (chainId 5042) — read-only JSON-RPC only (zero funds spent, zero txs sent)
  *
  * Cross-checks TWO independent FIPS 205 implementations:
- *   1. @noble/post-quantum@0.5.4 (pure JS/TS — used by Arc PQ Signer & AchSwap tooling)
+ *   1. @noble/post-quantum@0.8.0 (pure JS/TS — used by Arc PQ Signer & AchSwap tooling)
  *   2. Node.js OpenSSL 3.5+ built-in SLH-DSA-SHA2-128s (independent C implementation)
  *
  * All on-chain checks below are read-only eth_call / eth_estimateGas verifications,
@@ -17,8 +17,16 @@
  */
 
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
 import { slh_dsa_sha2_128s } from "@noble/post-quantum/slh-dsa.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const NOBLE_VERSION = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "..", "node_modules", "@noble", "post-quantum", "package.json"), "utf8"),
+).version;
 
 const RPC_URL = process.env.ARC_RPC_URL || "https://rpc.mainnet.arc.io";
 const PQ_PRECOMPILE = "0x1800000000000000000000000000000000000004";
@@ -292,7 +300,7 @@ async function main() {
     calldataSha256Hex: sha256Hex(encodeVerifyCall(pk, msg32, sigDet32)),
   };
 
-  console.log("\n--- Cross-Implementation Checks (@noble/post-quantum@0.5.4 <-> OpenSSL " + process.versions.openssl + ") ---");
+  console.log(`\n--- Cross-Implementation Checks (@noble/post-quantum@${NOBLE_VERSION} <-> OpenSSL ${process.versions.openssl}) ---`);
   console.log(`@noble verifies OpenSSL 3.5+ sig:       ${nobleVerifiesOssl}`);
   console.log(`OpenSSL 3.5+ verifies @noble Pure sig:  ${osslVerifiesNoblePure}`);
   console.log(`OpenSSL 3.5+ verifies @noble Internal:  ${osslVerifiesNobleInternal} (expected false)`);
