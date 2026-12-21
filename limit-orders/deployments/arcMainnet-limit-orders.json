@@ -1,0 +1,87 @@
+{
+  "chainId": 5042,
+  "network": "arcMainnet",
+  "deployedAt": "2026-12-15T17:14:08Z",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "compiler": {
+    "solc": "0.8.30",
+    "optimizer": true,
+    "optimizerRuns": 1000000,
+    "evmVersion": "cancun",
+    "viaIR": true
+  },
+  "governance": {
+    "safeOwner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "containmentOperator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+    "initialKeepers": [
+      "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+      "0x6e0df2d65d309b55B217B5237657302386E75584"
+    ]
+  },
+  "dependencies": {
+    "createX": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+    "achRouteExecutorV3": "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb",
+    "kyberRouter": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+    "weth": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f"
+  },
+  "eip712": {
+    "name": "AchSwap Limit Orders",
+    "version": "4",
+    "chainId": 5042,
+    "verifyingContract": "0x00000000889E547Cee4774354dF428D4eD9C2aeB"
+  },
+  "createX": {
+    "salt": "0x5820cdcee868f395eb26fa9b00123f4b7530dc11000000ac42dc753401000000",
+    "guardedSalt": "0xcca900ddec11ed8400e54db0716b93b510462eb8944b2adfd8a530811a68ca90",
+    "initCodeHash": "0xfeaf2b173ac492a3f384db985bfff6c4c83d3c07d9c70ae8665cb6ff5a0d26b2"
+  },
+  "contracts": {
+    "AchLimitOrderProtocol": {
+      "address": "0x00000000889E547Cee4774354dF428D4eD9C2aeB",
+      "txHash": "0x4fb8bd5ccca6fbe199aa7d93443c4e5a22f7ad453e87e933096af4546d35e62d",
+      "blockNumber": 36523413,
+      "gasUsed": 5358095,
+      "verified": {
+        "sourcify": "match",
+        "etherscanV2": "verified"
+      }
+    },
+    "AchFeeTakerV2": {
+      "address": "0x00000000c937a3d8ae5260F563C043f336612407",
+      "txHash": "0x59e69822b7cf0c13d1659bffe12afba67c03811e3c492d68a349f326d006ec5b",
+      "blockNumber": 37549655,
+      "gasUsed": 2355039,
+      "createXSalt": "0x5820cdcee868f395eb26fa9b00123f4b7530dc1100ac0206d610fd288c8f6b00",
+      "deploymentMethod": "CreateX.deployCreate3",
+      "feeProposer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+      "initialFee1e5": 10,
+      "maxFee1e5": 500,
+      "feeIncreaseDelaySec": 172800,
+      "verified": {
+        "sourcify": "match",
+        "etherscanV2": "verified"
+      }
+    },
+    "AchFeeTaker": {
+      "address": "0xA197E93A67A33ADcB071B83f574c736Cd3752259",
+      "txHash": "0x99d6a66420a6266bc2dbd7f9899f0c9da5be94cdbc8ed4513eeae99057fabb89",
+      "blockNumber": 36523415,
+      "gasUsed": 1356781,
+      "deprecated": true,
+      "verified": {
+        "sourcify": "match",
+        "etherscanV2": "verified"
+      }
+    },
+    "AchLimitFiller": {
+      "address": "0x9FD2abd409d4972E059a252f3d5B54F129B77596",
+      "txHash": "0x12e1c41c539a23bd7264341231065619c4355bb5c00e6da3cd4bf0872c56ed54",
+      "blockNumber": 36523420,
+      "gasUsed": 2762503,
+      "verified": {
+        "sourcify": "match",
+        "etherscanV2": "verified"
+      }
+    }
+  }
+}

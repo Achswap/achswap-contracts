@@ -1,0 +1,72 @@
+{
+  "chainId": 8453,
+  "network": "baseMainnet",
+  "deployedAt": "2026-12-15T17:17:22Z",
+  "deployer": "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+  "compiler": {
+    "solc": "0.8.30",
+    "optimizer": true,
+    "optimizerRuns": 1000000,
+    "evmVersion": "cancun",
+    "viaIR": true
+  },
+  "governance": {
+    "safeOwner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+    "containmentOperator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+    "initialKeepers": [
+      "0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC",
+      "0x6e0df2d65d309b55B217B5237657302386E75584"
+    ]
+  },
+  "dependencies": {
+    "canonical1inchLopV4": "0x111111125421cA6dc452d289314280a0f8842A65",
+    "achRouteExecutorBase": "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+    "kyberRouter": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+    "weth": "0x4200000000000000000000000000000000000006"
+  },
+  "eip712": {
+    "name": "1inch Aggregation Router",
+    "version": "6",
+    "chainId": 8453,
+    "verifyingContract": "0x111111125421cA6dc452d289314280a0f8842A65"
+  },
+  "contracts": {
+    "AchFeeTakerV2": {
+      "address": "0x00000000c937a3d8ae5260F563C043f336612407",
+      "txHash": "0xb27722b48a934608a3bac29930fc8465556b87bf94c25d4de38328505513ad39",
+      "blockNumber": 73388175,
+      "gasUsed": 2354871,
+      "createXSalt": "0x5820cdcee868f395eb26fa9b00123f4b7530dc1100ac0206d610fd288c8f6b00",
+      "deploymentMethod": "CreateX.deployCreate3",
+      "feeProposer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+      "initialFee1e5": 10,
+      "maxFee1e5": 500,
+      "feeIncreaseDelaySec": 172800,
+      "verified": {
+        "sourcify": "match",
+        "basescan": "verified"
+      }
+    },
+    "AchFeeTaker": {
+      "address": "0xD009e9b285833f74A84A4068FA006755bf83551d",
+      "txHash": "0xc4585873aa968b1ff43f23bb8eb444dce0d77564d0051ddae627b7dd02c7bf76",
+      "blockNumber": 70823327,
+      "gasUsed": 1356613,
+      "deprecated": true,
+      "verified": {
+        "sourcify": "match",
+        "basescan": "verified"
+      }
+    },
+    "AchLimitFiller": {
+      "address": "0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A",
+      "txHash": "0xb75eacd10618c5b62a0bd36a19a4261d4b9dbaea84bdfec46847d88ffa413e1f",
+      "blockNumber": 70823333,
+      "gasUsed": 2762551,
+      "verified": {
+        "sourcify": "match",
+        "basescan": "verified"
+      }
+    }
+  }
+}

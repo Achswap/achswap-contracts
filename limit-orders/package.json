@@ -1,0 +1,11 @@
+{
+  "name": "achswap-limit-orders",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "AchSwap Limit Orders: verbatim MIT 1inch Limit Order Protocol v4 fork for Arc (5042), governed cross-chain AchFeeTakerV2 (0.01% initial, 0%-0.50% cap to Safe), and stateless AchLimitFiller (Arc 5042 & Base 8453).",
+  "dependencies": {
+    "@1inch/solidity-utils": "6.9.4",
+    "@openzeppelin/contracts": "5.1.0"
+  }
+}
