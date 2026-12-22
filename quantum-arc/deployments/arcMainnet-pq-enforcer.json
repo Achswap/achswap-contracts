@@ -1,0 +1,25 @@
+{
+  "network": "arcMainnet",
+  "chainId": 5042,
+  "contract": "AchPQSignatureEnforcer",
+  "address": "0x079268D2B8f00d3E59EAbA52Cc1e1D3B583dcdBf",
+  "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "txHash": "0x74a24f2f8816288d47115d8ca620b808584da8564f7c11aeac8b7698476c7414",
+  "blockNumber": 37004061,
+  "gasUsed": 1212254,
+  "effectiveGasPriceWei": "25000000000",
+  "deployCostUsdc": "0.03030635",
+  "solc": "0.8.24",
+  "optimizerRuns": 200,
+  "evmVersion": "cancun",
+  "viaIR": false,
+  "precompile": "0x1800000000000000000000000000000000000004",
+  "modes": {
+    "0": "MODE_PINNED",
+    "1": "MODE_ACHSWAP_REGISTRY",
+    "2": "MODE_CIRCLE_PQ_REGISTRY"
+  },
+  "sourcify": "exact_match",
+  "deployedAt": "2026-12-18T11:59:45Z"
+}

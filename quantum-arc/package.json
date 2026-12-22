@@ -1,0 +1,13 @@
+{
+  "name": "achswap-quantum-arc-probe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 0 read-only empirical verification probe for Arc Mainnet SLH-DSA-SHA2-128s precompile (0x1800...0004)",
+  "scripts": {
+    "probe": "node scripts/probe-pq-precompile.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0"
+  }
+}
