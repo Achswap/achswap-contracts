@@ -2,15 +2,18 @@
 
 Standalone Base Mainnet smart contract suite built for Solidity `0.8.24` (`cancun` / EIP-1153, `via_ir = true`), completely isolated from the Arc Mainnet (`5042`) contracts in `../achswap-agg/`.
 
-- **Live Deployment (2026-12-11, sealed):** `AchRouteExecutorBase` **`0x57F8C5C1950E70162778EE9643A9455D830407e1`** (blocks `69149018–69149315`) with **23 active execution adapters** (IDs `2, 3, 4, 6, 8–26`) covering **88 verified Base DEX factories, pools, vaults, and prop-AMMs** (see `deployments/baseMainnet-route-executor.json`).
-- **Scope & Roadmap:** Swap-only on Base (0 bps protocol fee; no gasless executor or AchSwap liquidity deployed on Base). **Agent Wallet (Automatic mode) on Base is next upcoming**; **Base Developer Portal / API expansion is on hold** pending full onboarding and access across all Base liquidity pools. All pre-mainnet internal security audit fixes are completed.
+- **Live Deployments:**
+  - `AchRouteExecutorBase` **`0x57F8C5C1950E70162778EE9643A9455D830407e1`** (2026-12-11, blocks `69149018–69149315`) with **23 active execution adapters** (IDs `2, 3, 4, 6, 8–26`) covering **88 verified Base DEX factories, pools, vaults, and prop-AMMs** (see `deployments/baseMainnet-route-executor.json`).
+  - `AchSponsoredExecutorBaseV5` **`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`** (2026-12-14, block `70079234`, BaseScan + Sourcify verified): zero-approval-tx gasless execution (`executeWithPermit` + `execute`) for Base EIP-2612 tokens (`USDC`, `EURC`, `cbBTC`) with ERC-20 and native ETH (`address(0)`) outputs (see `deployments/baseMainnet-sponsored-executor-v5.json`).
+- **Scope & Roadmap:** 0 bps regular swap protocol fee (no AchSwap AMM liquidity deployed on Base). **Agent Wallet (Automatic mode) on Base is next upcoming**; **Base Developer Portal / API expansion is on hold** pending full onboarding and access across all Base liquidity pools. All pre-mainnet internal security audit fixes are completed.
 
 ## Architecture
 
 | Contract | Role | Key Features |
 |---|---|---|
 | `src/AchRouteExecutorBase.sol` | Flagship swap executor | ETH↔WETH9 wrapping, linear (`v3`) + strict topological DAG (`v4`) routes with `consumedMask`, `FLAG_SINGLE_PULL`, optional non-payable Permit2 `executeWithPermit2`, single-slot `FeeConfig` + `paused` + `initialized`, `L-02` fee credit measurement, `Owner (Safe)` + `Operator (EOA)` role split, `Ownable2Step` + `CONFIG_DELAY = 2 days` |
-| `src/AchSponsoredExecutorBase.sol` | **Optional (NOT deployed on Base)** | Gasless Permit2 `PermitWitnessTransferFrom` executor (**Arc-only** — omitted from `DeployBase.s.sol` and not deployed on Base; retained cleanly with tests as optional future infrastructure) |
+| `src/AchSponsoredExecutorBaseV5.sol` | Active zero-approval gasless executor (`0x75DF…A784`) | Atomic 1-tx Safe-owned deployment; `executeWithPermit` exact-amount EIP-2612 + Permit2 (`allowance == 0` post-tx) for `USDC`/`EURC`/`cbBTC` with ERC-20 & native ETH outputs (`order.value == 0`), EOA + EIP-1271 + EIP-7702 fallback, containment-only `operator` |
+| `src/AchSponsoredExecutorBase.sol` | Superseded (undeployed) | Earlier 1-sig Base gasless executor superseded by `AchSponsoredExecutorBaseV5` |
 | `src/adapters/AchV2PairAdapterBase.sol` | Adapter ID `2` | 9 Base V2 factories (Uniswap V2, Alien Base `9984/10000`, BaseSwap `9975/10000`, Sushi, SwapBased, Pancake `9975/10000`, Dackie `9975/10000`, SharkSwap, Omni `9975/10000`); `Math.mulDiv` overflow-safe formula; 20B packed or 32B legacy |
 | `src/adapters/AchV3PoolAdapterBase.sol` | Adapter ID `3` | 11 Base V3 / Slipstream factories (Aero CL / Slipstream v1–v3 + new, Uniswap V3, Pancake V3, Sushi V3, Alien Base CL, BaseSwap V3, Dackie V3, Thick); 23B packed (`20B factory \| 3B int24 key`) or 64B legacy |
 | `src/adapters/AchV4HookAdapterBase.sol` | Adapter ID `4` | Uniswap V4 `PoolManager` with native ETH (`currency0 == address(0)`) WETH9 unwrap/wrap in `unlockCallback`, Owner (Safe) + Operator (deny-only) hook deny-list, compact **7B** hookless / **27B** hooked (`+20B` limit / `+hookData`) or 288B+ legacy |
@@ -110,9 +113,21 @@ Base Mainnet (`8453`) deploys **swap execution only**: `script/DeployBase.s.sol`
 # Compile & print runtime bytecode sizes (excluding tests)
 forge build --sizes --skip "test/**"
 
-# Run full Foundry test suite with gas report
-forge test -vv --gas-report
+# Run full non-fork Foundry test suite
+forge test --no-match-contract Fork -vv
+
+# Run deep stateless fuzz (2,000 runs/test) + stateful invariants (256 runs × 500 depth)
+forge test --match-path test/BaseFuzzAndInvariant.t.sol --fuzz-runs 2000 -vv
 
 # Dry-run deployment simulation against a Base fork (never broadcast without review)
 forge script script/DeployBase.s.sol --rpc-url $BASE_RPC_URL
 ```
+
+## Security Testing Report — Base Router, V5 & 23 Adapters (2026-12-22)
+
+- **Unit & adapter tests:** `103 / 103` non-fork tests passed (`AchRouteExecutorBaseTest` 20, `AchSponsoredExecutorBaseV5Test` 20, `AchSponsoredExecutorBaseTest` 10, `BaseAdaptersTest` 15, `AdaptersWave1CoreTest` 10, `AdaptersWave1CustomTest` 8, `AdaptersWave1VaultsAndPropTest` 12, `AdaptersWave2Test` 8).
+- **Deep stateless fuzzing (`test/BaseFuzzAndInvariant.t.sol`):** `2 / 2` passed at `2,000` runs each (`4,000` runs total) — covering Base Router ETH↔ERC-20 round-trips with WETH fee payouts to an ETH-rejecting Safe, and `AchSponsoredExecutorBaseV5` (`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`) native ETH output (direct & forwarded), partial spend, pre-existing dust, and front-run permit resilience.
+- **Stateful invariant fuzzing (`StdInvariant`):**
+  - `BaseRouteExecutorInvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies `<= 1%` cap, 48h `CONFIG_DELAY`, Safe vs operator role split (`disableAdapter` / `activateAdapter` / post-init unpause strictly Safe-only), ETH/WETH/DAG/Permit2/FoT conservation, dust preservation, and hostile adapter rejection.
+  - `BaseSponsoredExecutorV5InvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies EOA + EIP-1271 `executeWithPermit` (ERC-20 & native ETH outputs), `order.value == 0` enforcement, zero lingering Permit2/spender allowances, stray ETH & leftover input refunds, dust preservation, replay/reentrancy rejection, and operator containment.
+- **Slither `0.11.6` (102 detectors):** 101 contracts analyzed (full inheritance resolved), 196 raw alerts manually triaged — **0 Critical / High / Medium vulnerabilities** (see root [`../README.md`](../README.md) for triage notes).

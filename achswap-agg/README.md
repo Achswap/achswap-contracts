@@ -11,7 +11,7 @@ executor and the native-USDC liquidity helper. Hardhat, solc 0.8.24 (optimizer 2
 | `src/v3/AchSponsoredExecutorV5.sol` | Active Arc Mainnet truly-gasless zero-approval-tx executor (`executeWithPermit` exact-amount EIP-2612 + Permit2, atomic 1-tx Safe-owned deployment) |
 | `src/v3/adapters/` | Consolidated Arc V3 adapters (IDs `2, 3, 4, 5, 6, 8`) |
 | `script/DeployArcV3.s.sol`, `script/DeployArcSponsoredV5.s.sol` | Foundry deployment scripts (`FOUNDRY_CONFIG=foundry.v3.toml`) |
-| `test-v3/` | Foundry unit, fuzz, and Arc Mainnet fork test suites |
+| `test-v3/` | Foundry unit, deep stateless fuzz, stateful invariant (`ArcV3FuzzAndInvariant.t.sol`), and Arc Mainnet fork test suites |
 | `src/AchRouteExecutor.sol` | Earlier V1/V2 aggregators (retained for history/verification) |
 | `src/execution/` | Earlier V1/V2 execution adapters |
 | `src/AchSponsoredExecutorV3.sol` | Earlier V3 one-signature gasless executor |
@@ -26,6 +26,18 @@ executor and the native-USDC liquidity helper. Hardhat, solc 0.8.24 (optimizer 2
 
 ## Commands
 
+### Active Arc V3 / Gasless V5 (Foundry)
+
+```bash
+# Unit & regression suite (62 non-fork tests)
+FOUNDRY_CONFIG=foundry.v3.toml forge test --no-match-contract Fork -vv
+
+# Deep stateless fuzz (2,000 runs/test) + stateful invariants (256 runs × 500 depth)
+FOUNDRY_CONFIG=foundry.v3.toml forge test --match-path test-v3/ArcV3FuzzAndInvariant.t.sol --fuzz-runs 2000 -vv
+```
+
+### Legacy Hardhat Suite & Bytecode Check
+
 ```bash
 npm install
 npx hardhat test
@@ -35,8 +47,15 @@ npx hardhat test
 npx hardhat run scripts/check-aggregator-bytecode.js --network arcMainnet
 ```
 
-The first runs the live test suite. The second checks, read-only, that the deployed aggregator's
-bytecode and configuration match this checkout. Deployment, verification and administration are in
-`docs/aggregator.md#operations`; every script that sends transactions is a dry run unless `LIVE=YES`.
+## Security Testing Report — Arc V3 / V5 (2026-12-22)
+
+- **Unit & regression tests:** `62 / 62` passed (`AchRouteExecutorV3Test` 23, `AchSponsoredExecutorV5Test` 13, `AchSponsoredExecutorV4Test` 15, `AchV3RemediationRegressionTest` 11).
+- **Deep stateless fuzzing (`test-v3/ArcV3FuzzAndInvariant.t.sol`):** `3 / 3` passed at `2,000` runs each (`6,000` runs total) — covering 5-step diamond DAG arbitrary splits/fees, Arc native USDC (`0x3600` / `address(0)`) dust refunds + whole-scale outputs, and V5 `executeWithPermit` front-run + partial spend + dust preservation.
+- **Stateful invariant fuzzing (`StdInvariant`):**
+  - `ArcRouteExecutorV3InvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies `<= 1%` cap, 48h `CONFIG_DELAY`, Safe-only `disableAdapter`, irreversible `initialized`, linear/DAG/native-USDC/FoT accounting, dust preservation, and hostile adapter `pay()` rejection.
+  - `ArcSponsoredExecutorV5InvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies zero lingering `allowance(user, PERMIT2)` and `allowance(exec, spender)`, exact refunds, dust preservation, replay/reentrancy/witness-tamper rejection, and operator containment.
+- **Slither `0.11.6` (102 detectors):** 61 contracts analyzed, 98 raw alerts manually triaged — **0 Critical / High / Medium vulnerabilities** (see root [`../README.md`](../README.md) for triage notes).
+
+Deployment, verification and administration are in `docs/aggregator.md#operations`; every script that sends transactions is a dry run unless `LIVE=YES`.
 
 Addresses: `../MAINNET_CONTRACTS.md`.

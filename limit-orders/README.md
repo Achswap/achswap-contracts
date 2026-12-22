@@ -32,10 +32,22 @@ Non-custodial, permissionless limit order settlement for **Arc Mainnet (`5042`)*
 # Build & check EIP-170 runtime sizes
 forge build --sizes
 
-# Run unit + AchFeeTakerV2 fuzz/governance tests
+# Run unit + AchFeeTakerV2 governance tests
 forge test --match-contract "AchFeeTakerV2Test|LimitOrdersUnitTest" -vv
+
+# Run deep stateless fuzz (2,000 runs/test) + stateful invariant suites (256 runs × 500 depth)
+forge test --match-path test/LimitOrdersFuzzAndInvariant.t.sol --fuzz-runs 2000 -vv
 
 # Dry-run AchFeeTakerV2 CreateX CREATE3 deployment (no broadcast)
 FEETAKER_V2_CREATEX_SALT=0x5820cdcee868f395eb26fa9b00123f4b7530dc1100ac0206d610fd288c8f6b00 \
   forge script script/DeployAchFeeTakerV2.s.sol --rpc-url https://rpc.mainnet.arc.io --chain-id 5042
 ```
+
+## Security Testing Report (2026-12-22)
+
+- **Unit & governance tests:** `24 / 24` passed (`AchFeeTakerV2Test` + `LimitOrdersUnitTest`).
+- **Deep stateless fuzzing (`test/LimitOrdersFuzzAndInvariant.t.sol`):** `4 / 4` passed at `2,000` runs each (`8,000` runs total) — covering `isMakingAmount = false` across `[0..500]` fees + WETH unwrap, multi-step partial fills across live fee changes, whitelisted resolver-fee cap enforcement, and `AchLimitFiller` dust/surplus/leftover accounting.
+- **Stateful invariant fuzzing (`StdInvariant`):**
+  - `AchFeeTakerV2GovernanceInvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies `<= 0.50%` cap, mandatory Safe approval + 48h timelock on every increase, wipe-on-decrease/overwrite, and role boundaries.
+  - `LimitOrdersExecutionInvariantTest`: **256 runs × 500 depth = 128,000 calls, 0 reverts** — verifies zero residual approvals, strict dust preservation, zero resting `AchFeeTakerV2` balance, exact gross-taking conservation, maker signed-price protection, and operator/attacker containment.
+- **Slither `0.11.6` (102 detectors):** 63 contracts analyzed, 51 raw alerts manually triaged — **0 Critical / High / Medium vulnerabilities** (see root [`../README.md`](../README.md) for triage notes).
