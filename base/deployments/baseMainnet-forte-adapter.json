@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "status": "scheduled",
+  "release": "base-mainnet-forte-adapter-27-2026-12",
+  "deployedAt": "2026-12-24T19:15:20Z",
+  "chainId": 8453,
+  "network": "base-mainnet",
+  "gitCommit": "0a01202",
+  "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+  "operator": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+  "routeExecutor": "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+  "adapter": {
+    "id": 27,
+    "name": "AchForteAdapterBase",
+    "address": "0x43562b5Ef150Fb9f93Dc977dA113e57e9D5d4efE",
+    "txHash": "0xf7fe4aa18e4b64a2e0869046a20e9a489b9581717c5f1302de380cdaad1e7434",
+    "blockNumber": 74746725,
+    "scheduleTxHash": "0x487ed4080bfb80bd6643024ba4c5b8699a07264349b8fe7726b3e03a6bb70d8e",
+    "scheduleBlockNumber": 74746725,
+    "timelockValidAtUnix": 1798312520,
+    "timelockValidAtUtc": "2026-12-26T19:15:20Z",
+    "activateCalldata": "0xf54d15bf000000000000000000000000000000000000000000000000000000000000001b",
+    "constructorArgs": {
+      "executor": "0x57F8C5C1950E70162778EE9643A9455D830407e1",
+      "lpToken": "0x245d352067e2A06Fcdc8F8b63a0c330B2A713c70"
+    },
+    "forteAltbcFactory": "0xd5a8965C648f0d0f0Dd5B15f042de5F32b3ff238"
+  },
+  "broadcastArtifact": "broadcast/DeployForteAdapterBase.s.sol/8453/run-1798139718563.json",
+  "broadcastLatest": "broadcast/DeployForteAdapterBase.s.sol/8453/run-latest.json",
+  "broadcastArtifactSha256": "416966ba80df6522b52d435af69a1e6bd98bfcb5ab323ebc31cf3410beb82c69",
+  "transactionCount": 2,
+  "compiler": "solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun",
+  "actualDeployCostEth": "0.000004282479704282",
+  "actualDeployCostWei": "4282479704282",
+  "verification": {
+    "basescan": {
+      "verified": true,
+      "guid": "lbyfqfkwaysm6r9hypfzu7ib5vzusspcdrm9c6zcuv1f645ehu",
+      "url": "https://basescan.org/address/0x43562b5Ef150Fb9f93Dc977dA113e57e9D5d4efE#code"
+    },
+    "sourcify": {
+      "verified": true,
+      "match": "exact_match",
+      "url": "https://repo.sourcify.dev/8453/0x43562b5Ef150Fb9f93Dc977dA113e57e9D5d4efE"
+    }
+  }
+}

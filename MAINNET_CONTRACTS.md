@@ -44,6 +44,9 @@ Standalone 23-adapter Base swap executor covering **88 verified Base DEX sources
 | Contract | Address | Deployment / Activation tx (block) |
 | --- | --- | --- |
 | AchRouteExecutorBase | `0x57F8C5C1950E70162778EE9643A9455D830407e1` | Deploy `0xea16…d3eb` (69149018) · Activate `0xf4d8…563e` (69149315) |
+| AchForteAdapterBase (Adapter 27, **scheduled, inactive**) | `0x43562b5Ef150Fb9f93Dc977dA113e57e9D5d4efE` | Deploy `0xf7fe…7434` (74746725) · Schedule `0x487e…0d8e` (74746725) |
+
+Adapter 27 (`AchForteAdapterBase`, Forte Dynamic AMM `ALTBCPool`, immutable `ALTBCFactory` `0xd5a8…f238` / `LPToken` `0x245d…3c70`) was deployed and scheduled on 2026-12-24 (`0x487ed4080bfb80bd6643024ba4c5b8699a07264349b8fe7726b3e03a6bb70d8e`, block `74746725`). Earliest Safe activation (`activateAdapter(27)`): **2026-12-26 19:15:20 UTC / 27 Dec 2026 01:15:20 Asia/Dhaka** (`validAt = 1798312520`). Verified on BaseScan (`Pass - Verified`) and Sourcify (`exact_match`). Record: `base/deployments/baseMainnet-forte-adapter.json`.
 
 ---
 
