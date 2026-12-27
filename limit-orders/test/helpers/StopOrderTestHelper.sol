@@ -25,7 +25,8 @@ contract MockFeed {
         Reverts,
         Short,
         BurnsGas,
-        HugeAnswer
+        HugeAnswer,
+        RevertsWithAnswer
     }
 
     Mode public mode;
@@ -38,6 +39,11 @@ contract MockFeed {
         (answer, startedAt, updatedAt, mode) = (answer_, at, at, Mode.Normal);
     }
 
+    /// @dev A real feed starts a round before it answers it.
+    function setTimes(uint256 startedAt_, uint256 updatedAt_) external {
+        (startedAt, updatedAt) = (startedAt_, updatedAt_);
+    }
+
     function breakIt(Mode mode_) external {
         mode = mode_;
     }
@@ -45,9 +51,9 @@ contract MockFeed {
     function latestRoundData() external view returns (uint80, int256, uint256, uint256, uint80) {
         if (mode == Mode.Reverts) revert("feed");
         if (mode == Mode.Short) {
+            bytes memory cut = abi.encode(uint80(1), answer, startedAt, updatedAt); // a good answer without its last word
             assembly {
-                mstore(0, 1)
-                return(0, 0x80)
+                return(add(cut, 0x20), mload(cut))
             }
         }
         if (mode == Mode.BurnsGas) {
@@ -55,7 +61,13 @@ contract MockFeed {
         }
         if (mode == Mode.HugeAnswer) {
             assembly {
-                return(0, 0x40000)
+                return(0, 0x30000)
+            }
+        }
+        if (mode == Mode.RevertsWithAnswer) {
+            bytes memory good = abi.encode(uint80(1), answer, startedAt, updatedAt, uint80(1));
+            assembly {
+                revert(add(good, 0x20), mload(good))
             }
         }
         return (1, answer, startedAt, updatedAt, 1);

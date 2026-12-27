@@ -21,6 +21,7 @@ One signed order holds both prices and one remaining balance. At every fill the 
 | Above it, or no usable price | The signed take-profit amount. Without one, the fill reverts |
 
 - **Encoding:** both amount slots of the extension hold `AchFeeTakerV2 (20) ‖ fee bytes (7) ‖ AchStopPrice (20) ‖ terms (33)`. Terms: version `0x01`, `uint16` pair id, `uint112` trigger (buy tokens per whole sell token × 10^18), `uint112` take-profit (net, whole order, 0 for none), `uint16` discount in basis points.
+- **A floor under half of the order's worth at its trigger is refused.** Whatever a feed answers, no order sells for less than half of its stop price.
 - **Fills name the amount they sell** (`isMakingAmount = true`). Read the price with `AchFeeTakerV2.getTakingAmount(...)` or `preview(...)`, and set the taker threshold.
 - **No usable price** means: a failed or short answer, a zero, negative or capped answer, one that is too old or from the future, and on Base the first hour after the sequencer came back.
 - **Attached to a buy:** the second order carries the protocol's own condition `eq(max, rawRemainingInvalidatorForOrder(maker, buyOrderHash))`. It cannot fill before the buy filled completely. Cancelling a buy leaves the same mark on chain, so cancel both together with `cancelOrders`.
@@ -64,13 +65,25 @@ FEETAKER_V2_CREATEX_SALT=0x5820cdcee868f395eb26fa9b00123f4b7530dc1100ac0206d610f
 ```
 
 ```bash
-# AchStopPrice: unit, fuzz and invariant tests, then fills of every pair on forks of both live chains
+# AchStopPrice: unit, fuzz and invariant tests, attacks, then fills of every pair on forks of both live chains
 forge test --match-path test/AchStopPrice.t.sol
+forge test --match-path test/AchStopPriceAttack.t.sol
 forge test --match-path test/AchStopPriceFork.t.sol -vv --isolate
 
 # Dry-run its deployment: checks every setting and reads a live price for every pair (no broadcast)
 forge script script/DeployAchStopPrice.s.sol --rpc-url https://rpc.mainnet.arc.io --chain-id 5042
+
+# After the deployment, on each chain: the code byte for byte, the owner and every pair (no broadcast, no key)
+forge script script/VerifyAchStopPrice.s.sol --rpc-url https://rpc.mainnet.arc.io --chain-id 5042
 ```
+
+## Security testing of `AchStopPrice` (2026-12-27, before an independent audit)
+
+- **Property tests:** no feed answer, gas limit, split or order of events makes an order pay less than it signed, or less than half of its stop price. Stateful runs of 600,000 calls against three orders at once, each fill checked against a second calculation in the test.
+- **Mutation testing:** 73 single changes to the contract; 69 fail a test, 4 are covered by a second check in the contract.
+- **Builds compared:** the production build, builds without the optimizer and without the IR pipeline, and one with solc 0.8.39 gave the same 200,000 answers.
+- **Forks of both chains:** every pair with its live feeds, the deployed protocol, fee taker and filler, and starved gas on the live Chainlink proxies.
+- **After the deployment:** `script/VerifyAchStopPrice.s.sol` compares code, owner and pairs.
 
 ## Security Testing Report (2026-12-22)
 

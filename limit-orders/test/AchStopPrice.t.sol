@@ -233,6 +233,8 @@ contract AchStopPriceTest is StopSetup {
             _expectUnavailable(state);
             feed.breakIt(MockFeed.Mode.Reverts);
             _expectUnavailable(state);
+            feed.breakIt(MockFeed.Mode.RevertsWithAnswer);
+            _expectUnavailable(state);
             feed.breakIt(MockFeed.Mode.Short);
             _expectUnavailable(state);
             feed.breakIt(MockFeed.Mode.BurnsGas);
@@ -252,9 +254,34 @@ contract AchStopPriceTest is StopSetup {
         assertEq(uint256(stop.referencePrice(1).state), 0);
     }
 
+    /// @dev Also when a pair allows an age longer than the time since 1970, an answer without a time is no answer.
+    function test_AnAnswerWithoutATimeIsNone() public {
+        AchStopPrice.Pair memory p = _pair(sell);
+        p.sellMaxAge = type(uint32).max;
+        vm.prank(TREASURY);
+        uint256 id = stop.addPair(p);
+        sellFeed.set(int256(1_995 * ONE), 0);
+        assertEq(uint256(stop.referencePrice(id).state), uint256(AchStopPrice.State.SellFeed));
+        sellFeed.set(int256(1_995 * ONE), 1);
+        assertEq(uint256(stop.referencePrice(id).state), 0);
+    }
+
     function test_HugeAnswerIsNotCopied() public {
         sellFeed.breakIt(MockFeed.Mode.HugeAnswer);
-        assertEq(uint256(stop.referencePrice(1).state), uint256(AchStopPrice.State.SellFeed)); // all zeros
+        uint256 before = gasleft();
+        AchStopPrice.State state = stop.referencePrice(1).state; // all zeros
+        assertLt(before - gasleft(), 130_000, "paid for the copy");
+        assertEq(uint256(state), uint256(AchStopPrice.State.SellFeed));
+    }
+
+    /// @dev The age counts from the answer (`updatedAt`), not from the start of its round.
+    function test_TheAgeIsTheAnswers() public {
+        sellFeed.setTimes(block.timestamp, block.timestamp - 1_801);
+        assertEq(uint256(stop.referencePrice(1).state), uint256(AchStopPrice.State.SellFeed));
+        sellFeed.setTimes(block.timestamp - 1_801, block.timestamp);
+        AchStopPrice.Reference memory ref = stop.referencePrice(1);
+        assertEq(uint256(ref.state), 0);
+        assertEq(ref.sellUpdatedAt, block.timestamp);
     }
 
     function test_Sequencer() public {
@@ -374,6 +401,8 @@ contract AchStopPriceTest is StopSetup {
         _bad(1e18, 1_700e6, _terms(1, 0, 0, 100));
         _bad(1e18, 1_700e6, _terms(1, 2_000e18, 0, 301));
         _bad(1e18, 2_000e6 + 1, _terms(1, 2_000e18, 0, 100)); // a floor above the trigger
+        _bad(1e18, 1_000e6 - 1, _terms(1, 2_000e18, 0, 100)); // a floor under half of the trigger
+        _bad(1e18, 1, _terms(1, 2_000e18, 3_000e6, 100));
         _bad(1e18, 1_700e6, _terms(1, 2_000e18, 2_000e6, 100)); // a take-profit at the trigger
         _bad(uint256(type(uint112).max) + 1, 1_700e6, _terms(1, 2_000e18, 0, 100));
         bytes memory good = _terms(1, 2_000e18, 0, 100);
@@ -384,6 +413,36 @@ contract AchStopPriceTest is StopSetup {
         (IOrderMixin.Order memory order, bytes memory extension) = _stopOrder(1e18, 2_000e6, _terms(1, 2_000e18, 0, 300));
         (uint256 net,) = _fill(order, extension, 1e18); // a floor at the trigger is allowed
         assertEq(net, 2_000e6);
+        _price(1, ONE); // a feed that says the token is worth nothing
+        (order, extension) = _stopOrder(1e18, 1_000e6, _terms(1, 2_000e18, 0, 100));
+        (net,) = _fill(order, extension, 1e18); // half of the trigger is the lowest floor
+        assertEq(net, 1_000e6);
+    }
+
+    /// @dev Amounts above uint112 whose floor would fit, and nothing sold or paid at all.
+    function test_AmountsOutOfRange() public {
+        uint256 big = uint256(type(uint112).max) + 1;
+        _bad(big, big * 1_700 / 1e12, _terms(1, 2_000e18, 0, 100));
+        uint256 trigger = 1e33; // 1e33 tokens at 1e15 are worth 1e54: far above uint112
+        bytes memory terms = _terms(1, trigger, 0, 100);
+        (IOrderMixin.Order memory order,) = _stopOrder(1e33, 9e35, terms);
+        vm.expectRevert(AchStopPrice.BadTerms.selector);
+        stop.preview(order, 1, terms);
+        _deploy(0, 0); // whole tokens only: the one case where nothing else refuses a floor of 0
+        terms = _terms(1, 1, 0, 0);
+        (order,) = _stopOrder(1, 0, terms);
+        vm.expectRevert(AchStopPrice.BadTerms.selector);
+        stop.preview(order, 1, terms);
+    }
+
+    function test_TheOrdersTokensMustBeThePairs() public {
+        bytes memory terms = _terms(1, 2_000e18, 0, 100);
+        IOrderMixin.Order memory order = _orderOf(maker, sell, address(new StopToken(6)), 1e18, 1_700e6, "");
+        vm.expectRevert(AchStopPrice.BadTerms.selector);
+        stop.preview(order, 1e18, terms);
+        order = _orderOf(maker, address(new StopToken(18)), buy, 1e18, 1_700e6, "");
+        vm.expectRevert(AchStopPrice.BadTerms.selector);
+        stop.preview(order, 1e18, terms);
     }
 
     function test_ShorterTermsAreRefused() public {
@@ -443,6 +502,8 @@ contract AchStopPriceTest is StopSetup {
         p = _pair(sell);
         p.buyAnswerCap = 0;
         _badPair(p);
+        p = _pair(buy); // the same token twice, with decimals that would do
+        _badPair(p);
         p = _pair(address(new StopToken(19)));
         _badPair(p);
         p = _pair(sell);
@@ -471,15 +532,32 @@ contract AchStopPriceTest is StopSetup {
         stop.addPair(p);
     }
 
+    /// @dev Outside of the test itself: a deployment that reverts here would end the test as passed.
+    function deployStop(address owner, address sequencer, AchStopPrice.Pair[] memory pairs) external returns (AchStopPrice) {
+        return new AchStopPrice(owner, sequencer, 3_600, pairs);
+    }
+
     function test_Constructor() public {
         AchStopPrice.Pair[] memory none = new AchStopPrice.Pair[](0);
+        AchStopPrice.Pair[] memory one = new AchStopPrice.Pair[](1);
+        one[0] = _pair(sell);
+        address sequencer = address(new MockFeed(0));
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableInvalidOwner.selector, address(0)));
-        new AchStopPrice(address(0), address(0), 0, none);
+        this.deployStop(address(0), address(0), none);
         vm.expectRevert(AchStopPrice.BadPair.selector);
-        new AchStopPrice(TREASURY, makeAddr("no code"), 0, none);
+        this.deployStop(TREASURY, makeAddr("no code"), none);
+        AchStopPrice made = this.deployStop(TREASURY, address(0), one);
+        assertEq(made.pairCount(), 1);
+        one[0].sellMaxAge = 0;
+        vm.expectRevert(AchStopPrice.BadPair.selector);
+        this.deployStop(TREASURY, address(0), one);
         vm.chainId(8453);
         vm.expectRevert(AchStopPrice.BadPair.selector);
-        new AchStopPrice(TREASURY, address(0), 0, none);
+        this.deployStop(TREASURY, address(0), none);
+        made = this.deployStop(TREASURY, sequencer, none);
+        assertEq(made.SEQUENCER_FEED(), sequencer);
+        assertEq(made.SEQUENCER_WAIT(), 3_600);
+        assertEq(made.owner(), TREASURY);
     }
 
     // ── Cancelling, contract makers and the keeper's filler ──────────────────────

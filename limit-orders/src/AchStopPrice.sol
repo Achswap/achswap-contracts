@@ -24,6 +24,9 @@ interface IDecimals {
  *
  * It is one order with one remaining balance, so the same tokens can never be sold at both prices.
  *
+ * The floor must be at least half of what the order is worth at its trigger. So whatever a feed says, and whatever a
+ * wallet or website got a maker to sign, no order can sell for less than half of its stop price.
+ *
  * Trust:
  * - Holds no tokens, has no approvals and is never called with value. It can only answer a price or revert.
  * - The list of pairs only grows. `addPair` (owner only) is the single function that changes a price setting: no entry
@@ -262,7 +265,7 @@ contract AchStopPrice is IAmountGetter, Ownable2Step {
         // The whole order at the trigger, and a net amount brought to the same scale to compare with it.
         uint256 atTrigger = terms.trigger * total * 10 ** entry.buyDecimals;
         uint256 scale = 10 ** entry.sellDecimals * _E18;
-        if (floor * scale > atTrigger) revert BadTerms();
+        if (floor * scale > atTrigger || floor * scale < atTrigger / 2) revert BadTerms();
         if (terms.takeProfit != 0 && terms.takeProfit * scale <= atTrigger) revert BadTerms();
     }
 

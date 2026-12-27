@@ -5,6 +5,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {console2} from "forge-std/console2.sol";
 import {AchStopPairs} from "../script/AchStopPairs.sol";
+import {VerifyAchStopPrice} from "../script/VerifyAchStopPrice.s.sol";
 import {AchLimitFiller} from "../src/AchLimitFiller.sol";
 import {AchStopPrice} from "../src/AchStopPrice.sol";
 import {IOrderMixin} from "../src/vendor/1inch/interfaces/IOrderMixin.sol";
@@ -97,7 +98,7 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         else deal(token, to, amount);
     }
 
-    /// @dev A stop that is on (trigger at twice the price), a take-profit that is reached while the stop is off, and the
+    /// @dev A stop that is on (trigger a quarter above the price), a take-profit that is reached while the stop is off, and the
     ///      same stop filled in two parts. All with the pair's live feeds.
     function _everyPair() internal {
         for (uint256 id = 1; id <= stop.pairCount(); ++id) {
@@ -114,7 +115,7 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
 
             uint256 before = vm.snapshotState();
             (IOrderMixin.Order memory order, bytes memory extension) =
-                _stopOrder(100 * unit, worth / 2, _terms(id, price * 2, 0, 100));
+                _stopOrder(100 * unit, worth * 3 / 4, _terms(id, price * 5 / 4, 0, 100));
             (uint256 net,) = _fill(order, extension, 100 * unit);
             _paid(net, 100, ref, 1, "stop");
             console2.log(IToken(sell).symbol(), price / 1e12, net, lastFillGas);
@@ -126,7 +127,7 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
             _paid(second, 70, ref, 1, "second part");
             vm.revertToState(before);
 
-            (order, extension) = _stopOrder(100 * unit, worth / 4, _terms(id, price / 2, worth * 2, 100));
+            (order, extension) = _stopOrder(100 * unit, worth * 3 / 8, _terms(id, price / 2, worth * 2, 100));
             (net,) = _fill(order, extension, 100 * unit);
             assertApproxEqAbs(net, worth * 2, 1, "take-profit");
             vm.revertToState(before);
@@ -162,8 +163,8 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         bytes memory plain = _extensionFor(address(0), "", "");
         IOrderMixin.Order memory entry = _orderOf(maker, buy, sell, worth, unit, plain);
         bytes memory locked = _afterOrder(maker, lop.hashOrder(entry));
-        bytes memory withStop = _extensionFor(address(stop), _terms(1, price * 2, worth * 3, 100), locked);
-        IOrderMixin.Order memory exit = _orderOf(maker, sell, buy, unit, worth / 2, withStop);
+        bytes memory withStop = _extensionFor(address(stop), _terms(1, price * 5 / 4, worth * 3, 100), locked);
+        IOrderMixin.Order memory exit = _orderOf(maker, sell, buy, unit, worth * 3 / 4, withStop);
         bytes memory profitOnly = _extensionFor(address(0), "", locked);
         IOrderMixin.Order memory exitTp = _orderOf(maker, sell, buy, unit, worth * 2, profitOnly);
         _give(sell, maker, 5 * unit); // tokens the maker already had must not be sold by it
@@ -184,6 +185,35 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         vm.revertToState(before);
     }
 
+    /// @dev A filler who starves Chainlink's own proxies of gas gets the take-profit price or nothing, never a lower one.
+    function _starved() internal {
+        AchStopPrice.Reference memory ref = stop.referencePrice(1);
+        sell = stop.pair(1).sellToken;
+        uint256 unit = 10 ** IToken(sell).decimals();
+        uint256 worth = ref.sellAnswer * 1e6 / ref.buyAnswer;
+        uint256 price = ref.sellAnswer * 1e18 / ref.buyAnswer;
+        _give(sell, maker, unit);
+        vm.prank(maker);
+        IERC20(sell).approve(address(lop), type(uint256).max);
+        (IOrderMixin.Order memory order, bytes memory extension) =
+            _stopOrder(unit, worth * 3 / 4, _terms(1, price * 5 / 4, worth * 2, 100));
+        uint256 before = vm.snapshotState();
+        uint256 atStop;
+        for (uint256 cap = 60_000; cap <= 500_000; cap += 4_000) {
+            uint256 had = IERC20(buy).balanceOf(maker);
+            (bool ok,) = _tryFill(order, extension, unit, true, cap);
+            uint256 got = IERC20(buy).balanceOf(maker) - had;
+            if (ok && got < worth * 2) {
+                _paid(got, 1, ref, 1, "starved");
+                ++atStop;
+            } else {
+                assertTrue(!ok ? got == 0 : got <= worth * 2 + 1);
+            }
+            vm.revertToState(before);
+        }
+        assertGt(atStop, 0);
+    }
+
     /// @dev Through the deployed AchLimitFiller, as AchSwap's keeper fills. The market pays 0.5% more than needed.
     function _throughFiller(AchLimitFiller helper) internal {
         AchStopPrice.Reference memory ref = stop.referencePrice(1);
@@ -197,7 +227,7 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         vm.prank(maker);
         IERC20(sell).approve(address(lop), type(uint256).max);
         (IOrderMixin.Order memory order, bytes memory extension) =
-            _stopOrder(unit, worth / 2, _terms(1, ref.sellAnswer * 2e18 / ref.buyAnswer, 0, 100));
+            _stopOrder(unit, worth * 3 / 4, _terms(1, ref.sellAnswer * 125e16 / ref.buyAnswer, 0, 100));
         (bytes32 r, bytes32 vs,) = _signOrderCompact(lop, order, MAKER_KEY);
         uint256 had = IERC20(buy).balanceOf(maker);
         vm.prank(KEEPER);
@@ -227,6 +257,8 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         _start("https://mainnet.base.org", 0x111111125421cA6dc452d289314280a0f8842A65);
         _everyPair();
         _attached();
+        _starved();
+        new VerifyAchStopPrice().run();
         _throughFiller(AchLimitFiller(0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A));
     }
 
@@ -234,6 +266,36 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         _start("https://rpc.mainnet.arc.io", 0x00000000889E547Cee4774354dF428D4eD9C2aeB);
         _everyPair();
         _attached();
+        _starved();
+        new VerifyAchStopPrice().run();
         _throughFiller(AchLimitFiller(0x9FD2abd409d4972E059a252f3d5B54F129B77596));
+    }
+
+    /// @dev The address says nothing about the list behind it: the check after the deployment has to notice another one.
+    function test_TheCheckNoticesAnotherListOrOwner() public {
+        vm.createSelectFork("https://rpc.mainnet.arc.io");
+        (address sequencer, uint256 wait, AchStopPrice.Pair[] memory pairs) = AchStopPairs.forChain(block.chainid);
+        VerifyAchStopPrice check = new VerifyAchStopPrice();
+        vm.expectRevert("Nothing is deployed at the planned address");
+        check.run();
+        uint256 before = vm.snapshotState();
+        _deployAt(AchStopPairs.DEPLOYER, sequencer, wait, pairs);
+        vm.expectRevert("The owner is not the Safe");
+        check.run();
+        vm.revertToState(before);
+        _deployAt(AchStopPairs.SAFE, sequencer, wait + 1, pairs);
+        vm.expectRevert("The deployed code is not this source");
+        check.run();
+        vm.revertToState(before);
+        pairs[1].sellFeed = pairs[0].sellFeed;
+        _deployAt(AchStopPairs.SAFE, sequencer, wait, pairs);
+        vm.expectRevert("Pair 2 differs from the list");
+        check.run();
+    }
+
+    function _deployAt(address owner, address sequencer, uint256 wait, AchStopPrice.Pair[] memory pairs) internal {
+        bytes memory code = abi.encodePacked(type(AchStopPrice).creationCode, abi.encode(owner, sequencer, wait, pairs));
+        vm.prank(AchStopPairs.DEPLOYER);
+        CREATEX.deployCreate3(AchStopPairs.SALT, code);
     }
 }
