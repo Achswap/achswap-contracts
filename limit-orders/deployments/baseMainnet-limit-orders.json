@@ -67,6 +67,17 @@
         "sourcify": "match",
         "basescan": "verified"
       }
+    },
+    "AchStopPrice": {
+      "address": "0x000000000db0F062aC0C35c13FFE7556D84a9a6a",
+      "txHash": "0x1064b8e1fc7fa3e604bf0e9508cc323254ec02a808c4807c2ecddce73266117f",
+      "blockNumber": 76051732,
+      "gasUsed": 3162816,
+      "deployer": "0x5820cdcEE868F395eB26fA9b00123f4b7530DC11",
+      "createXSalt": "0x5820cdcee868f395eb26fa9b00123f4b7530dc1100011cb4d018782cbb3dcada",
+      "deploymentMethod": "CreateX.deployCreate3",
+      "owner": "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0",
+      "pairCount": 11
     }
   }
 }
