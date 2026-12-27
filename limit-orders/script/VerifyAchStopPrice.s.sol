@@ -11,7 +11,8 @@ import {AchStopPairs} from "./AchStopPairs.sol";
  *         before anything uses the address: the address alone does not prove what code or which list is behind it.
  *
  * It deploys the same source with the same arguments inside the simulation and compares the code byte for byte, then the
- * owner and every pair. It sends nothing and needs no key.
+ * owner and every pair. It sends nothing and needs no key. Only the compiler's metadata hash at the end of the code is
+ * left out: it contains the folder of the build and the line endings, so it differs on every computer.
  */
 contract VerifyAchStopPrice is Script {
     function run() external {
@@ -20,7 +21,7 @@ contract VerifyAchStopPrice is Script {
         require(address(deployed).code.length > 0, "Nothing is deployed at the planned address");
         AchStopPrice ours = new AchStopPrice(AchStopPairs.SAFE, sequencer, wait, pairs);
         // The immutables (sequencer feed and wait) are part of the code, so this covers them too.
-        require(keccak256(address(deployed).code) == keccak256(address(ours).code), "The deployed code is not this source");
+        require(_programHash(address(deployed)) == _programHash(address(ours)), "The deployed code is not this source");
         require(deployed.owner() == AchStopPairs.SAFE, "The owner is not the Safe");
         require(deployed.pendingOwner() == address(0), "Somebody else is about to become the owner");
 
@@ -37,5 +38,17 @@ contract VerifyAchStopPrice is Script {
         }
         if (count > pairs.length) console2.log("Pairs added since the deployment, check them by hand:", count - pairs.length);
         console2.log("AchStopPrice is this source, owned by the Safe, on chain", block.chainid);
+    }
+
+    /// @dev The hash of a contract's code without its metadata, whose length is in the last two bytes.
+    function _programHash(address target) private view returns (bytes32) {
+        bytes memory code = target.code;
+        uint256 length = code.length;
+        uint256 metadata = (uint256(uint8(code[length - 2])) << 8) + uint8(code[length - 1]) + 2;
+        require(metadata < length, "No metadata at the end of the code");
+        assembly ("memory-safe") {
+            mstore(code, sub(length, metadata))
+        }
+        return keccak256(code);
     }
 }
