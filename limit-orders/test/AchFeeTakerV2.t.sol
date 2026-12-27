@@ -126,6 +126,11 @@ contract AchFeeTakerV2Test is LimitOrderTestHelper {
         return Address.wrap(uint256(uint160(a)));
     }
 
+    /// @dev Outside of the test itself: a deployment that reverts here would end the test as passed.
+    function deployFeeTaker(address lop_, address proposer, uint16 fee) external returns (AchFeeTakerV2) {
+        return new AchFeeTakerV2(lop_, IERC20(address(0)), address(weth), SAFE, proposer, fee);
+    }
+
     function test_InitialState_001Pct_Cap050Pct_SafeAndDeployerRoles() public {
         assertEq(feeTaker.owner(), SAFE);
         assertEq(feeTaker.feeProposer(), DEPLOYER);
@@ -138,10 +143,11 @@ contract AchFeeTakerV2Test is LimitOrderTestHelper {
 
         // Constructor rejects > 500 (0.50%), zero LOP, or zero proposer.
         vm.expectRevert(AchFeeTakerV2.FeeTooHigh.selector);
-        new AchFeeTakerV2(address(lop), IERC20(address(0)), address(weth), SAFE, DEPLOYER, 501);
-
+        this.deployFeeTaker(address(lop), DEPLOYER, 501);
         vm.expectRevert(AchFeeTakerV2.ZeroProposer.selector);
-        new AchFeeTakerV2(address(lop), IERC20(address(0)), address(weth), SAFE, address(0), 10);
+        this.deployFeeTaker(address(lop), address(0), 10);
+        vm.expectRevert(AchFeeTakerV2.ZeroLimitOrderProtocol.selector);
+        this.deployFeeTaker(address(0), DEPLOYER, 10);
 
         // Renounce disabled.
         vm.prank(SAFE);
