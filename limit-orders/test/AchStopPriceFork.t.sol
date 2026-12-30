@@ -63,7 +63,7 @@ contract FixedSwap {
     }
 }
 
-/// @notice The contract as it will be deployed, against the live protocol, fee taker, filler, tokens and Chainlink feeds.
+/// @notice Exercise the deployed getter against the live protocol, fee taker, filler, tokens and Chainlink feeds.
 contract AchStopPriceForkTest is StopOrderTestHelper {
     ICreateX internal constant CREATEX = ICreateX(0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed);
     address internal constant KEEPER = 0x06e7Fca5bc37035e6700Fa3dA4a444AD1F0951De;
@@ -73,21 +73,14 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         vm.createSelectFork(rpc);
         lop = ILop(protocol);
         feeTaker = 0x00000000c937a3d8ae5260F563C043f336612407;
-        (address sequencer, uint256 wait, AchStopPrice.Pair[] memory pairs) = AchStopPairs.forChain(block.chainid);
-        buy = pairs[0].buyToken;
+        stop = AchStopPrice(AchStopPairs.EXPECTED);
+        // Verify the runtime, ownership and original pairs before changing any fork state.
+        new VerifyAchStopPrice().run();
+        buy = stop.pair(1).buyToken;
         if (block.chainid == 5042) {
             vm.etch(buy, address(new PlainUsdc()).code);
             vm.mockCall(BLOCKLIST, abi.encodeWithSignature("isBlocklisted(address)"), abi.encode(false));
         }
-        bytes memory initCode = abi.encodePacked(
-            type(AchStopPrice).creationCode, abi.encode(AchStopPairs.SAFE, sequencer, wait, pairs)
-        );
-        vm.prank(AchStopPairs.DEPLOYER);
-        stop = AchStopPrice(CREATEX.deployCreate3(AchStopPairs.SALT, initCode));
-        console2.log("chain, deploy gas", block.chainid, vm.lastCallGas().gasTotalUsed);
-        assertEq(address(stop), AchStopPairs.EXPECTED);
-        assertEq(stop.owner(), AchStopPairs.SAFE);
-        assertEq(stop.pairCount(), pairs.length);
         _give(buy, filler, 1e14);
         vm.prank(filler);
         IERC20(buy).approve(protocol, type(uint256).max);
@@ -258,7 +251,6 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         _everyPair();
         _attached();
         _starved();
-        new VerifyAchStopPrice().run();
         _throughFiller(AchLimitFiller(0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A));
     }
 
@@ -267,13 +259,13 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
         _everyPair();
         _attached();
         _starved();
-        new VerifyAchStopPrice().run();
         _throughFiller(AchLimitFiller(0x9FD2abd409d4972E059a252f3d5B54F129B77596));
     }
 
     /// @dev The address says nothing about the list behind it: the check after the deployment has to notice another one.
     function test_TheCheckNoticesAnotherListOrOwner() public {
-        vm.createSelectFork("https://rpc.mainnet.arc.io");
+        // The CREATE3 address must be unused for each negative fixture. The Arc deployment was in block 38,615,355.
+        vm.createSelectFork("https://rpc.mainnet.arc.io", 38_615_354);
         (address sequencer, uint256 wait, AchStopPrice.Pair[] memory pairs) = AchStopPairs.forChain(block.chainid);
         VerifyAchStopPrice check = new VerifyAchStopPrice();
         vm.expectRevert("Nothing is deployed at the planned address");
@@ -296,6 +288,6 @@ contract AchStopPriceForkTest is StopOrderTestHelper {
     function _deployAt(address owner, address sequencer, uint256 wait, AchStopPrice.Pair[] memory pairs) internal {
         bytes memory code = abi.encodePacked(type(AchStopPrice).creationCode, abi.encode(owner, sequencer, wait, pairs));
         vm.prank(AchStopPairs.DEPLOYER);
-        CREATEX.deployCreate3(AchStopPairs.SALT, code);
+        assertEq(CREATEX.deployCreate3(AchStopPairs.SALT, code), AchStopPairs.EXPECTED);
     }
 }
