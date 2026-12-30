@@ -70,12 +70,12 @@ forge test --match-path test/AchStopPrice.t.sol
 forge test --match-path test/AchStopPriceAttack.t.sol
 forge test --match-path test/AchStopPriceFork.t.sol -vv --isolate
 
-# Dry-run its deployment: checks every setting and reads a live price for every pair (no broadcast)
-forge script script/DeployAchStopPrice.s.sol --rpc-url https://rpc.mainnet.arc.io --chain-id 5042
-
-# After the deployment, on each chain: the code byte for byte, the owner and every pair (no broadcast, no key)
+# Check the deployed runtime, owner and pairs on each chain (no broadcast, no key)
 forge script script/VerifyAchStopPrice.s.sol --rpc-url https://rpc.mainnet.arc.io --chain-id 5042
+forge script script/VerifyAchStopPrice.s.sol --rpc-url https://mainnet.base.org --chain-id 8453
 ```
+
+The Arc and Base fill tests use the deployed getter at the latest block. The negative verifier test needs historical Arc state at block `38,615,354`, immediately before deployment. It exercises the empty address and checks that the verifier rejects the wrong owner, runtime or pair list.
 
 ## Security testing of `AchStopPrice` (2026-12-27, before an independent audit)
 
